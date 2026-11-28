@@ -68,6 +68,21 @@ const EXTRA_FEATURES = [
   { feature: 'Field App Settings', heading: 'Field App', page: 'Header → Settings', path: '/tech/settings', show: isOwner },
 ]
 
+// Extra search words so people find a feature by what they call it, not only its name.
+const SEARCH_WORDS = {
+  '/lead-board': 'leads pipeline sales prospects new callers referrals facebook google won lost win rate lead sources',
+  '/analyst': 'business review weekly review insights kpi numbers coach analyst how is my business doing',
+  '/rewards/payroll/prepare#export': 'gusto adp payroll provider export paydata payroll company',
+  '/settings?section=agents': 'clara ai receptionist texting sms text booking agent quiet hours',
+  '/settings?section=agents#missed-call': 'missed calls text back hang up voicemail lost calls',
+  '/settings?section=agents#website': 'website widget clara talk to us text us web call chat',
+  '/settings?section=agents#qr': 'qr code sticker sign truck yard sign print text us',
+  '/agent-inbox': 'ai agents drafts approvals follow-ups collections reminders',
+  '/app-customers': 'spanish español espanol idioma language bilingual english spanish toggle customer app portal latino hispanic',
+  '/referrals': 'referral refer a shop refer a friend reward credit gift bonus word of mouth qr customer referrals',
+}
+const searchWords = (path) => SEARCH_WORDS[path] || ''
+
 export function flattenNav(sections, profile) {
   const isSuper = profile?.role === 'super_admin'
   const allowed = (n) => (n.super ? isSuper : (!n.perm || isSuper || can(profile, n.perm)))
@@ -169,7 +184,7 @@ export default function FeatureDirectory({ profile }) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => flattenNav(buildSections(profile), profile), [profile])
   const query = q.trim().toLowerCase()
-  const filtered = query ? rows.filter((r) => `${r.feature} ${r.heading} ${r.page}`.toLowerCase().includes(query)) : rows
+  const filtered = query ? rows.filter((r) => `${r.feature} ${r.heading} ${r.page} ${searchWords(r.path)}`.toLowerCase().includes(query)) : rows
 
   return (
     <div>

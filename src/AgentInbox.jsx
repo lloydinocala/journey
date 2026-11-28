@@ -184,7 +184,13 @@ function ActionCard({ row, skill, focused, onChanged }) {
         </div>
       )}
 
-      {editable && (
+      {editable && row.skill_key === 'referral_reward' && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+          <Link to={row.link || '/referrals'} className="logout-button" style={{ background: '#15803D', color: '#fff', borderColor: '#15803D', textDecoration: 'none' }}>Review &amp; approve →</Link>
+          <span style={{ fontSize: 12, color: 'var(--mist)', alignSelf: 'center' }}>Rewards are approved or declined on the Referrals page.</span>
+        </div>
+      )}
+      {editable && row.skill_key !== 'referral_reward' && (
         <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           <button className="logout-button" disabled={busy} onClick={approve} style={{ background: '#15803D', color: '#fff', borderColor: '#15803D' }}>
             {busy ? 'Working…' : channel === 'none' ? '✓ Mark handled' : row.status === 'failed' ? '↻ Retry send' : channel === 'sms' ? '✓ Approve & send text' : '✓ Approve & send email'}

@@ -121,7 +121,12 @@ export const HELP_ARTICLES = [
       "w-2",
       "1099",
       "year end",
-      "state rules"
+      "state rules",
+      "gusto",
+      "adp",
+      "payroll provider",
+      "export",
+      "paydata"
     ],
     "purpose": "Run payroll from recorded hours and always know the taxes to set aside. Payroll can stand alone for smaller shops or comes included with HR.",
     "sections": [
@@ -140,6 +145,15 @@ export const HELP_ARTICLES = [
           "Benefits & Deductions — pre- and post-tax items that adjust each check.",
           "Workers’ Comp — class codes and rates for the comp premium.",
           "Classification Check and State Rules — employee-vs-contractor sanity checks and the state-specific withholding rules."
+        ]
+      },
+      {
+        "h": "Send to your payroll provider (Gusto or ADP)",
+        "items": [
+          "If a payroll company cuts your checks, Prepare Payroll → Send to your payroll provider builds the file for you: ⬇ Gusto file, ⬇ ADP file, or ⬇ Full earnings (.csv) for your accountant or any other provider.",
+          "Gusto: start the payroll in Gusto, choose to upload a spreadsheet, pick the Gusto file, and check that each name matched the right employee.",
+          "ADP Workforce Now: enter your ADP company code and each employee's ADP File # once, then Save ADP setup. In ADP go to Process → Import Paydata and upload the file without renaming it (Paydata import must be on in your ADP company options).",
+          "Hourly pay is sent as hours, so your provider must have the same hourly rate as Journey. Other earnings carries performance or piece-rate pay above hourly, plus the overtime premium. Salaried employees send no hours — your provider pays their salary."
         ]
       },
       {

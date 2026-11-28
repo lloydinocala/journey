@@ -17,9 +17,11 @@ import CustomerFilters from './CustomerFilters'
 import CustomerProfile from './CustomerProfile'
 import CustomerQuincy from './CustomerQuincy'
 import CustomerServiceRequests from './CustomerServiceRequests'
+import CustomerRefer from './CustomerRefer'
 import { displayBrandName, rememberBrand } from './brand'
 import NotifySettings from './NotifySettings'
 import { inCustomerApp, enablePush, reportPush } from './customerPush'
+import { useT, adoptSavedLang } from './i18n'
 
 // Self-contained customer app. Mounted at /portal/* in App.jsx, OUTSIDE the
 // staff AuthenticatedApp — its own auth context, its own data boundary (RLS).
@@ -31,6 +33,7 @@ export default function CustomerPortal() {
   const [org, setOrg] = useState(null)
   const [welcome, setWelcome] = useState(false) // first sign-in: notifications + birthday screen
   const navigate = useNavigate()
+  const t = useT()
 
   // Give the homeowner portal its OWN installable identity while mounted, so the
   // phone treats it as a separate app from the staff (Tech) app on the same domain:
@@ -103,6 +106,8 @@ export default function CustomerPortal() {
         .maybeSingle()
       if (!live) return
       if (!cust) { setCustomer(null); return }
+      // Their saved English/Español choice (kept apart so an older database never blocks sign-in).
+      supabase.from('customers').select('preferred_language').eq('id', cid).maybeSingle().then(({ data: pl }) => adoptSavedLang(pl?.preferred_language), () => {})
       const { data: props } = await supabase
         .from('properties')
         .select('id, street_address, unit, city, state, zip')
@@ -143,18 +148,17 @@ export default function CustomerPortal() {
 
   if (session === undefined) return null
   if (!session) return <CustomerLogin />
-  if (customer === undefined) return <div className="cp-root"><div className="cp-center">Loading your account…</div></div>
+  if (customer === undefined) return <div className="cp-root"><div className="cp-center">{t('Loading your account…')}</div></div>
 
   if (customer === null) return (
     <div className="cp-root">
       <div className="cp-center">
         <div style={{ fontSize: 42 }}>🔎</div>
-        <h2 className="cp-h2">We couldn’t find your account</h2>
+        <h2 className="cp-h2">{t('We couldn’t find your account')}</h2>
         <p className="cp-lead" style={{ maxWidth: 340 }}>
-          The email you used isn’t on file yet. Please use the same address you gave us for
-          service, or give the office a call and we’ll get you set up.
+          {t('The email you used isn’t on file yet. Please use the same address you gave us for service, or give the office a call and we’ll get you set up.')}
         </p>
-        <button className="cp-btn ghost" style={{ maxWidth: 240 }} onClick={() => supabase.auth.signOut()}>Sign out</button>
+        <button className="cp-btn ghost" style={{ maxWidth: 240 }} onClick={() => supabase.auth.signOut()}>{t('Sign out')}</button>
       </div>
     </div>
   )
@@ -181,7 +185,7 @@ export default function CustomerPortal() {
           <Route path="reports" element={<CustomerReports />} />
           <Route path="report/:runId" element={<CustomerReportView />} />
           <Route path="equipment" element={<CustomerEquipment customer={customer} properties={properties} activePropertyId={activePropertyId} />} />
-          <Route path="schedule" element={<CustomerSchedule />} />
+          <Route path="schedule" element={<CustomerSchedule org={org} />} />
           <Route path="book/:type" element={<CustomerBook customer={customer} properties={properties} activePropertyId={activePropertyId} />} />
           <Route path="request/:type" element={<CustomerRequest customer={customer} properties={properties} />} />
           <Route path="filters" element={<CustomerFilters customer={customer} properties={properties} activePropertyId={activePropertyId} />} />
@@ -189,6 +193,7 @@ export default function CustomerPortal() {
           <Route path="plan" element={<CustomerPlan customer={customer} properties={properties} activeProperty={activeProperty} />} />
           <Route path="quincy" element={<CustomerQuincy />} />
           <Route path="requests" element={<CustomerServiceRequests />} />
+          <Route path="refer" element={<CustomerRefer org={org} />} />
           <Route path="*" element={<Navigate to="/portal" replace />} />
         </Routes>
       </div>

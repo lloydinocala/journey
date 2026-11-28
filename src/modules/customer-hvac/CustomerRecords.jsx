@@ -3,9 +3,10 @@ import { useSearchParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../../utils/supabase'
 import { QuincyExplain } from './QuincyBits'
 import CompanySwitcher from './CompanySwitcher'
+import { useT, useLang, locale } from './i18n'
 
 const money = (n) => `$${Number(n || 0).toFixed(2)}`
-const date = (d) => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''
+const dateOf = (d, l) => d ? new Date(d).toLocaleDateString(locale(l), { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
 // My records — three tabs:
 //   Appointments: upcoming + not-yet-completed visits (read-only; no job detail page).
@@ -16,6 +17,8 @@ const date = (d) => d ? new Date(d).toLocaleDateString(undefined, { month: 'shor
 export default function CustomerRecords({ customer }) {
   const [sp] = useSearchParams()
   const nav = useNavigate()
+  const t = useT(); const lang = useLang()
+  const date = (d) => dateOf(d, lang)
   const initial = sp.get('tab') === 'appointments' ? 'appointments' : sp.get('tab') === 'estimates' ? 'estimates' : 'invoices'
   const [tab, setTab] = useState(initial)
   const [jobs, setJobs] = useState([])
@@ -55,9 +58,9 @@ export default function CustomerRecords({ customer }) {
       if (data?.url) { window.location.href = data.url; return }
       let m = data?.error || ''
       if (!m && error?.context?.json) { try { m = (await error.context.json())?.error } catch (_) {} }
-      setMsg(m || 'We couldn’t start the payment just now. Please try again or give us a call.')
+      setMsg(m || t('We couldn’t start the payment just now. Please try again or give us a call.'))
     } catch (_) {
-      setMsg('We couldn’t start the payment just now. Please try again or give us a call.')
+      setMsg(t('We couldn’t start the payment just now. Please try again or give us a call.'))
     } finally { setBusyId(null) }
   }
 
@@ -76,7 +79,7 @@ export default function CustomerRecords({ customer }) {
       document.body.appendChild(a); a.click(); a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 3000)
     } catch (_) {
-      setMsg('We couldn’t prepare the PDF just now. Please try again or give us a call.')
+      setMsg(t('We couldn’t prepare the PDF just now. Please try again or give us a call.'))
     } finally { setDlId(null) }
   }
 
@@ -85,7 +88,7 @@ export default function CustomerRecords({ customer }) {
     const { error } = await supabase.rpc('record_customer_estimate_decision', { p_estimate_id: id, p_decision: decision })
     setBusyId(null)
     if (error) setMsg(error.message)
-    else { setMsg(decision === 'approved' ? 'Approved — thank you! We’ll be in touch to schedule.' : 'Estimate declined.'); loadAll() }
+    else { setMsg(decision === 'approved' ? t('Approved — thank you! We’ll be in touch to schedule.') : t('Estimate declined.')); loadAll() }
   }
 
   // Estimates: show pending ones (service or system). Hide approved/declined JOB (service)
@@ -113,7 +116,7 @@ export default function CustomerRecords({ customer }) {
 
   const statusWord = (j) => {
     const s = (j.status || '').replace(/_/g, ' ')
-    return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Scheduled'
+    return s ? t(s.charAt(0).toUpperCase() + s.slice(1)) : t('Scheduled')
   }
 
   const TABS = [
@@ -124,32 +127,32 @@ export default function CustomerRecords({ customer }) {
 
   return (
     <div className="cp-wrap">
-      <button className="cp-back" onClick={() => nav('/portal')}>‹ Home</button>
-      <h2 className="cp-h2">My records</h2>
-      <p className="cp-lead">Your upcoming visits, invoices, and estimates — view or download any document.</p>
+      <button className="cp-back" onClick={() => nav('/portal')}>‹ {t('Home')}</button>
+      <h2 className="cp-h2">{t('My records')}</h2>
+      <p className="cp-lead">{t('Your upcoming visits, invoices, and estimates — view or download any document.')}</p>
       <CompanySwitcher viewing={viewing} onView={(id) => { setViewing(id); setMsg('') }} />
 
       <div className="cp-tabs">
         {TABS.map(([k, l]) => (
-          <button key={k} className={`cp-tab ${tab === k ? 'on' : ''}`} onClick={() => { setTab(k); setMsg('') }}>{l}</button>
+          <button key={k} className={`cp-tab ${tab === k ? 'on' : ''}`} onClick={() => { setTab(k); setMsg('') }}>{t(l)}</button>
         ))}
       </div>
 
       {msg && <div className="cp-err" style={{ background: '#EAF6F8', color: '#0B3041' }}>{msg}</div>}
-      {loading ? <div className="cp-empty">Loading…</div> : (
+      {loading ? <div className="cp-empty">{t('Loading…')}</div> : (
         <div className="cp-card">
           {tab === 'appointments' && (openJobs.length ? openJobs.map(j => (
             <div className="cp-row" key={j.id}>
               <div className="cp-main">
-                <b>{j.job_type || 'Service'} · #{j.job_number}</b>
-                <span>{j.job_date ? date(j.job_date) : 'Not yet scheduled'}{j.service_complaint ? ` — ${j.service_complaint}` : ''}</span>
+                <b>{j.job_type ? t(j.job_type) : t('Service')} · #{j.job_number}</b>
+                <span>{j.job_date ? date(j.job_date) : t('Not yet scheduled')}{j.service_complaint ? ` — ${j.service_complaint}` : ''}</span>
               </div>
               <span className="cp-pill pend">{statusWord(j)}</span>
             </div>
-          )) : <div className="cp-empty">No upcoming or open appointments.</div>)}
+          )) : <div className="cp-empty">{t('No upcoming or open appointments.')}</div>)}
 
           {tab === 'invoices' && openBills.length > 1 && (
-            <div className="cp-duesum"><span>{openBills.length} open invoices</span><span>{money(openTotal)} total due</span></div>
+            <div className="cp-duesum"><span>{t('{n} open invoices', { n: openBills.length })}</span><span>{t('{amount} total due', { amount: money(openTotal) })}</span></div>
           )}
           {tab === 'invoices' && (bills.length ? bills.map(i => {
             const due = Number(i.amount_due) > 0
@@ -157,20 +160,20 @@ export default function CustomerRecords({ customer }) {
               <div key={i.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
                 <div className="cp-row" style={{ borderBottom: 0, padding: 0 }}>
                   <div className="cp-main">
-                    <b>Invoice #{i.invoice_number}</b>
+                    <b>{t('Invoice')} #{i.invoice_number}</b>
                     <span>{date(i.invoice_date || i.created_at)} · {money(i.job_total)}</span>
                   </div>
-                  {due ? <span className="cp-pill due">Due {money(i.amount_due)}</span> : <span className="cp-pill paid">Paid</span>}
+                  {due ? <span className="cp-pill due">{t('Due')} {money(i.amount_due)}</span> : <span className="cp-pill paid">{t('Paid')}</span>}
                 </div>
                 <div className="cp-btnrow" style={{ marginTop: 10 }}>
-                  <button className="cp-btn ghost sm" onClick={() => nav(`/view-invoice/${i.id}?from=portal`)}>View invoice</button>
-                  <button className="cp-btn ghost sm" disabled={dlId === i.id} onClick={() => downloadPdf(i.id, i.invoice_number, false)}>{dlId === i.id ? '…' : 'Download'}</button>
-                  {due && !viewing && <button className="cp-btn pay sm" disabled={busyId === i.id} onClick={() => payInvoice(i.id)}>{busyId === i.id ? '…' : `Pay ${money(i.amount_due)}`}</button>}
+                  <button className="cp-btn ghost sm" onClick={() => nav(`/view-invoice/${i.id}?from=portal`)}>{t('View invoice')}</button>
+                  <button className="cp-btn ghost sm" disabled={dlId === i.id} onClick={() => downloadPdf(i.id, i.invoice_number, false)}>{dlId === i.id ? '…' : t('Download')}</button>
+                  {due && !viewing && <button className="cp-btn pay sm" disabled={busyId === i.id} onClick={() => payInvoice(i.id)}>{busyId === i.id ? '…' : t('Pay {amount}', { amount: money(i.amount_due) })}</button>}
                 </div>
                 {!viewing && <div style={{ marginTop: 8 }}><QuincyExplain kind="invoice" id={i.id} /></div>}
               </div>
             )
-          }) : <div className="cp-empty">No invoices.</div>)}
+          }) : <div className="cp-empty">{t('No invoices.')}</div>)}
 
           {tab === 'estimates' && (estimates.length ? estimates.map(e => {
             const st = (e.approval_status || '').toLowerCase()
@@ -178,27 +181,27 @@ export default function CustomerRecords({ customer }) {
               <div key={e.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
                 <div className="cp-row" style={{ borderBottom: 0, padding: 0 }}>
                   <div className="cp-main">
-                    <b>{e.estimate_type === 'system' ? 'System Estimate' : 'Estimate'} #{e.invoice_number}</b>
+                    <b>{e.estimate_type === 'system' ? t('System Estimate') : t('Estimate')} #{e.invoice_number}</b>
                     <span>{date(e.invoice_date || e.created_at)} · {money(e.job_total)}</span>
                   </div>
                   <span className={`cp-pill ${st === 'approved' ? 'ok' : st === 'declined' ? 'due' : 'pend'}`}>
-                    {st ? st[0].toUpperCase() + st.slice(1) : 'Pending'}
+                    {t(st ? st[0].toUpperCase() + st.slice(1) : 'Pending')}
                   </span>
                 </div>
                 <div className="cp-btnrow" style={{ marginTop: 10 }}>
-                  <button className="cp-btn ghost sm" onClick={() => nav(`/view-invoice/${e.id}?from=portal`)}>View details</button>
-                  <button className="cp-btn ghost sm" disabled={dlId === e.id} onClick={() => downloadPdf(e.id, e.invoice_number, true)}>{dlId === e.id ? '…' : 'Download'}</button>
+                  <button className="cp-btn ghost sm" onClick={() => nav(`/view-invoice/${e.id}?from=portal`)}>{t('View details')}</button>
+                  <button className="cp-btn ghost sm" disabled={dlId === e.id} onClick={() => downloadPdf(e.id, e.invoice_number, true)}>{dlId === e.id ? '…' : t('Download')}</button>
                   {!viewing && st !== 'approved' && st !== 'declined' && (
                     <>
-                      <button className="cp-btn pay sm" disabled={busyId === e.id} onClick={() => decide(e.id, 'approved')}>Approve</button>
-                      <button className="cp-btn ghost sm" disabled={busyId === e.id} onClick={() => decide(e.id, 'declined')}>Decline</button>
+                      <button className="cp-btn pay sm" disabled={busyId === e.id} onClick={() => decide(e.id, 'approved')}>{t('Approve')}</button>
+                      <button className="cp-btn ghost sm" disabled={busyId === e.id} onClick={() => decide(e.id, 'declined')}>{t('Decline')}</button>
                     </>
                   )}
                 </div>
                 {!viewing && <div style={{ marginTop: 8 }}><QuincyExplain kind="estimate" id={e.id} /></div>}
               </div>
             )
-          }) : <div className="cp-empty">No estimates.</div>)}
+          }) : <div className="cp-empty">{t('No estimates.')}</div>)}
         </div>
       )}
     </div>

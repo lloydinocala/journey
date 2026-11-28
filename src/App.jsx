@@ -64,6 +64,8 @@ import PublicApply from './PublicApply'
 import AgentInbox from './AgentInbox'
 import LeadBoard from './LeadBoard'
 import QuincyAnalyst from './QuincyAnalyst'
+import Referrals from './Referrals'
+import PublicReferral from './PublicReferral'
 import MailInbox from './MailInbox'
 import TeamCommunications from './TeamCommunications'
 import RolesConfig from './RolesConfig'
@@ -450,6 +452,7 @@ function AuthenticatedApp() {
         <Route path="/agent-inbox" element={<AgentInbox profile={profile} />} />
         <Route path="/lead-board" element={<LeadBoard profile={profile} />} />
         <Route path="/analyst" element={<QuincyAnalyst profile={profile} />} />
+        <Route path="/referrals" element={<Referrals profile={profile} />} />
         <Route path="/mail" element={<MailInbox profile={profile} />} />
         <Route path="/team-communications" element={<TeamCommunications profile={profile} />} />
         <Route path="/roles" element={<RolesConfig profile={profile} />} />
@@ -599,6 +602,7 @@ export default function App() {
         <Route path="/join-plan/:propertyId" element={<JoinPlan />} />
         <Route path="/pay/:token" element={<PayJourney />} />
         <Route path="/r/:token" element={<ServiceHub />} />
+        <Route path="/refer/:code" element={<PublicReferral />} />
         <Route path="/apply/:token" element={<PublicApply />} />
         <Route path="/a/:token" element={<ServiceApproval />} />
         <Route path="/portal/*" element={<PortalGate><CustomerPortal /></PortalGate>} />

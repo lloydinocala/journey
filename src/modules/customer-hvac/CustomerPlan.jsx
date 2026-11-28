@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../utils/supabase'
+import { useT, useLang, locale } from './i18n'
 
-const date = (d) => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''
+const dateOf = (d, l) => d ? new Date(d).toLocaleDateString(locale(l), { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
 export default function CustomerPlan({ customer, properties, activeProperty }) {
   const nav = useNavigate()
+  const t = useT(); const lang = useLang()
+  const date = (d) => dateOf(d, lang)
   const [agreements, setAgreements] = useState([])
   const [tiers, setTiers] = useState({})
   const [visits, setVisits] = useState([])
@@ -40,59 +43,59 @@ export default function CustomerPlan({ customer, properties, activeProperty }) {
 
   return (
     <div className="cp-wrap">
-      <button className="cp-back" onClick={() => nav('/portal')}>‹ Home</button>
-      <h2 className="cp-h2">My plan</h2>
+      <button className="cp-back" onClick={() => nav('/portal')}>‹ {t('Home')}</button>
+      <h2 className="cp-h2">{t('My plan')}</h2>
 
-      {loading ? <div className="cp-empty">Loading…</div> : agreements.length ? (
+      {loading ? <div className="cp-empty">{t('Loading…')}</div> : agreements.length ? (
         <>
-          <p className="cp-lead">You’re a member — thank you! Here’s where things stand.</p>
+          <p className="cp-lead">{t('You’re a member — thank you! Here’s where things stand.')}</p>
           {agreements.map(a => (
             <div className="cp-card" key={a.id}>
               <div className="cp-row" style={{ borderBottom: 0, paddingTop: 0 }}>
                 <div className="cp-main">
-                  <b style={{ fontSize: 17 }}>{tiers[a.tier_id] || 'Maintenance'} plan</b>
-                  <span>{a.billing_cycle === 'annual' ? 'Billed annually' : 'Billed monthly'} · ${Number(a.price || 0).toFixed(2)}</span>
+                  <b style={{ fontSize: 17 }}>{t('{name} plan', { name: tiers[a.tier_id] || t('Maintenance') })}</b>
+                  <span>{a.billing_cycle === 'annual' ? t('Billed annually') : t('Billed monthly')} · ${Number(a.price || 0).toFixed(2)}</span>
                 </div>
-                <span className="cp-pill ok">Active</span>
+                <span className="cp-pill ok">{t('Active')}</span>
               </div>
               {a.next_visit_due_date && (
-                <div className="cp-note" style={{ marginTop: 4 }}>Next visit due: <b>{date(a.next_visit_due_date)}</b></div>
+                <div className="cp-note" style={{ marginTop: 4 }}>{t('Next visit due:')} <b>{date(a.next_visit_due_date)}</b></div>
               )}
             </div>
           ))}
 
-          <div className="cp-label">Your visits</div>
+          <div className="cp-label">{t('Your visits')}</div>
           <div className="cp-card">
             {upcoming.length ? upcoming.map(v => (
               <div className="cp-row" key={v.id}>
                 <div className="cp-main">
-                  <b>{v.period_label || 'Maintenance visit'}</b>
-                  <span>Due {date(v.due_date)}</span>
+                  <b>{v.period_label ? t(v.period_label) : t('Maintenance visit')}</b>
+                  <span>{t('Due {date}', { date: date(v.due_date) })}</span>
                 </div>
-                <span className="cp-pill pend">Upcoming</span>
+                <span className="cp-pill pend">{t('Upcoming')}</span>
               </div>
-            )) : <div className="cp-empty">No upcoming visits scheduled.</div>}
+            )) : <div className="cp-empty">{t('No upcoming visits scheduled.')}</div>}
           </div>
-          <button className="cp-btn ghost" onClick={() => nav('/portal/request/pm')}>Ask us to schedule a visit</button>
+          <button className="cp-btn ghost" onClick={() => nav('/portal/request/pm')}>{t('Ask us to schedule a visit')}</button>
         </>
       ) : (
         <>
-          <p className="cp-lead">You’re not on a maintenance plan yet — here’s why members love it.</p>
+          <p className="cp-lead">{t('You’re not on a maintenance plan yet — here’s why members love it.')}</p>
           <div className="cp-card">
             {[
               ['Two tune-ups a year', 'We keep your system running efficiently and catch small problems early.'],
               ['Priority scheduling', 'Members go to the front of the line when you need us.'],
               ['Member savings', 'Discounts on repairs and no overtime fees.'],
-            ].map(([t, d]) => (
-              <div className="cp-row" key={t}>
-                <div className="cp-main"><b>{t}</b><span>{d}</span></div>
+            ].map(([h, d]) => (
+              <div className="cp-row" key={h}>
+                <div className="cp-main"><b>{t(h)}</b><span>{t(d)}</span></div>
               </div>
             ))}
           </div>
           {(activeProperty || properties[0])
-            ? <a className="cp-btn" href={`/join-plan/${(activeProperty || properties[0]).id}`} style={{ textDecoration: 'none' }}>See plans & join</a>
-            : <button className="cp-btn ghost" onClick={() => nav('/portal/request/pm')}>Ask us about a plan</button>}
-          <p className="cp-note">Takes a couple of minutes — pick a tier and you’re covered.</p>
+            ? <a className="cp-btn" href={`/join-plan/${(activeProperty || properties[0]).id}`} style={{ textDecoration: 'none' }}>{t('See plans & join')}</a>
+            : <button className="cp-btn ghost" onClick={() => nav('/portal/request/pm')}>{t('Ask us about a plan')}</button>}
+          <p className="cp-note">{t('Takes a couple of minutes — pick a tier and you’re covered.')}</p>
         </>
       )}
     </div>

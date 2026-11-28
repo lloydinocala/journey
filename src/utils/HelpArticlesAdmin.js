@@ -788,6 +788,74 @@ export const HELP_ARTICLES = [
         ]
       }
     ]
+  },
+  {
+    "id": "ai-front-office",
+    "title": "Texting Receptionist, Missed-Call Text-Back, Website Buttons & QR Codes",
+    "area": "Admin",
+    "keywords": [
+      "text",
+      "texting",
+      "sms",
+      "texting receptionist",
+      "text booking",
+      "missed call",
+      "text back",
+      "website",
+      "talk to us",
+      "text us",
+      "widget",
+      "clara",
+      "web call",
+      "qr",
+      "qr code",
+      "sticker",
+      "sign",
+      "truck"
+    ],
+    "purpose": "Four ways for customers to reach you any hour: your AI receptionist answers texts, texts back callers you missed, talks or texts from your website, and a QR code puts your text line on trucks, signs and invoices.",
+    "sections": [
+      {
+        "h": "Where to find it",
+        "body": "Settings → AI Agents (owners and admins). These use your company's AI receptionist and your own texting number, so both need to be set up first."
+      },
+      {
+        "h": "Texting receptionist",
+        "items": [
+          "Turn it on and your AI receptionist answers customer texts the way it answers the phone: it answers questions and helps book service.",
+          "Choose After hours only (the office answers during business hours) or Always.",
+          "Every conversation is saved in the Text Archive, and the office can step in at any time."
+        ]
+      },
+      {
+        "h": "Missed-call text-back",
+        "items": [
+          "When a caller hangs up before talking, or the call lasts under 20 seconds, Journey texts them right after the call so the job isn't lost.",
+          "Write your own message or use the default. \"Reply STOP to opt out.\" is added to the end automatically.",
+          "Each number gets at most one text a day, and none if they are already texting with your office. Calls between 9 PM and 8 AM get their text at 8 AM."
+        ]
+      },
+      {
+        "h": "Your website: Talk to us and Text us buttons",
+        "items": [
+          "Turn it on, click Copy website code, and paste the code into your website just before </body> (or send it to whoever manages your site).",
+          "Talk to us starts a voice call with your AI receptionist right in the visitor's browser. Text us opens a text to your number on phones.",
+          "Built-in limits stop one visitor from running up calls."
+        ]
+      },
+      {
+        "h": "Text us QR code for print",
+        "items": [
+          "Print sign and stickers gives a full-page \"Need service? Text us!\" sign and a sheet of stickers.",
+          "Open QR code full size gives a large image for a printer or sign shop — for trucks, yard signs, invoices and unit stickers.",
+          "Scanning opens a text to your number already filled in: \"Hi, I'd like to schedule service.\""
+        ]
+      },
+      {
+        "h": "Good to know",
+        "body": "New callers and texters land on the Lead Board automatically, so every one of these channels feeds your sales pipeline."
+      }
+    ]
   }
 ]
 

@@ -490,7 +490,9 @@ export const HELP_ARTICLES = [
           "Rescheduling offers — when a job lands in Needs Rescheduling, drafts a text offering the customer the next open visit windows.",
           "Customer reply triage — when a customer texts back, sorts the reply (confirming, rescheduling, question, complaint), flags urgent ones, and drafts an answer. It never confirms a booking for you; it tells the customer the office will confirm.",
           "Estimate follow-ups — a first follow-up after 5 days with no answer, a second one later. No pressure, and it makes \"not right now\" easy to say.",
-          "Collections reminders — payment reminders at 14, 30 and 45 days, each a little firmer, always polite. Invoices with a payment waiting on confirmation or financing in progress are skipped."
+          "Collections reminders — payment reminders at 14, 30 and 45 days, each a little firmer, always polite. Invoices with a payment waiting on confirmation or financing in progress are skipped.",
+          "Weekly business review — every Monday Quincy Analyst reads your numbers and posts what needs action; owners and people who can see financials get a notice here (see Quincy Analyst).",
+          "Texting receptionist and missed-call text-back — answer customer texts and text back callers you missed (see Settings → AI Agents)."
         ]
       },
       {

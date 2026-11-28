@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../utils/supabase'
+import { useT, useLang, locale } from './i18n'
 
 const num = v => (v == null ? '' : String(v).replace(/\.0+$/, ''))
 const sizeOf = f => [num(f.width), num(f.height), num(f.thickness)].filter(Boolean).join('x')
@@ -23,6 +24,7 @@ function unitPrice(row, qty) {
 
 export default function CustomerFilters({ customer, properties, activePropertyId }) {
   const nav = useNavigate()
+  const t = useT(); const lang = useLang()
   const [propId, setPropId] = useState(activePropertyId || properties[0]?.id || '')
   const [filters, setFilters] = useState(null) // null = loading
   const [prices, setPrices] = useState([])      // filter_pricebook rows (active, this org)
@@ -137,7 +139,7 @@ export default function CustomerFilters({ customer, properties, activePropertyId
   }
 
   function orderTypical() {
-    if (!mine.length) { setError('No filters on file to reorder.'); return }
+    if (!mine.length) { setError(t('No filters on file to reorder.')); return }
     const items = mine.map(f => ({ width: f.width, height: f.height, thickness: f.thickness, merv: f.merv, qty: Math.max(1, Number(f.quantity) || 1) }))
     const details = 'Reorder usual filters:\n' + mine.map(f => {
       const q = Math.max(1, Number(f.quantity) || 1)
@@ -148,7 +150,7 @@ export default function CustomerFilters({ customer, properties, activePropertyId
 
   function orderCustom() {
     const chosen = sizes.filter(s => (custom[s]?.qty || 0) > 0)
-    if (!chosen.length) { setError('Set a quantity on at least one filter.'); return }
+    if (!chosen.length) { setError(t('Set a quantity on at least one filter.')); return }
     const items = chosen.map(s => {
       const [width, height, thickness] = s.split('x').map(Number)
       return { width, height, thickness, merv: custom[s].merv, qty: custom[s].qty }
@@ -186,34 +188,34 @@ export default function CustomerFilters({ customer, properties, activePropertyId
     })
     setSubBusy(false)
     if (err) { setSubMsg(err.message); return }
-    setSubForm({ size: '', merv: '', qty: 1, cadence: 90 }); setSubMsg('Auto-ship started \u2713'); reloadSubs()
+    setSubForm({ size: '', merv: '', qty: 1, cadence: 90 }); setSubMsg(t('Auto-ship started') + ' \u2713'); reloadSubs()
   }
   async function setSubStatus(id, status) { await supabase.from('filter_subscriptions').update({ status }).eq('id', id); reloadSubs() }
-  async function cancelSub(id) { if (!window.confirm('Cancel this auto-ship?')) return; await supabase.from('filter_subscriptions').update({ status: 'canceled' }).eq('id', id); reloadSubs() }
+  async function cancelSub(id) { if (!window.confirm(t('Cancel this auto-ship?'))) return; await supabase.from('filter_subscriptions').update({ status: 'canceled' }).eq('id', id); reloadSubs() }
 
   if (done) return (
     <div className="cp-wrap">
       <div className="cp-center">
         <div style={{ fontSize: 46 }}>✅</div>
-        <h2 className="cp-h2">{orderMode === 'invoiced' ? 'Invoice on its way' : 'Filter request received'}</h2>
+        <h2 className="cp-h2">{orderMode === 'invoiced' ? t('Invoice on its way') : t('Filter request received')}</h2>
         <p className="cp-lead" style={{ maxWidth: 360 }}>
           {orderMode === 'invoiced'
-            ? 'We’ve emailed your filter invoice with a secure link to pay by card. Thank you!'
-            : 'We’ll confirm pricing and delivery, and reach out if we need anything. Thanks!'}
+            ? t('We’ve emailed your filter invoice with a secure link to pay by card. Thank you!')
+            : t('We’ll confirm pricing and delivery, and reach out if we need anything. Thanks!')}
         </p>
-        <button className="cp-btn" style={{ maxWidth: 260 }} onClick={() => nav('/portal')}>Back to home</button>
+        <button className="cp-btn" style={{ maxWidth: 260 }} onClick={() => nav('/portal')}>{t('Back to home')}</button>
       </div>
     </div>
   )
   return (
     <div className="cp-wrap">
-      <button className="cp-back" onClick={() => nav('/portal')}>‹ Home</button>
-      <h2 className="cp-h2">My AC Filters</h2>
-      <p className="cp-note" style={{ marginTop: 0 }}>Prices shown are estimates; we’ll confirm current pricing before anything is charged or delivered.</p>
+      <button className="cp-back" onClick={() => nav('/portal')}>‹ {t('Home')}</button>
+      <h2 className="cp-h2">{t('My AC Filters')}</h2>
+      <p className="cp-note" style={{ marginTop: 0 }}>{t('Prices shown are estimates; we’ll confirm current pricing before anything is charged or delivered.')}</p>
 
       {properties.length > 1 && (
         <>
-          <div className="cp-label">Property</div>
+          <div className="cp-label">{t('Property')}</div>
           <select className="cp-sel" value={propId} onChange={e => setPropId(e.target.value)}>
             {properties.map(p => (
               <option key={p.id} value={p.id}>
@@ -226,33 +228,32 @@ export default function CustomerFilters({ customer, properties, activePropertyId
       )}
 
       {filters === null ? (
-        <div className="cp-empty">Loading your filters…</div>
+        <div className="cp-empty">{t('Loading your filters…')}</div>
       ) : mine.length === 0 ? (
         <div className="cp-card">
           <p style={{ margin: '2px 0 12px', fontSize: 14.5 }}>
-            We don’t have your filter sizes on file yet. We’ll measure and record them at your
-            next visit — or we can come identify them for you.
+            {t('We don’t have your filter sizes on file yet. We’ll measure and record them at your next visit — or we can come identify them for you.')}
           </p>
           {error && <div className="cp-err">{error}</div>}
           <button className="cp-btn ghost" onClick={askIdentify} disabled={busy}>
-            {busy ? 'Sending…' : 'Ask us to identify my filters'}
+            {busy ? t('Sending…') : t('Ask us to identify my filters')}
           </button>
         </div>
       ) : (
         <>
           <div className="cp-card cp-filtsum">
-            <div className="cp-fsum-h">You Typically Use:</div>
+            <div className="cp-fsum-h">{t('You Typically Use:')}</div>
             {mine.map((f, i) => (
               <div className="cp-fsum-row" key={f.id}>
-                <span className="lbl">Filter #{i + 1}</span>
+                <span className="lbl">{t('Filter')} #{i + 1}</span>
                 <span className="merv">MERV {f.merv || '—'}</span>
-                <span className="size">{sizeOf(f) || 'filter'} ({Math.max(1, Number(f.quantity) || 1)})</span>
+                <span className="size">{sizeOf(f) || t('filter')} ({Math.max(1, Number(f.quantity) || 1)})</span>
               </div>
             ))}
             {typicalTotal != null && (
-              <div style={{ textAlign: 'right', fontWeight: 700, margin: '6px 2px 0' }}>Total: {money(typicalTotal)}</div>
+              <div style={{ textAlign: 'right', fontWeight: 700, margin: '6px 2px 0' }}>{t('Total:')} {money(typicalTotal)}</div>
             )}
-            <button className="cp-btn" onClick={orderTypical} disabled={busy}>Order 1 Each Above</button>
+            <button className="cp-btn" onClick={orderTypical} disabled={busy}>{t('Order 1 Each Above')}</button>
           </div>
 
           <div className="cp-card cp-filtcustom">
@@ -265,8 +266,8 @@ export default function CustomerFilters({ customer, properties, activePropertyId
                     <div className="size">{s}</div>
                     <div className="cp-fcust-price">
                       {up != null
-                        ? <>{money(up)} ea{q > 0 ? <> · <b>{money(up * q)}</b></> : null}</>
-                        : <span className="muted">price at order</span>}
+                        ? <>{money(up)} {t('ea')}{q > 0 ? <> · <b>{money(up * q)}</b></> : null}</>
+                        : <span className="muted">{t('price at order')}</span>}
                     </div>
                   </div>
                   <div className="cp-fcust-controls">
@@ -282,11 +283,11 @@ export default function CustomerFilters({ customer, properties, activePropertyId
                       ))}
                     </div>
                     <div className="cp-qtybox">
-                      <div className="qtylabel">QTY</div>
+                      <div className="qtylabel">{t('QTY')}</div>
                       <div className="cp-step">
-                        <button onClick={() => bump(s, -1)} aria-label="less">–</button>
+                        <button onClick={() => bump(s, -1)} aria-label={t('less')}>–</button>
                         <span className="cp-qty">{q}</span>
-                        <button onClick={() => bump(s, 1)} aria-label="more">+</button>
+                        <button onClick={() => bump(s, 1)} aria-label={t('more')}>+</button>
                       </div>
                     </div>
                   </div>
@@ -294,59 +295,59 @@ export default function CustomerFilters({ customer, properties, activePropertyId
               )
             })}
             {customTotal != null && (
-              <div style={{ textAlign: 'right', fontWeight: 700, margin: '6px 2px 0' }}>Estimated total: {money(customTotal)}</div>
+              <div style={{ textAlign: 'right', fontWeight: 700, margin: '6px 2px 0' }}>{t('Estimated total:')} {money(customTotal)}</div>
             )}
-            <button className="cp-btn pay" onClick={orderCustom} disabled={busy}>Order Custom Selection</button>
+            <button className="cp-btn pay" onClick={orderCustom} disabled={busy}>{t('Order Custom Selection')}</button>
           </div>
 
           <div className="cp-card" style={{ marginTop: 18 }}>
-            <h3 className="cp-h3" style={{ margin: '0 0 4px' }}>🔁 Auto-Ship &amp; Save{discount ? ` ${discount}%` : ''}</h3>
-            <p className="cp-fineprint" style={{ marginTop: 0 }}>Never think about filters again — we ship the right ones on your schedule{discount ? `, ${discount}% off every time` : ''}. Pause or cancel anytime.</p>
+            <h3 className="cp-h3" style={{ margin: '0 0 4px' }}>🔁 {t('Auto-Ship & Save')}{discount ? ` ${discount}%` : ''}</h3>
+            <p className="cp-fineprint" style={{ marginTop: 0 }}>{discount ? t('Never think about filters again — we ship the right ones on your schedule, {pct}% off every time. Pause or cancel anytime.', { pct: discount }) : t('Never think about filters again — we ship the right ones on your schedule. Pause or cancel anytime.')}</p>
 
             {subs.length > 0 && (
               <div style={{ marginBottom: 12 }}>
                 {subs.map(su => (
                   <div key={su.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 0', borderTop: '1px solid var(--line)' }}>
                     <div style={{ flex: 1, minWidth: 180, fontSize: 14 }}>
-                      <b>{[num(su.width), num(su.height), num(su.thickness)].filter(Boolean).join('x')}{su.merv ? ` MERV ${su.merv}` : ''}</b> · qty {su.quantity} · every {su.cadence_days} days
-                      <div className="cp-fineprint" style={{ marginTop: 2 }}>{su.status === 'paused' ? 'Paused' : `Next ship ${new Date(su.next_ship_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}</div>
+                      <b>{[num(su.width), num(su.height), num(su.thickness)].filter(Boolean).join('x')}{su.merv ? ` MERV ${su.merv}` : ''}</b> · {t('qty')} {su.quantity} · {t('every {n} days', { n: su.cadence_days })}
+                      <div className="cp-fineprint" style={{ marginTop: 2 }}>{su.status === 'paused' ? t('Paused') : t('Next ship {date}', { date: new Date(su.next_ship_date + 'T00:00:00').toLocaleDateString(locale(lang), { month: 'short', day: 'numeric', year: 'numeric' }) })}</div>
                     </div>
                     {su.status === 'active'
-                      ? <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px' }} onClick={() => setSubStatus(su.id, 'paused')}>Pause</button>
-                      : <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px' }} onClick={() => setSubStatus(su.id, 'active')}>Resume</button>}
-                    <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px', color: '#B0342F' }} onClick={() => cancelSub(su.id)}>Cancel</button>
+                      ? <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px' }} onClick={() => setSubStatus(su.id, 'paused')}>{t('Pause')}</button>
+                      : <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px' }} onClick={() => setSubStatus(su.id, 'active')}>{t('Resume')}</button>}
+                    <button className="cp-btn ghost" style={{ width: 'auto', padding: '6px 12px', color: '#B0342F' }} onClick={() => cancelSub(su.id)}>{t('Cancel')}</button>
                   </div>
                 ))}
               </div>
             )}
 
             {sizes.length === 0
-              ? <p className="cp-fineprint">Add your filter sizes to your profile first, then set up auto-ship here.</p>
+              ? <p className="cp-fineprint">{t('Add your filter sizes to your profile first, then set up auto-ship here.')}</p>
               : (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                  <label style={{ fontSize: 12 }}>Size<br />
+                  <label style={{ fontSize: 12 }}>{t('Size')}<br />
                     <select value={subForm.size} onChange={e => setSubForm({ ...subForm, size: e.target.value })} style={{ padding: '8px', borderRadius: 8, border: '1.5px solid var(--line)' }}>
-                      <option value="">Choose…</option>
+                      <option value="">{t('Choose…')}</option>
                       {sizes.map(sz => <option key={sz} value={sz}>{sz}</option>)}
                     </select>
                   </label>
                   <label style={{ fontSize: 12 }}>MERV<br />
                     <select value={subForm.merv} onChange={e => setSubForm({ ...subForm, merv: e.target.value })} style={{ padding: '8px', borderRadius: 8, border: '1.5px solid var(--line)' }}>
-                      <option value="">Any</option>
+                      <option value="">{t('Any')}</option>
                       {MERVS.map(m => <option key={m} value={m}>{m}</option>)}
                     </select>
                   </label>
-                  <label style={{ fontSize: 12 }}>Qty<br />
+                  <label style={{ fontSize: 12 }}>{t('Qty')}<br />
                     <input type="number" min="1" value={subForm.qty} onChange={e => setSubForm({ ...subForm, qty: e.target.value })} style={{ width: 60, padding: '8px', borderRadius: 8, border: '1.5px solid var(--line)' }} />
                   </label>
-                  <label style={{ fontSize: 12 }}>Every<br />
+                  <label style={{ fontSize: 12 }}>{t('Every')}<br />
                     <select value={subForm.cadence} onChange={e => setSubForm({ ...subForm, cadence: Number(e.target.value) })} style={{ padding: '8px', borderRadius: 8, border: '1.5px solid var(--line)' }}>
-                      <option value={60}>60 days</option>
-                      <option value={90}>90 days</option>
-                      <option value={120}>120 days</option>
+                      <option value={60}>{t('{n} days', { n: 60 })}</option>
+                      <option value={90}>{t('{n} days', { n: 90 })}</option>
+                      <option value={120}>{t('{n} days', { n: 120 })}</option>
                     </select>
                   </label>
-                  <button className="cp-btn" style={{ width: 'auto', padding: '9px 18px' }} disabled={subBusy || !subForm.size} onClick={addSub}>{subBusy ? 'Starting…' : 'Start auto-ship'}</button>
+                  <button className="cp-btn" style={{ width: 'auto', padding: '9px 18px' }} disabled={subBusy || !subForm.size} onClick={addSub}>{subBusy ? t('Starting…') : t('Start auto-ship')}</button>
                 </div>
               )}
             {subMsg && <div className="cp-fineprint" style={{ marginTop: 8, color: subMsg.includes('\u2713') ? '#1b7a3d' : '#B0342F' }}>{subMsg}</div>}

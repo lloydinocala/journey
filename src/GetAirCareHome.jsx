@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { useT } from './modules/customer-hvac/i18n'
 
 // The customer-portal QR code (shown on the tech app's job card) encodes the bare
 // address https://portal.journey-hvac.app. Opening it sends the customer to the
@@ -25,6 +26,7 @@ function detectPlatform() {
 
 export default function GetAirCareHome() {
   const [platform] = useState(detectPlatform)
+  const t = useT()
 
   useEffect(() => {
     // Plain https store links opened by a script stay in the browser (iOS shows
@@ -52,11 +54,11 @@ export default function GetAirCareHome() {
         <h1 style={{ margin: '0 0 8px', fontSize: 26, color: '#0B3041' }}>Air Care Home</h1>
         <p style={{ margin: '0 0 22px', color: '#475569', fontSize: 15, lineHeight: 1.45 }}>
           {platform === 'other'
-            ? 'Get the app on your phone to see your home’s heating & cooling service, records, and appointments.'
-            : 'Opening your app store…'}
+            ? t('Get the app on your phone to see your home’s heating & cooling service, records, and appointments.')
+            : t('Opening your app store…')}
         </p>
-        <a href={APP_STORE_URL} style={btn}>Download on the App Store</a>
-        <a href={PLAY_STORE_URL} style={btn}>Get it on Google Play</a>
+        <a href={APP_STORE_URL} style={btn}>{t('Download on the App Store')}</a>
+        <a href={PLAY_STORE_URL} style={btn}>{t('Get it on Google Play')}</a>
       </div>
     </div>
   )

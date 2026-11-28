@@ -138,6 +138,7 @@
 .cp-fic{width:50px;height:50px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--sky),var(--bright))}
 .cp-fic.pm{background:linear-gradient(135deg,#78c04a,var(--go-d))}
 .cp-fic.q{background:linear-gradient(135deg,#8a6bff,#b18cff)}
+.cp-fic.gift{background:linear-gradient(135deg,#f59e0b,#f97316)}
 .cp-fic svg{width:25px;height:25px}
 .cp-ftext{flex:1;min-width:0}
 .cp-ftext b{display:block;font-size:17px;font-weight:800;color:var(--ink);line-height:1.15}
@@ -326,3 +327,10 @@
 .cp-health-next .cp-btnrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 /* Invoices: open-balance summary */
 .cp-duesum{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin:0 0 12px;border-radius:12px;background:#FDF1F0;border:1px solid #F5C6C6;color:#8E2A22;font-weight:700;font-size:14.5px}
+
+/* English / Español switch */
+.cp-lang{display:inline-flex;background:rgba(255,255,255,.92);border-radius:999px;padding:3px;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.cp-lang button{border:0;background:transparent;font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:999px;color:var(--ink);cursor:pointer;letter-spacing:.03em}
+.cp-lang button.on{background:var(--sky);color:#fff}
+.cp-lang-hero{position:absolute;top:calc(14px + env(safe-area-inset-top));right:118px;z-index:2}
+.cp-lang-login{align-self:flex-end;margin:calc(10px + env(safe-area-inset-top)) 14px -6px 0;position:relative;z-index:2}

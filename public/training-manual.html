@@ -160,7 +160,7 @@
         <ul class="pages">
           <li><a href="#train-station">The Train Station hub</a></li>
           <li><a href="#quick-add">The <strong>+ Add</strong> quick-create (used everywhere)</a></li>
-          <li><a href="#jobs-customers">Jobs &amp; Customers — Jobs, Management, Tasks, Customers, Properties, Estimates, Invoices, Projects, Payments</a></li>
+          <li><a href="#jobs-customers">Jobs &amp; Customers — Jobs, Management, Tasks, Customers, Properties, Estimates, Invoices, Projects, Payments, Agent Inbox, Lead Board, Quincy Analyst, Referrals, Customer App in Spanish</a></li>
           <li><a href="#dispatch">Dispatch — board, Calls, Service Requests, Calendar, Map, Filter Orders, On-Call</a></li>
           <li><a href="#maintenance">Maintenance — agreements, due, tiers, filter subscriptions</a></li>
           <li><a href="#permitting">Permitting — permits, authorities, warranties</a></li>
@@ -170,12 +170,12 @@
       <li><div class="part-row"><span class="pn">Part 3</span><a href="#part3">Inventory Central</a></div>
         <ul class="pages"><li>Stock &amp; Purchasing · Insights &amp; Planning · Fleet · Supplies · Tools</li></ul></li>
       <li><div class="part-row"><span class="pn">Part 4</span><a href="#part4">WorkForce</a></div>
-        <ul class="pages"><li>Team · Roles &amp; Tags · Time Clock · Payroll Capture · Sign-In Log · HR · Payroll · Certified Payroll</li></ul></li>
+        <ul class="pages"><li>Team · Roles &amp; Tags · Time Clock · Payroll Capture · Sign-In Log · HR · Payroll (incl. Gusto / ADP export) · Certified Payroll</li></ul></li>
       <li><div class="part-row"><span class="pn">Part 5</span><a href="#part5">Marketing Center</a></div>
         <ul class="pages"><li>Dashboard · Approval Queue · Channels &amp; Assets · Reviews</li></ul></li>
       <li><div class="part-row"><span class="pn">Part 6</span><a href="#part6">Financials</a></div></li>
       <li><div class="part-row"><span class="pn">Part 7</span><a href="#part7">Admin</a></div>
-        <ul class="pages"><li>Settings · Financing · Lenders · Organizations · Announcements</li></ul></li>
+        <ul class="pages"><li>Settings · <a href="#ai-front-office">AI front office — texting receptionist, missed-call text-back, website buttons, QR codes</a> · Financing · Lenders · Organizations · Announcements</li></ul></li>
       <li><div class="part-row"><span class="pn">Part 8</span><a href="#part8">The Field App (mobile)</a></div></li>
     </ol>
   </div>
@@ -227,7 +227,7 @@
   <h3><span class="num">A.</span>Jump to anything</h3>
   <ol class="steps">
     <li><span class="st-title">Click 🧭 Find a Feature.</span><p>It's top-right on every screen, so it's always one click away.</p></li>
-    <li><span class="st-title">Type what you're after.</span><p>Search filters by feature name, its navigation heading, or the page — e.g. "invoice", "payroll", "fleet".</p></li>
+    <li><span class="st-title">Type what you're after.</span><p>Search filters by feature name, its navigation heading, the page, and everyday words for it — e.g. "invoice", "payroll", "fleet", or "Gusto", "leads", "Clara", "missed calls".</p></li>
     <li><span class="st-title">Read the row and open it.</span><p>Each row shows the Feature, its Navigation heading and page (how to reach it from Home), and an <strong>open →</strong> link that takes you straight there.</p></li>
   </ol>
   <div class="callout c-know"><p class="lbl">Scope</p><p>The directory lists only features your role and your company's modules include — so what you see is what you can actually open. It's built from the live menu, so it's always current.</p></div>
@@ -468,6 +468,55 @@
     <li><span class="st-title">Mark paid when the money is in.</span><p>Mark Paid records the payment against the invoice and settles the balance.</p></li>
   </ol>
   <div class="callout c-honest"><p class="lbl">Why it works this way</p><p>Holding installs until payment is confirmed protects the business from scheduling crews and ordering equipment against money that never arrives — one of Journey's built-in guard rails.</p></div>
+
+
+  <h3><span class="num">12.</span>Agent Inbox — work the AI agents prepared for you</h3>
+  <p class="muted">Journey's AI agents watch for situations that need action and prepare the work before anyone asks. Their drafts wait here for the people whose role covers them. Open it from the 🤖 button in the top bar (it shows how many items are waiting, red when one is urgent) or from the Jobs or Dispatch station.</p>
+  <ol class="steps">
+    <li><span class="st-title">Read why the agent flagged it.</span><p>Each card says what happened — an estimate with no answer, an unpaid invoice, a customer's text reply, a job in Needs Rescheduling — and shows the drafted message.</p></li>
+    <li><span class="st-title">Edit, then Approve &amp; send — or Dismiss.</span><p>Change the wording right in the card. Approving sends the text or email and logs it; texts also appear in the Text Archive.</p></li>
+    <li><span class="st-title">Let items clear themselves.</span><p>When an estimate is approved, an invoice is paid or someone already replied, the item disappears on its own. The Activity log keeps 60 days of everything the agents drafted or did.</p></li>
+  </ol>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>Each person sees only what their roles &amp; permissions cover. Admins set the agents up in Settings → AI Agents: on or off, a daily limit on AI drafts, quiet hours, and for each skill whether it only suggests, drafts for approval (the default) or acts and reports. Customer messages never go out on their own during quiet hours.</p></div>
+
+  <h3><span class="num">13.</span>Lead Board — every possible new customer, start to finish</h3>
+  <p class="muted">A board of sales opportunities in six columns: New, Contacted, Estimate scheduled, Estimate sent, Won and Lost. Leads arrive on their own, so nobody has to remember to write down a new caller.</p>
+  <ol class="steps">
+    <li><span class="st-title">Watch leads arrive.</span><p>A call from someone Journey doesn't know creates a lead with the call attached (See the call in the Call Log →). A first text from an unknown number does the same. Known customers, STOP messages and repeat contacts within 30 days are skipped. Click <strong>+ New lead</strong> for walk-ins, referrals, Facebook, Google and other sources.</p></li>
+    <li><span class="st-title">Move each lead along.</span><p>Drag a card to the next column, or open it to add the address, estimated value, next step and its due date, notes and who is assigned.</p></li>
+    <li><span class="st-title">Close it out honestly.</span><p>Moving to Lost asks why — Price, Went with another company, No response, Not ready / timing, Financing declined, Outside service area or Other. <strong>Not a lead</strong> clears spam and wrong numbers without counting them as lost.</p></li>
+    <li><span class="st-title">Turn a win into a customer.</span><p><strong>Make customer</strong> creates the customer and contact in one step and links them; Open customer → takes you to the record.</p></li>
+    <li><span class="st-title">See which sources pay off.</span><p><strong>Results by source</strong> shows leads, wins, win rate and won value for each source. Win rate counts only leads that are won or lost.</p></li>
+  </ol>
+  <div class="callout c-honest"><p class="lbl">Why it works this way</p><p>Asking why a lead was lost, and keeping spam out of the count, means the win rate tells the truth — so you spend money only on the lead sources that actually bring work.</p></div>
+
+  <h3><span class="num">14.</span>Quincy Analyst — your weekly business review</h3>
+  <p class="muted">Every Monday morning Quincy reads your numbers and writes a short, plain-language review. Owners and people with the View financials dashboard permission can open it, and they get a notice in the Agent Inbox when a new one arrives.</p>
+  <ol class="steps">
+    <li><span class="st-title">Read the findings.</span><p>They are grouped as <em>Act on this</em>, <em>Keep an eye on</em> and <em>Going well</em>, each with the figures behind it and a next step.</p></li>
+    <li><span class="st-title">Check the numbers yourself.</span><p><strong>Show the numbers behind this</strong> opens the tables Quincy used: this period against the previous one, what is open right now, each technician, and new leads by source.</p></li>
+    <li><span class="st-title">Run one any time.</span><p><strong>Run review now</strong> builds a review for the last 7, 30 or 90 days. Past reviews stay listed so you can see how things have moved.</p></li>
+  </ol>
+  <div class="callout c-honest"><p class="lbl">Why it works this way</p><p>Quincy reports only what your own data shows, ties every finding to a number in the tables, and says so when there isn't enough data — no guessing and no sales pitch.</p></div>
+
+  <h3><span class="num">15.</span>Referrals — refer a shop, and let your customers refer friends</h3>
+  <p class="muted">Jobs &amp; Customers → Referrals, or the 🎁 button in the top bar. Two programs on one page; nothing is paid without someone approving it.</p>
+  <ol class="steps">
+    <li><span class="st-title">Refer a shop.</span><p>Copy your link, or send it by text, WhatsApp or email to another HVAC shop. When they sign up with it and their first Journey payment goes through, your company earns a Journey bill credit (and they get a welcome credit when the Journey office offers one). The Journey office confirms it and the credit lands on your next bill.</p></li>
+    <li><span class="st-title">Turn on customer referrals.</span><p>Switch on <strong>Show "Refer a friend" in my Customer App</strong>, set the reward (for example $100), and add an optional message friends will see.</p></li>
+    <li><span class="st-title">Customers share their link or QR code.</span><p>Each customer gets a personal link and QR code in the Customer App. A friend fills in a short form (English or Spanish) and appears on your Lead Board as a Referral. If you have a texting number, the friend gets a text right away inviting them to reply with a good time.</p></li>
+    <li><span class="st-title">Approve, then pay the reward.</span><p>When the friend becomes a customer and pays their first invoice, the reward appears on the Referrals page and in the Agent Inbox. Approve or decline it, give the reward your way (account credit, check, gift card), then click <strong>Mark paid</strong>.</p></li>
+  </ol>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>Existing customers, people referring themselves, and the same friend referred twice within 90 days don't count. Customers can see their referrals and reward status in their app.</p></div>
+
+  <h3><span class="num">16.</span>Customer App in Spanish — English / Español</h3>
+  <p class="muted">Built in for every company. Nothing to turn on.</p>
+  <ol class="steps">
+    <li><span class="st-title">The customer picks a language.</span><p>The <strong>EN / ES</strong> switch is at the top of the sign-in screen and the home screen, and under <strong>Profile → Language</strong>. A phone set to Spanish opens the app in Spanish the first time.</p></li>
+    <li><span class="st-title">The whole app follows.</span><p>Every screen changes, including booking, filters, plans, notifications and Refer a friend. Quincy answers and explains readings in Spanish, and home-screen notices come in both languages.</p></li>
+    <li><span class="st-title">The choice is remembered.</span><p>It is saved on the phone and on the customer's record, so it stays the same next time they sign in.</p></li>
+  </ol>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>Your team keeps working in English; technician notes show as written, with Quincy's explanation in Spanish. Shared invoice links and the Join a plan page are still English only.</p></div>
 
   <!-- ===== STATION: DISPATCH ===== -->
   <span class="part-tag">Part 2 · Station</span>
@@ -1038,7 +1087,9 @@
     <li><span class="st-title">Run pay from captured hours.</span><p>Payroll Dashboard (recent runs — checks, gross, net — and the tax to set aside, by week) → Prepare Payroll (build a run from captured hours, review each employee, generate checks) → Paychecks (the register produced) → Tax Center &amp; Year-End (taxes owed and the W-2 / 1099 wrap-up).</p></li>
     <li><span class="st-title">Set what drives the math.</span><p>Benefits &amp; Deductions (pre/post-tax items), Workers' Comp (class codes and rates), Classification Check and State Rules (employee-vs-contractor checks and state withholding).</p></li>
     <li><span class="st-title">Draft a payroll reconciliation note with AI.</span><p>Payroll Reconcile offers an AI helper to explain discrepancies in plain language — review before you rely on it.</p></li>
+    <li><span class="st-title">Using Gusto or ADP? Send them the file.</span><p>On Prepare Payroll, <strong>Send to your payroll provider</strong> builds the file: ⬇ Gusto file, ⬇ ADP file, or ⬇ Full earnings (.csv) for your accountant or another provider. For Gusto, start the payroll there, choose to upload a spreadsheet and pick the file. For ADP Workforce Now, enter your company code and each employee's ADP File # once (Save ADP setup), then in ADP use Process → Import Paydata and upload the file without renaming it.</p></li>
   </ol>
+  <div class="callout c-know"><p class="lbl">Payroll provider files</p><p>Hourly pay is sent as hours, so your provider must have the same hourly rate as Journey. Other earnings carries performance or piece-rate pay above hourly, plus the overtime premium. Salaried employees send no hours — your provider pays their salary.</p></div>
   <div class="callout c-know"><p class="lbl">Good to know</p><p>Hours come from Time Clock via Payroll Capture. The set-aside figure is what to reserve for taxes on each run — not a filing; taxes are still remitted through your tax service or accountant.</p></div>
 
   <span class="part-tag">Part 4 · Station (add-on)</span>
@@ -1087,6 +1138,18 @@
     <li><span class="st-title">Configure job-type routing.</span><p>Each job type carries its own rules — what fills the Diagnosis step, the estimate format (service/repair vs full system), which pricebook it uses, whether it runs as a progress-billing Project, how it invoices, and whether it's customer-facing. Choosing the type when a job is created is what routes the job; link a Checklist here and any checklist you create shows automatically in the dropdown.</p></li>
   </ol>
   <div class="callout c-honest"><p class="lbl">Why it works this way</p><p>Because the job type decides diagnosis, pricing, and workflow, you configure behavior once here instead of relying on each person to do a job "the right way." Add a new checklist and it's usable the moment you make it.</p></div>
+
+  <span class="part-tag">Part 7 · Screen</span>
+  <h2 class="section" id="ai-front-office">AI front office — texting, missed calls, your website and QR codes</h2>
+  <p class="locator">Where it is: Admin → Settings → <strong>AI Agents</strong> (owners and admins). These use your AI receptionist and your company's texting number, so both need to be set up first.</p>
+  <p class="lead">Four ways for customers to reach you at any hour. Every new caller and texter also lands on the Lead Board.</p>
+  <ol class="steps">
+    <li><span class="st-title">Texting receptionist.</span><p>Turn it on and your AI receptionist answers customer texts the way it answers the phone — answering questions and helping book service. Choose after hours only (the office answers during the day) or always. Every conversation is saved in the Text Archive and the office can step in at any time.</p></li>
+    <li><span class="st-title">Missed-call text-back.</span><p>When a caller hangs up before talking, or the call lasts under 20 seconds, Journey texts them right away so the job isn't lost. Write your own message or use the default; "Reply STOP to opt out." is added automatically. One text per number per day, none if they are already texting your office, and calls between 9 PM and 8 AM get their text at 8 AM.</p></li>
+    <li><span class="st-title">Talk to us and Text us buttons on your website.</span><p>Turn it on, click <strong>Copy website code</strong> and paste it into your website just before &lt;/body&gt; (or send it to whoever runs your site). Talk to us starts a voice call with your AI receptionist in the visitor's browser; Text us opens a text to your number on phones. Built-in limits keep one visitor from running up calls.</p></li>
+    <li><span class="st-title">Text us QR code for print.</span><p><strong>Print sign and stickers</strong> gives a "Need service? Text us!" sign and a sheet of stickers; <strong>Open QR code full size</strong> gives a large image for a printer or sign shop. Put it on trucks, yard signs, invoices and unit stickers. Scanning opens a text to your number that already says "Hi, I'd like to schedule service."</p></li>
+  </ol>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>The texting receptionist, missed-call text-back and website buttons each have their own switch, so you can turn on only what you want.</p></div>
 
   <span class="part-tag">Part 7 · Screen</span>
   <h2 class="section" id="financing">Financing Central &amp; Options</h2>

@@ -964,6 +964,38 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "customer-app-spanish",
+    "title": "Customer App in Spanish (English / Español)",
+    "area": "Operations",
+    "keywords": ["spanish", "español", "espanol", "idioma", "language", "bilingual", "customer app", "portal", "translation", "latino", "hispanic"],
+    "purpose": "Your customers can use the whole Customer App in Spanish. Each customer picks English or Español with the EN / ES switch, and the app remembers their choice. Nothing needs to be turned on.",
+    "sections": [
+      {
+        "h": "How customers switch",
+        "items": [
+          "The EN / ES switch is at the top of the sign-in screen and the home screen, and under Profile → Language.",
+          "A phone set to Spanish opens the app in Spanish the first time.",
+          "The choice is saved on the phone and on the customer's record, so it follows them when they sign in again."
+        ]
+      },
+      {
+        "h": "What changes to Spanish",
+        "items": [
+          "Every screen: home, equipment, records, reports, appointments, booking, service requests, filters, plans, notifications, profile and Refer a friend.",
+          "Quincy answers in Spanish, explains readings in Spanish and writes the home-screen notices in both languages.",
+          "The Refer a friend page a friend opens has its own English / Español switch, and the booking text goes out in the friend's language."
+        ]
+      },
+      {
+        "h": "Good to know",
+        "items": [
+          "Your technicians keep working in English. Notes your team writes are shown as written; Quincy's explanations of them are in Spanish.",
+          "Shared invoice links and the Join a plan page are still English only."
+        ]
+      }
+    ]
+  },
+  {
     "id": "system-estimate-builder",
     "title": "Building a System Estimate",
     "area": "Operations",
@@ -1048,6 +1080,155 @@ export const HELP_ARTICLES = [
         "body": "Set the default installation text, default thermostat, and warranty wording on System Estimate Setup. When permit tracking is on, a Permit section appears at the bottom. Once approved, convert it to an install job from the System Estimates list."
       }
     ]
+  },
+  {
+    "id": "lead-board",
+    "title": "Lead Board",
+    "area": "Operations",
+    "keywords": [
+      "lead",
+      "leads",
+      "lead board",
+      "pipeline",
+      "sales",
+      "prospect",
+      "new caller",
+      "won",
+      "lost",
+      "win rate",
+      "source",
+      "referral",
+      "facebook",
+      "google",
+      "make customer",
+      "not a lead"
+    ],
+    "purpose": "Every possible new customer in one place, from first contact to won or lost — and a report that shows which lead sources actually pay off.",
+    "sections": [
+      {
+        "h": "How leads get here",
+        "items": [
+          "Automatically from phone calls: when someone the system doesn't know calls in, a lead is created with the call attached (open it with \"See the call in the Call Log →\").",
+          "Automatically from texts: a first text from an unknown number becomes a lead. STOP messages, known contacts and existing customers are skipped, and a number never gets a second open lead within 30 days.",
+          "By hand: click + New lead for walk-ins, referrals, Facebook, Google or any other source."
+        ]
+      },
+      {
+        "h": "Working a lead",
+        "items": [
+          "The board has six columns: New, Contacted, Estimate scheduled, Estimate sent, Won and Lost. Drag a card to move it, or open it and change the stage.",
+          "Open a card to add the address, estimated value, the next step and when it is due, notes, and who is assigned.",
+          "Moving a lead to Lost asks why (Price, Went with another company, No response, Not ready / timing, Financing declined, Outside service area, Other), so the report can show what you lose to.",
+          "Not a lead clears spam, wrong numbers and calls that were never a sales opportunity without counting them as lost.",
+          "Make customer turns the lead into a customer and contact in one step and links them; Open customer → jumps to the new record."
+        ]
+      },
+      {
+        "h": "Which lead sources pay off",
+        "body": "Click Results by source to see, for each source, how many leads came in, how many were won, the win rate and the value won. Win rate counts only leads that are won or lost, so open leads don't drag it down."
+      },
+      {
+        "h": "Good to know",
+        "body": "Search finds a lead by name, phone, email, address or notes. Super admins pick the company to view at the top."
+      }
+    ]
+  },
+  {
+    "id": "quincy-analyst",
+    "title": "Quincy Analyst — your weekly business review",
+    "area": "Operations",
+    "keywords": [
+      "analyst",
+      "quincy",
+      "business review",
+      "weekly review",
+      "insights",
+      "kpi",
+      "numbers",
+      "coach",
+      "trends",
+      "how is my business doing",
+      "report"
+    ],
+    "purpose": "Quincy reads your numbers every week and tells you, in plain words, what needs action, what to keep an eye on and what is going well.",
+    "sections": [
+      {
+        "h": "What you get",
+        "items": [
+          "A new review arrives every Monday morning, and a notice lands in the Agent Inbox for people who can see financials.",
+          "Findings are grouped as Act on this, Keep an eye on, and Going well — each with the numbers behind it and a next step.",
+          "Run review now builds one on the spot for the last 7, 30 or 90 days.",
+          "Show the numbers behind this to see the tables Quincy used: this period against the previous one, what is open right now, each technician, and new leads by source.",
+          "Past reviews keeps earlier reviews so you can see how things have moved."
+        ]
+      },
+      {
+        "h": "Honest by design",
+        "body": "Quincy only reports what your own data shows. Every finding is tied to a figure in the tables, and when there isn't enough data it says so instead of guessing."
+      },
+      {
+        "h": "Who can see it",
+        "body": "Owners and anyone with the View financials dashboard permission (set on Roles & Tags)."
+      }
+    ]
+  },
+  {
+    "id": "referrals",
+    "title": "Referrals — refer a shop, and customer referrals",
+    "area": "Operations",
+    "keywords": [
+      "referral",
+      "referrals",
+      "refer",
+      "refer a shop",
+      "refer a friend",
+      "reward",
+      "credit",
+      "gift",
+      "$200",
+      "$100",
+      "customer referral",
+      "qr code",
+      "word of mouth",
+      "bonus"
+    ],
+    "purpose": "Two ways to grow by word of mouth: earn Journey bill credits for referring other HVAC shops, and reward your own customers for sending you their friends.",
+    "sections": [
+      {
+        "h": "Where to find it",
+        "body": "Jobs & Customers → Referrals, or the 🎁 button in the top bar (company admins). Company admins and anyone with the View financials dashboard permission can open it."
+      },
+      {
+        "h": "Refer a shop (Journey credits)",
+        "items": [
+          "Copy your link, or send it by text, WhatsApp or email to any HVAC shop you know.",
+          "When that shop signs up with your link and their first Journey payment goes through, your company gets a Journey bill credit — and the new shop gets a welcome credit too, when the Journey office is offering one. The amounts show on the page.",
+          "The Journey office confirms each credit, and it's applied to your next Journey bill automatically. The table shows every shop you referred and where each one stands.",
+          "If a shop forgets to use your link, they can tell the Journey office you sent them."
+        ]
+      },
+      {
+        "h": "Customer referrals (your customers refer their friends)",
+        "items": [
+          "Turn on \"Show Refer a friend in my Customer App\" and set the reward (for example $100). You can add a short message that friends see.",
+          "Each customer gets their own link and a QR code in the Customer App. A friend who opens it — or scans the code on the customer's phone — fills in a short form in English or Spanish.",
+          "The friend lands on your Lead Board as a Referral, with the customer who sent them in the notes. If your company has a texting number, the friend also gets a text right away inviting them to reply with a good time; with the Texting Receptionist on, it answers and books.",
+          "Make the lead a customer from the Lead Board as usual. When they pay their first invoice, the reward shows up here and in the Agent Inbox."
+        ]
+      },
+      {
+        "h": "Approving and paying rewards",
+        "items": [
+          "Nothing is paid automatically. Open Rewards to decide, then Approve or Decline (a decline asks why, and the reason is kept).",
+          "After approving, give the reward the way you choose — a credit on their account, a check, a gift card — then click Mark paid and pick how it was paid.",
+          "Customers see their referrals and reward status in the Customer App."
+        ]
+      },
+      {
+        "h": "What doesn't count",
+        "body": "A friend who is already your customer, someone referring themselves, or the same friend referred twice within 90 days. A shop can't refer itself."
+      }
+    ]
   }
 ]
 
@@ -1067,5 +1248,8 @@ export const ROUTE_HELP = {
   "/parts-catalog": "vendors-parts",
   "/text-archive": "text-archive",
   "/system-estimate/": "system-estimate-builder",
-  "/system-estimate-p/": "system-estimate-builder"
+  "/system-estimate-p/": "system-estimate-builder",
+  "/lead-board": "lead-board",
+  "/analyst": "quincy-analyst",
+  "/referrals": "referrals"
 }
