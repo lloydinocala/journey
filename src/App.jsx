@@ -158,6 +158,7 @@ import FieldPhoneSetup from './field/FieldPhoneSetup'
 import { isFieldAdmin } from './MobileNav'
 import TechNewJob from './TechNewJob'
 import CustomerAppMessages from './CustomerAppMessages'
+import JourneyPhoneSettings from './JourneyPhoneSettings'
 import TechApollo from './TechApollo'
 import TechInvoiceView from './TechInvoiceView'
 import TechMessages from './TechMessages'
@@ -421,6 +422,7 @@ function AuthenticatedApp() {
         <Route path="/text-archive" element={<TextArchive profile={profile} />} />
         <Route path="/customer-feedback" element={<CustomerFeedback profile={profile} />} />
         <Route path="/app-customers" element={<AppCustomers profile={profile} />} />
+        <Route path="/journey-phone" element={<JourneyPhoneSettings profile={profile} />} />
         <Route path="/jobs-management" element={<JobsManagement profile={profile} />} />
         <Route path="/tasks" element={<Tasks profile={profile} />} />
         <Route path="/to-do" element={<ToDo profile={profile} />} />

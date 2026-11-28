@@ -7,6 +7,7 @@ import AnnouncementBanner from './AnnouncementBanner'
 import CallMessageNotifier from './CallMessageNotifier'
 import AgentInboxBadge from './AgentInboxBadge'
 import ReferralGift from './ReferralGift'
+import Softphone from './Softphone'
 import MailBadge from './MailBadge'
 import ClockWidget from './ClockWidget'
 import ClockInPrompt from './ClockInPrompt'
@@ -29,7 +30,7 @@ const PAGE_TITLES = {
   '/train-station': 'Train Station', '/dispatch': 'Dispatch Station',
   '/call': 'Call Console', '/call-log': 'Call Log', '/known-contacts': 'Known Others', '/service-requests': 'Service Requests',
   '/calendar': 'Calendar', '/dispatch-map': 'Map View', '/filter-orders': 'Filter Orders',
-  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/on-call': 'On-Call Schedule',
+  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
   '/jobs-dash': 'Jobs Dashboard', '/jobs-management': 'Jobs Management', '/jobs': 'Jobs',
   '/tasks': 'Tasks', '/to-do': 'To-Do', '/customers': 'Customers', '/properties': 'Properties',
   '/system-estimates': 'System Estimates', '/estimates': 'Job Estimates', '/invoices': 'Invoices', '/projects': 'Projects',
@@ -306,6 +307,7 @@ export function buildSections(profile) {
       { label: 'Settings', icon: 'settings', path: '/settings' },
       { label: 'Customer App Messages', icon: 'marketing', path: '/customer-app-messages' },
       { label: 'App Customers', icon: 'workforce', path: '/app-customers' },
+      { label: 'Journey Phone', icon: 'settings', path: '/journey-phone' },
       { label: 'Financing Central', icon: 'financials', path: '/financing-central' },
       { label: 'Payouts', icon: 'money', path: '/payouts' },
       { label: 'Financing Options', icon: 'money', path: '/financing-options' },
@@ -561,6 +563,7 @@ export default function Layout({ profile }) {
           </span>
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+        <Softphone profile={profile} />
         <MailBadge profile={profile} />
         <ReferralGift profile={profile} />
         <AgentInboxBadge profile={profile} />

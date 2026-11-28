@@ -3,6 +3,7 @@ import TakeCallModal from './TakeCallModal'
 import { Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import OrgPicker from './OrgPicker'
+import { dialWithJourneyPhone, journeyPhoneReady } from './Softphone'
 import NewItemDropdown from './NewItemDropdown'
 import FilterOrderModal from './FilterOrderModal'
 import QuickAddModal from './QuickAddModal'
@@ -27,6 +28,8 @@ export default function CallConsole({ profile, field = false, onAdd, initialPhon
   const [takingCall, setTakingCall] = useState(false)
   const [phone, setPhone] = useState(initialPhone || '')
   const [ringing, setRinging] = useState(null)   // a call ringing on a team phone right now (store app)
+  const [phoneReady, setPhoneReady] = useState(journeyPhoneReady())   // Journey Phone (softphone) signed in
+  useEffect(() => { const h = () => setPhoneReady(true); window.addEventListener('journey:phone-ready', h); return () => window.removeEventListener('journey:phone-ready', h) }, [])
   const [matches, setMatches] = useState(null)   // null = idle, [] = no match
   const [searching, setSearching] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -279,6 +282,9 @@ export default function CallConsole({ profile, field = false, onAdd, initialPhon
         <label>Caller's phone number</label>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(352) 555-1234" autoFocus
           style={{ fontSize: 20, letterSpacing: '0.5px', padding: '12px 14px' }} />
+        {phoneReady && phone.replace(/\D/g, '').length >= 10 && (
+          <button type="button" className="logout-button" onClick={() => dialWithJourneyPhone(phone)} style={{ marginTop: 8, background: '#16A34A', color: '#fff', borderColor: '#16A34A' }}>📞 Call with Journey Phone</button>
+        )}
       </div>
       )}
 

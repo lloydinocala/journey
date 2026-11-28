@@ -964,6 +964,54 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "journey-phone",
+    "title": "Journey Phone (softphone)",
+    "area": "Operations",
+    "keywords": ["softphone", "soft phone", "phone system", "voip", "business phone", "keypad", "headset", "dialer", "call recording", "voicemail", "journey phone"],
+    "purpose": "A softphone is a telephone that is a program instead of a device. Journey Phone puts a keypad on your Journey screen so your team can make and take calls on the company number with a headset or the computer's microphone, and every call is saved to the customer's record. Set it up under Admin → Journey Phone.",
+    "sections": [
+      {
+        "h": "Turning it on",
+        "items": [
+          "The Journey office assigns your company a phone number (or moves your existing number over).",
+          "Under Admin → Journey Phone, turn it on and check each person who should have a phone. They see the 📞 Phone button in the top bar after they refresh Journey.",
+          "Choose how long calls ring and what happens when nobody answers: take a voicemail or forward to another phone."
+        ]
+      },
+      {
+        "h": "Making a call",
+        "items": [
+          "Click 📞 Phone in the top bar, type the number and click the green button. Or, in the Call Console, type the number and click Call with Journey Phone.",
+          "The first time, your browser asks to use the microphone. Click Allow.",
+          "The customer sees your company number, never your personal number. Several people can be on separate calls at the same time."
+        ]
+      },
+      {
+        "h": "Taking a call",
+        "items": [
+          "When the company number rings, the 📞 button turns green and the keypad opens with who is calling: name, whether they're a customer, and a link to their record.",
+          "Everyone who is switched on and signed in rings at once. The first person to click Answer gets the call.",
+          "If nobody answers in time, the caller leaves a voicemail (or the call forwards, if you chose that). Missed calls are marked for a call back."
+        ]
+      },
+      {
+        "h": "Recent calls and recordings",
+        "items": [
+          "The keypad lists recent calls. ▶ plays a recording or voicemail, and 📞 calls the person back.",
+          "Recording is off until you turn it on. When it's on, callers hear \"This call may be recorded\" before they're connected, because Florida and several other states require everyone on a call to know."
+        ]
+      },
+      {
+        "h": "Good to know",
+        "items": [
+          "Journey Phone needs a good internet connection and works in Chrome or Edge on a computer.",
+          "Use a regular phone for 911.",
+          "Answering calls inside the Journey phone app is coming later."
+        ]
+      }
+    ]
+  },
+  {
     "id": "customer-app-spanish",
     "title": "Customer App in Spanish (English / Español)",
     "area": "Operations",
@@ -1251,5 +1299,6 @@ export const ROUTE_HELP = {
   "/system-estimate-p/": "system-estimate-builder",
   "/lead-board": "lead-board",
   "/analyst": "quincy-analyst",
-  "/referrals": "referrals"
+  "/referrals": "referrals",
+  "/journey-phone": "journey-phone"
 }
