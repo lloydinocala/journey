@@ -4,6 +4,7 @@ import MarketingCommand from './MarketingCommand'
 import MarketingQueue from './MarketingQueue'
 import MarketingChannels from './MarketingChannels'
 import MarketingReviews from './MarketingReviews'
+import EmailSequences from './EmailSequences'
 
 // Each entry rendered in App.jsx as <Route path element={<Component profile={profile} />} />
 export const MARKETING_ROUTES = [
@@ -11,6 +12,7 @@ export const MARKETING_ROUTES = [
   { path: '/marketing/queue', Component: MarketingQueue },
   { path: '/marketing/channels', Component: MarketingChannels },
   { path: '/marketing/reviews', Component: MarketingReviews },
+  { path: '/marketing/sequences', Component: EmailSequences },
 ]
 
 // Sidebar category (Layout.jsx). Shown to office roles (not techs).
@@ -22,5 +24,6 @@ export const MARKETING_NAV = {
     { label: 'Approval Queue', path: '/marketing/queue' },
     { label: 'Channels & Assets', path: '/marketing/channels' },
     { label: 'Reviews', path: '/marketing/reviews' },
+    { label: 'Email Sequences', path: '/marketing/sequences' },
   ],
 }

@@ -1004,6 +1004,56 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "email-sequences",
+    "title": "Email sequences (automatic follow-up emails)",
+    "area": "Marketing",
+    "keywords": [
+      "email sequences",
+      "drip",
+      "automatic emails",
+      "follow-up emails",
+      "estimate follow-up",
+      "thank you email",
+      "review request",
+      "lead follow-up",
+      "unsubscribe"
+    ],
+    "purpose": "Email sequences follow up with customers for you. Turn one on and Journey sends a short series of emails on a schedule, then stops on its own the moment the customer acts. Find them under Marketing Center → Email Sequences.",
+    "sections": [
+      {
+        "h": "The three sequences",
+        "items": [
+          "Estimate follow-up: starts when you send an estimate. Three friendly check-ins (2, 6 and 14 days). Stops as soon as the customer approves, declines or asks for a call, or the estimate is deleted or turned into a job.",
+          "After the job: starts when a job is marked complete. A thank-you with your Google review link the next day, then a maintenance-plan note about 10 days later, only for customers who don't already have a plan.",
+          "New lead follow-up: starts when a new lead with an email address comes in. Two follow-ups. Stops when the lead is marked won, lost or dismissed, or the customer books a job."
+        ]
+      },
+      {
+        "h": "Turning one on",
+        "items": [
+          "Click Turn on next to the sequence. Only estimates, jobs and leads from that moment on are included. Nothing already in Journey gets emailed.",
+          "Emails go out from your company's verified email sender, 9 AM to 6 PM Eastern, Monday through Saturday. If your sender isn't verified yet, set it up in Company Profile → Email sender.",
+          "Turning a sequence off stops it for everyone partway through."
+        ]
+      },
+      {
+        "h": "Changing the emails",
+        "items": [
+          "Click Edit on any email to change how many days it waits, the subject and the message. Click ✦ Write with Quincy for a fresh draft you can edit.",
+          "Fill-ins like {first_name}, {company}, {company_phone}, {link}, {review_link} and {plan_link} are replaced for each customer. A line whose link isn't available is left out automatically.",
+          "Click Send me a test to see exactly what a customer receives."
+        ]
+      },
+      {
+        "h": "Customers and the law",
+        "items": [
+          "Every email includes your business address and an unsubscribe link. Customers who unsubscribe are never sent sequence emails again. Add your address in Company Profile.",
+          "Recent follow-ups shows who is in each sequence, when their next email goes, and why a sequence stopped. Click Stop to end one customer's emails yourself."
+        ]
+      }
+    ]
+  },
+  {
     "id": "journey-phone",
     "title": "Journey Phone (softphone)",
     "area": "Operations",
@@ -1340,5 +1390,6 @@ export const ROUTE_HELP = {
   "/lead-board": "lead-board",
   "/analyst": "quincy-analyst",
   "/referrals": "referrals",
-  "/journey-phone": "journey-phone"
+  "/journey-phone": "journey-phone",
+  "/marketing/sequences": "email-sequences"
 }

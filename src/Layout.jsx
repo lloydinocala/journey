@@ -295,6 +295,7 @@ export function buildSections(profile) {
     { label: 'Approval Queue', icon: 'approval', path: '/marketing/queue' },
     { label: 'Channels & Assets', icon: 'channels', path: '/marketing/channels' },
     { label: 'Reviews', icon: 'reviews', path: '/marketing/reviews' },
+    { label: 'Email Sequences', icon: 'marketing', path: '/marketing/sequences' },
     { label: 'Customer App Messages', icon: 'marketing', path: '/customer-app-messages' },
   ]
   const commandCenter = { key: 'command-center', label: 'Marketing Center', icon: 'marketing', dash: '/marketing', children: commandCenterItems }

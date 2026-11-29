@@ -95,6 +95,7 @@ import PublicInvoice from './PublicInvoice'
 import PublicChecklistReport from './PublicChecklistReport'
 import PublicTrack from './PublicTrack'
 import PublicFeedback from './PublicFeedback'
+import PublicUnsubscribe from './PublicUnsubscribe'
 import CustomerFeedback from './CustomerFeedback'
 import PlatformAppFeedback from './PlatformAppFeedback'
 import PlatformAppUsage from './PlatformAppUsage'
@@ -599,6 +600,7 @@ export default function App() {
         <Route path="/view-report/:runId" element={<PublicChecklistReport />} />
         <Route path="/track/:token" element={<PublicTrack />} />
         <Route path="/feedback/:token" element={<PublicFeedback />} />
+        <Route path="/unsubscribe/:id" element={<PublicUnsubscribe />} />
         <Route path="/sms-signup" element={<SmsOptIn />} />
         <Route path="/sms-policy" element={<SmsPolicy />} />
         <Route path="/join-plan/:propertyId" element={<JoinPlan />} />

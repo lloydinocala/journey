@@ -81,6 +81,7 @@ const SEARCH_WORDS = {
   '/app-customers': 'spanish español espanol idioma language bilingual english spanish toggle customer app portal latino hispanic',
   '/tech': 'offline no signal no service attic crawlspace basement rural paperless load my day sync outbox',
   '/journey-phone': 'softphone soft phone phone system voip business phone calls keypad headset dialer call recording voicemail ring office phone journey phone',
+  '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
   '/referrals': 'referral refer a shop refer a friend reward credit gift bonus word of mouth qr customer referrals',
 }
 const searchWords = (path) => SEARCH_WORDS[path] || ''
