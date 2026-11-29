@@ -32,6 +32,8 @@ export default function Softphone({ profile }) {
   const [recent, setRecent] = useState([])
   const [playing, setPlaying] = useState(null)
   const [companyNumber, setCompanyNumber] = useState('')
+  const [org, setOrg] = useState(profile?.org_id || '')   // the company whose line this is (Journey's own line for the Journey office)
+  const canHave = !!(profile?.org_id || profile?.role === 'super_admin')
   const dev = useRef(null)
   const audioRef = useRef(null)
 
@@ -43,14 +45,14 @@ export default function Softphone({ profile }) {
 
   // Start the phone for people who have it.
   useEffect(() => {
-    if (!profile?.org_id) return
+    if (!canHave) return
     let alive = true
     ;(async () => {
       try {
         const t = await fetchToken()
         if (!alive) return
         if (!t?.token) { setState('off'); setWhy(t?.reason || ''); return }
-        setState('loading'); setCompanyNumber(t.number || '')
+        setState('loading'); setCompanyNumber(t.number || ''); setOrg(t.org || profile?.org_id || '')
         const { Device } = await import('@twilio/voice-sdk')
         const d = new Device(t.token, { codecPreferences: ['opus', 'pcmu'], closeProtection: 'A call is in progress. Leave anyway?' })
         dev.current = d
@@ -71,7 +73,7 @@ export default function Softphone({ profile }) {
       }
     })()
     return () => { alive = false; window.__journeyPhoneReady = false; try { dev.current?.destroy() } catch { /* gone */ } dev.current = null }
-  }, [profile?.org_id, fetchToken])
+  }, [canHave, profile?.org_id, fetchToken])
 
   // Call timer.
   useEffect(() => {
@@ -81,11 +83,11 @@ export default function Softphone({ profile }) {
   }, [call?.started])
 
   const loadRecent = useCallback(async () => {
-    if (!profile?.org_id) return
+    if (!org) return
     const { data } = await supabase.from('call_logs').select('id, phone, caller_name, purpose, direction, created_at, taken_by_name, customer_id, ai_details')
-      .eq('org_id', profile.org_id).eq('source', 'softphone').is('deleted_at', null).order('created_at', { ascending: false }).limit(6)
+      .eq('org_id', org).eq('source', 'softphone').is('deleted_at', null).order('created_at', { ascending: false }).limit(6)
     setRecent(data || [])
-  }, [profile?.org_id])
+  }, [org])
   useEffect(() => { if (open && state === 'ready') loadRecent() }, [open, state, loadRecent])
 
   const wire = (conn, info) => {
@@ -104,7 +106,7 @@ export default function Softphone({ profile }) {
     // Show who we're calling, if they're in Journey.
     let name = '', customerId = ''
     try {
-      const { data } = await supabase.rpc('search_customers_by_phone', { p_org: profile.org_id, p_digits: d })
+      const { data } = await supabase.rpc('search_customers_by_phone', { p_org: org, p_digits: d })
       const c = Array.isArray(data) ? data[0] : null
       if (c) { name = c.display_name; customerId = c.id }
     } catch { /* lookup is optional */ }
@@ -114,7 +116,7 @@ export default function Softphone({ profile }) {
     } catch (e) {
       alert(/permission|denied|NotAllowed/i.test(String(e?.message || e)) ? 'Journey Phone needs your microphone. Click the lock icon in the address bar, allow the microphone, and try again.' : 'The call could not start. ' + (e?.message || ''))
     }
-  }, [call, profile?.org_id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [call, org]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Any page can ask for a call.
   useEffect(() => {
