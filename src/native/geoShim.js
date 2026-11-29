@@ -21,7 +21,7 @@ let bgp = null
 const bg = () => (bgp = bgp || import('@transistorsoft/capacitor-background-geolocation').then((m) => m.default || m.BackgroundGeolocation))
 
 try {
-  if (Capacitor.isNativePlatform() && typeof navigator !== 'undefined') {
+  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('BackgroundGeolocation') && typeof navigator !== 'undefined') {
     const watches = new Map()
     let nextId = 1
     const shim = {

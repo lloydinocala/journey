@@ -53,8 +53,11 @@ async function bgGeo() {
   return mod.default || mod.BackgroundGeolocation
 }
 
+// True only in a store build that includes the background-location engine.
+export const bgGpsAvailable = () => { try { return isNative() && Capacitor.isPluginAvailable('BackgroundGeolocation') } catch { return false } }
+
 export async function startGps(profile) {
-  if (!isNative()) return
+  if (!bgGpsAvailable()) return
   const key = await deviceKey(profile)
   if (!key) return
   try {

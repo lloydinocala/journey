@@ -7,7 +7,16 @@
   },
   "android": {
     "appendUserAgent": "JourneyApp/1",
-    "useLegacyBridge": true
+    "useLegacyBridge": true,
+    "includePlugins": [
+      "@capacitor-community/contacts",
+      "@capacitor/app",
+      "@capacitor/network",
+      "@capacitor/preferences",
+      "@capacitor/push-notifications",
+      "@capgo/capacitor-speech-recognition",
+      "@capgo/capacitor-updater"
+    ]
   },
   "ios": {
     "appendUserAgent": "JourneyApp/1"
