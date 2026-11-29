@@ -84,6 +84,7 @@ export default function TechChecklistRun({ profile }) {
     const { data, error } = await supabase.functions.invoke('send-checklist-report-email', { body: { runId: run.id } })
     setEmailing(false)
     if (error || data?.error) setEmailMsg(data?.error || 'Could not send.')
+    else if (data?.queued_offline) setEmailMsg('No signal. It will send automatically when you have signal.')
     else setEmailMsg(data?.sentEmail ? 'Report emailed \u2713' : data?.sentSms ? 'Report texted \u2713' : 'Sent \u2713')
   }
   async function reopen() {

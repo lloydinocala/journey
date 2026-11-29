@@ -3,6 +3,14 @@ import { supabase } from './utils/supabase'
 import { getDeviceId, deviceLabel, devicePlatform, getPosition } from './utils/deviceId'
 import { isNative } from './native/native'
 import { showToast } from './utils/toast'
+import { onOfflineState } from './native/offline'
+
+// A punch made with no signal waits in the phone's outbox (native/offline.js) and is sent later with
+// the time the tech actually tapped. Until it's sent, this remembers it so the clock shows the truth.
+const pendKey = (uid) => `journey_clock_pending_${uid}`
+const getPend = (uid) => { try { return JSON.parse(localStorage.getItem(pendKey(uid)) || 'null') } catch { return null } }
+const setPend = (uid, v) => { try { if (v) localStorage.setItem(pendKey(uid), JSON.stringify(v)); else localStorage.removeItem(pendKey(uid)) } catch { /* ignore */ } }
+const hhmm = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 // Shift-level clock with nested breaks (Option A). Records compensable
 // "hours worked" — the legally defensible number. One open shift = a
@@ -23,6 +31,14 @@ export default function ClockWidget({ userId, orgId, variant = 'mobile', onChang
     if (userId) loadState()
     return () => { if (tick.current) clearInterval(tick.current) }
   }, [userId])
+
+  // Once the outbox has sent everything, forget the remembered punch and show the server's record.
+  useEffect(() => {
+    if (!userId) return
+    return onOfflineState((st) => {
+      if (!st.offline && !st.pending && !st.syncing && getPend(userId)) { setPend(userId, null); loadState() }
+    })
+  }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     function onClockChanged() { if (userId) loadState() }
@@ -46,10 +62,13 @@ export default function ClockWidget({ userId, orgId, variant = 'mobile', onChang
       .is('clock_out', null)
       .order('clock_in', { ascending: false })
       .limit(1)
-    const shift = shifts && shifts.length > 0 ? shifts[0] : null
+    let shift = shifts && shifts.length > 0 ? shifts[0] : null
+    const pend = getPend(userId)
+    if (pend?.kind === 'in' && !shift) shift = { id: null, clock_in: pend.at, offline: true }
+    if (pend?.kind === 'out' && shift) shift = null
     setOpenShift(shift)
 
-    if (shift) {
+    if (shift && shift.id) {
       const { data: breaks } = await supabase
         .from('clock_breaks')
         .select('*')
@@ -66,15 +85,23 @@ export default function ClockWidget({ userId, orgId, variant = 'mobile', onChang
   async function clockIn() {
     if (!userId || !orgId) { alert('Missing user or organization.'); return }
     setBusy(true)
+    const at = new Date().toISOString()
     const pos = await getPosition()
-    const { data, error } = await supabase.rpc('tc_clock_in', {
+    const { data, error } = await supabase.rpc('tc_clock_in_at', {
       p_org: orgId, p_device_id: getDeviceId(),
       p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_acc: pos?.acc ?? null,
       p_source: variant === 'desktop' ? 'desktop' : 'mobile',
-      p_label: deviceLabel(), p_platform: devicePlatform(),
+      p_label: deviceLabel(), p_platform: devicePlatform(), p_at: at,
     })
     setBusy(false)
     if (error) { alert('Could not clock in: ' + error.message); return }
+    if (data?.queued_offline) {
+      setPend(userId, { kind: 'in', at })
+      setOpenShift({ id: null, clock_in: at, offline: true }); setOpenBreak(null)
+      showToast(`No signal. You're clocked in at ${hhmm(at)}; it will sync when you have signal.`, 7000)
+      if (onChange) onChange()
+      return
+    }
     await loadState()   // refetch the freshly opened shift (with device + location)
     if (onChange) onChange()
   }
@@ -83,22 +110,28 @@ export default function ClockWidget({ userId, orgId, variant = 'mobile', onChang
     if (!openShift) return
     if (openBreak) await endBreak(true)
     setBusy(true)
+    const at = new Date().toISOString()
     const pos = await getPosition()
-    const { error } = await supabase.rpc('tc_clock_out', {
-      p_event_id: openShift.id, p_device_id: getDeviceId(),
-      p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_acc: pos?.acc ?? null,
+    const { data, error } = await supabase.rpc('tc_clock_out_at', {
+      p_event_id: openShift.id || null, p_device_id: getDeviceId(),
+      p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_acc: pos?.acc ?? null, p_at: at,
     })
     setBusy(false)
     if (error) { alert('Could not clock out: ' + error.message); return }
+    if (data?.queued_offline) {
+      setPend(userId, { kind: 'out', at })
+      showToast(`No signal. You're clocked out at ${hhmm(at)}; it will sync when you have signal.`, 7000)
+    }
     setOpenShift(null)
     setOpenBreak(null)
     // Location sharing follows sign-in, not the clock — say so plainly.
-    if (isNative()) showToast('You\'re clocked out. Journey keeps sharing your location until you sign out.', 7000)
+    if (isNative() && !data?.queued_offline) showToast('You\'re clocked out. Journey keeps sharing your location until you sign out.', 7000)
     if (onChange) onChange()
   }
 
   async function startBreak() {
     if (!openShift) return
+    if (!openShift.id) { alert('Your clock-in is still waiting for signal. Lunch can be started once it has synced.'); return }
     setBusy(true)
     const { data, error } = await supabase.from('clock_breaks').insert({
       org_id: orgId,

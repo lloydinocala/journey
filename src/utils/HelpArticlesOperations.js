@@ -964,6 +964,46 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "field-app-no-signal",
+    "title": "Field App with no signal (offline)",
+    "area": "Operations",
+    "keywords": ["offline", "no signal", "no service", "attic", "crawlspace", "basement", "rural", "paperless", "sync", "load my day"],
+    "purpose": "The Field App keeps working where there is no cell signal: attics, crawlspaces, basements, metal buildings and rural jobs. Work is saved on the phone and sent automatically when signal returns, so techs never need paper.",
+    "sections": [
+      {
+        "h": "Before you lose signal",
+        "items": [
+          "Nothing to do. While the app is open with signal, it quietly downloads today's and tomorrow's jobs: at sign-in, at clock-in, when signal comes back and every 30 minutes.",
+          "Jobs added while a tech has no signal show up as soon as the phone reconnects."
+        ]
+      },
+      {
+        "h": "What works with no signal",
+        "items": [
+          "Opening the day's jobs and job cards, with customer, equipment and history.",
+          "On My Way, Arrived and Completed, with the real time each was tapped.",
+          "Readings, notes, photos, checklists, signatures, estimates and invoices.",
+          "Clock in and clock out, recorded at the time tapped. These punches are marked as made offline on the time sheet.",
+          "Customer emails and texts (invoice, inspection report, plan options, review link) wait and send automatically when signal returns."
+        ]
+      },
+      {
+        "h": "What needs signal",
+        "items": [
+          "Card payments, AI tools (nameplate scan, Quincy), creating a job from an estimate, and the On My Way text with arrival time.",
+          "Starting lunch while a clock-in made offline hasn't synced yet."
+        ]
+      },
+      {
+        "h": "Syncing",
+        "items": [
+          "A bar at the top shows when the phone is offline and how many changes are waiting. They send in order as soon as there's a connection.",
+          "If the office changed the same record in the meantime and something can't be saved, the app lists it so it can be redone."
+        ]
+      }
+    ]
+  },
+  {
     "id": "journey-phone",
     "title": "Journey Phone (softphone)",
     "area": "Operations",

@@ -6,7 +6,10 @@
 //  - Saves: with no signal, the change (including photos) is kept on the phone in an outbox and
 //    the screen carries on as if it saved. The outbox uploads by itself, in order, as soon as
 //    there's a connection. Anything the server then refuses is listed so it can be redone.
-// Sending texts/emails and other server actions are not held — they need a connection.
+//  - Server actions: clock in/out and a customer's estimate decision are held like saves (the punch
+//    carries the time the tech actually tapped). Customer emails and texts (invoice, report, plan
+//    options, job text) are held and sent as soon as there's a connection. Actions that need an answer
+//    from the server right away (AI scans, creating a job from an estimate, payments) say they need signal.
 
 const DB = 'journey-offline'
 const READS = 'reads'
@@ -58,6 +61,14 @@ export function setAuthSource(getToken, key) { tokenGetter = getToken; apiKey = 
 
 const isField = () => { try { return location.pathname === '/tech' || location.pathname.startsWith('/tech/') } catch { return false } }
 const hdrs = (h) => { const o = {}; if (!h) return o; if (h instanceof Headers) h.forEach((v, k) => { o[k.toLowerCase()] = v }); else if (Array.isArray(h)) h.forEach(([k, v]) => { o[k.toLowerCase()] = v }); else Object.keys(h).forEach((k) => { o[k.toLowerCase()] = h[k] }); return o }
+// Server functions (RPC) that only read: their last answer can be shown with no signal.
+const READ_RPCS = new Set(['field_job_profit', 'field_jobs_summary', 'field_period_profit', 'field_week_hours', 'service_qr_status', 'journey_public_link'])
+// Server functions that change data and can safely wait in the outbox.
+const QUEUE_RPCS = new Set(['tc_clock_in_at', 'tc_clock_out_at', 'record_customer_estimate_decision', 'mark_service_qr_printed'])
+// Customer emails/texts that can be sent when signal returns.
+const QUEUE_FNS = new Set(['send-invoice-email', 'send-checklist-report-email', 'send-agreement-options-email', 'send-job-text', 'field-report-email'])
+const rpcName = (url) => { const m = url.match(/\/rest\/v1\/rpc\/([a-z0-9_]+)/i); return m ? m[1] : '' }
+const fnName = (url) => { const m = url.match(/\/functions\/v1\/([a-z0-9-]+)/i); return m ? m[1] : '' }
 const isNetErr = (e) => e && (e.name === 'TypeError' || /network|failed to fetch|load failed/i.test(String(e.message || e)))
 
 async function bodyToStorable(body) {
@@ -112,7 +123,8 @@ async function recall(k) {
 async function countPending() {
   try { const n = await tx(OUTBOX, 'readonly', (s) => req(s.count())); emit({ pending: n }); return n } catch { return 0 }
 }
-function fakeResponse(method, h, bodyText) {
+function fakeResponse(method, h, bodyText, url = '') {
+  if (fnName(url) || rpcName(url)) return new Response(JSON.stringify({ queued_offline: true }), { status: 200, headers: { 'content-type': 'application/json', 'x-journey-offline': '1' } })
   const wantsRows = (h.prefer || '').includes('return=representation')
   if (!wantsRows || method === 'DELETE') return new Response(null, { status: method === 'POST' ? 201 : 204, headers: { 'x-journey-offline': '1' } })
   let rows = []
@@ -126,7 +138,7 @@ async function hold(url, method, h, storable, bodyText) {
   await tx(OUTBOX, 'readwrite', (s) => s.add({ url, method, headers: keep, body: storable, at: Date.now() }))
   await countPending()
   scheduleFlush(15000)
-  return fakeResponse(method, h, bodyText)
+  return fakeResponse(method, h, bodyText, url)
 }
 
 let flushing = false
@@ -167,6 +179,11 @@ export async function flush() {
   }
 }
 function describe(it) {
+  const fn = fnName(it.url), rpc = rpcName(it.url)
+  if (fn) return 'Send ' + fn.replace(/^send-/, '').replace(/-/g, ' ')
+  if (rpc === 'tc_clock_in_at') return 'Clock in'
+  if (rpc === 'tc_clock_out_at') return 'Clock out'
+  if (rpc) return rpc.replace(/_/g, ' ')
   const m = it.url.match(/\/(rest\/v1|storage\/v1\/object)\/([^?/]+)/)
   const what = it.url.includes('/storage/') ? 'photo / file upload' : (m ? m[2].replace(/_/g, ' ') : 'change')
   return `${{ POST: 'New', PATCH: 'Update to', PUT: 'Upload', DELETE: 'Delete from' }[it.method] || it.method} ${what}`
@@ -188,10 +205,13 @@ function realFetch(input, init) {
   const method = (init.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase()
   const isRest = url.includes('/rest/v1/')
   const isUpload = url.includes('/storage/v1/object/') && !url.includes('/sign/') && (method === 'POST' || method === 'PUT')
-  if ((!isRest && !isUpload) || !isField() || typeof indexedDB === 'undefined') return fetch(input, init)
+  const queueFn = method === 'POST' && QUEUE_FNS.has(fnName(url))
+  if ((!isRest && !isUpload && !queueFn) || !isField() || typeof indexedDB === 'undefined') return fetch(input, init)
   const h = hdrs(init.headers)
-  const isRpc = url.includes('/rest/v1/rpc/')
-  const isRead = method === 'GET' || method === 'HEAD' || isRpc
+  const rpc = rpcName(url)
+  // A server action that changes data and can't wait: never answer it from the phone's memory.
+  if (rpc && !READ_RPCS.has(rpc) && !QUEUE_RPCS.has(rpc)) return fetch(input, init)
+  const isRead = method === 'GET' || method === 'HEAD' || (rpc && READ_RPCS.has(rpc))
 
   if (isRead) {
     return (async () => {

@@ -154,6 +154,8 @@ export default function TechInvoiceView({ profile }) {
       setSendError(detail)
     } else if (data?.error) {
       setSendError(data.error)
+    } else if (data?.queued_offline) {
+      setSendError('No signal. It will send automatically when you have signal.')
     } else {
       loadAll()
     }

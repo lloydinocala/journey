@@ -360,7 +360,7 @@ export function FieldPayrollSend({ profile }) {
     let e = data?.error
     if (!e && error) { try { e = (await error.context?.json())?.error } catch { /* generic */ } e = e || error.message }
     setBusy('')
-    setMsg(e ? { ok: false, t: e } : { ok: true, t: `Sent to ${data?.to}.` })
+    setMsg(e ? { ok: false, t: e } : { ok: true, t: data?.queued_offline ? 'No signal. It will send automatically when you have signal.' : `Sent to ${data?.to}.` })
   }
   function print() {
     const w = window.open('', '_blank')
@@ -635,7 +635,7 @@ export function FieldFeedback({ profile }) {
     let e = data?.error
     if (!e && error) { try { e = (await error.context?.json())?.error } catch { /* generic */ } e = e || error.message }
     setBusy('')
-    if (e) setMsg({ ok: false, t: e }); else { setMsg({ ok: true, t: data?.note || 'Thank you — your idea was sent to the Journey team.' }); setText('') }
+    if (e) setMsg({ ok: false, t: e }); else { setMsg({ ok: true, t: data?.queued_offline ? 'No signal. It will send automatically when you have signal.' : data?.note || 'Thank you — your idea was sent to the Journey team.' }); setText('') }
   }
   return (
     <div className="fa-shell">

@@ -1031,7 +1031,7 @@ export default function TechJobCard({ profile }) {
     if (error || data?.error) { setPlansMsg('Could not send — try again or send from the office.'); return }
     await supabase.from('jobs').update({ plan_options_sent_at: new Date().toISOString() }).eq('id', jobId)
     setJob((p) => ({ ...p, plan_options_sent_at: new Date().toISOString() }))
-    setPlansMsg(data?.sentTo ? `Sent to ${data.sentTo}` : 'Plan options sent.')
+    setPlansMsg(data?.queued_offline ? 'No signal. It will send automatically when you have signal.' : data?.sentTo ? `Sent to ${data.sentTo}` : 'Plan options sent.')
     setOpen('maintenance', false)
   }
 
@@ -1112,7 +1112,7 @@ export default function TechJobCard({ profile }) {
       try { errMsg = (await error.context?.json())?.error } catch (e) { /* ignore */ }
       errMsg = errMsg || error.message
     }
-    setGoogleMsg(errMsg ? `Review link not sent: ${errMsg}` : `Review link texted to ${data?.toName || 'the customer'}.`)
+    setGoogleMsg(errMsg ? `Review link not sent: ${errMsg}` : data?.queued_offline ? 'No signal. It will send automatically when you have signal.' : `Review link texted to ${data?.toName || 'the customer'}.`)
     setTimeout(() => setGoogleMsg(''), errMsg ? 6000 : 3000)
   }
 
