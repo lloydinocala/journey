@@ -79,7 +79,7 @@ const SEARCH_WORDS = {
   '/settings?section=agents#qr': 'qr code sticker sign truck yard sign print text us',
   '/agent-inbox': 'ai agents drafts approvals follow-ups collections reminders',
   '/app-customers': 'spanish español espanol idioma language bilingual english spanish toggle customer app portal latino hispanic',
-  '/tech': 'offline no signal no service attic crawlspace basement rural paperless load my day sync outbox',
+  '/tech': 'job card how to fill out training new tech red blue incomplete complete walkthrough coach start to finish recorded calls texts offline no signal no service attic crawlspace basement rural paperless load my day sync outbox',
   '/journey-phone': 'softphone soft phone phone system voip business phone calls keypad headset dialer call recording voicemail ring office phone journey phone',
   '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
   '/referrals': 'referral refer a shop refer a friend reward credit gift bonus word of mouth qr customer referrals',

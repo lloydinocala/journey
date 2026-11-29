@@ -11,6 +11,22 @@ import useQuincyVoice from './useQuincyVoice'
 const SUPPORT_PHONE_DISPLAY = '(352) 484-6341'
 const SUPPORT_PHONE_TEL = '3524846341'
 
+// Job Card Coach: one tap teaches a section of the job card (Quincy's playbook lives in apollo-chat).
+const COACH_CHIPS = [
+  ['🧭 Job card, start to finish', 'Train me on the job card from start to finish.'],
+  ['🔴🔵 Red & blue', 'Teach me Section 0: what the red and blue colors on the job card mean.'],
+  ['1 Before you roll', 'Teach me Section 1 of the job card: Before you roll.'],
+  ['2 Clock buttons', 'Teach me Section 2 of the job card: the clock buttons.'],
+  ['3 Start Here', 'Teach me Section 3 of the job card: Start Here.'],
+  ['4 Estimate', 'Teach me Section 4 of the job card: the Services Estimate.'],
+  ['5 Plan offer', 'Teach me Section 5 of the job card: the maintenance plan offer.'],
+  ['6 Verify', 'Teach me Section 6 of the job card: doing the work and Verify.'],
+  ['7 Payment', 'Teach me Section 7 of the job card: Collect Payment.'],
+  ['8 Wrap up', 'Teach me Section 8 of the job card: wrapping up.'],
+  ['9 Extras', 'Teach me Section 9 of the job card: the extras.'],
+  ['10 On the record', 'Teach me Section 10 of the job card: what is on the record.'],
+]
+
 const GREETING = { role: 'assistant', content: "Hi, I'm Quincy. Ask me anything about using Journey, or a general question — I'm here to help." }
 
 export default function TechApollo({ profile }) {
@@ -155,6 +171,14 @@ export default function TechApollo({ profile }) {
         {error && <div className="apollo-bubble apollo-bubble-error">{error}</div>}
       </div>
 
+      <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '6px 12px 2px', WebkitOverflowScrolling: 'touch' }} aria-label="Job card coach">
+        {COACH_CHIPS.map(([label, ask]) => (
+          <button key={label} type="button" disabled={sending || loadingHistory} onClick={() => send(ask)}
+            style={{ flex: '0 0 auto', border: '1px solid var(--border)', background: 'var(--panel)', color: 'var(--paper)', borderRadius: 999, padding: '6px 11px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+            {label}
+          </button>
+        ))}
+      </div>
       <form className="apollo-input-row" onSubmit={sendMessage}>
         {voice.supported && (
           <button type="button" title={voice.listening ? 'Listening… tap to stop' : 'Speak to Quincy'}

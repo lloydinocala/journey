@@ -1261,6 +1261,8 @@ export default function TechJobCard({ profile }) {
           <div className="jc-signed-in">Signed in as {profile?.full_name}</div>
         </div>
         <span className={`jc-status ${allClear ? 'done' : ''}`}>{allClear ? 'Complete' : 'Incomplete'}</span>
+        <button className="jc-theme-toggle" title="How do I fill this out? (Job card coach)" style={{ marginRight: 6 }}
+          onClick={() => navigate('/tech/apollo', { state: { ask: `Train me on the job card from start to finish.${job?.job_type ? ` (I'm on a ${job.job_type} job.)` : ''}` } })}>?</button>
         <button className="jc-theme-toggle" title="Light / Dark" onClick={toggleDark}>{dark ? '☀' : '☾'}</button>
       </div>
 

@@ -964,6 +964,143 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "job-card-start-to-finish",
+    "title": "The job card, start to finish (field app)",
+    "area": "Field App",
+    "keywords": [
+      "job card",
+      "how to fill out",
+      "red",
+      "blue",
+      "incomplete",
+      "complete",
+      "start here",
+      "verify",
+      "training",
+      "new tech",
+      "walkthrough",
+      "recorded",
+      "on the record"
+    ],
+    "purpose": "How a technician fills out a job card from dispatch to completion, in 11 sections. In the field app, tap ? at the top of any job card, or open Quincy and tap a coach button, and Quincy teaches it section by section.",
+    "sections": [
+      {
+        "h": "0. Reading the card (red and blue)",
+        "items": [
+          "The colors are the job's completion status: RED = still to do (required and not finished yet). BLUE = done (finished, or settled with an accepted reason, like \"customer not present\" or \"data not available\"). Information sections that need nothing from you (Customer, Schedule, Job Details, Service History, Private Notes, Other Estimates) are always blue.",
+          "A group heading turns blue only when every task inside it is blue. The goal of every visit: the whole card blue.",
+          "The office sees the same colors. A job left with red items lands on the office's Incomplete list, and they'll follow up on whatever is red.",
+          "The card is organized in groups you tap to open: Start Here, Create Services Estimate, Collect Payment, and Other Estimates. A locked group says \"finish Start Here first\".",
+          "The badge at the top right says Incomplete until everything required is blue, then Complete.",
+          "Banners across the house photo are instructions from the office. Read them every time: Diagnose Only (diagnose, don't repair), Repairs Limited to $X (the customer or landlord authorized repairs up to that amount, no more without approval), Read Private Notes before going to job, Call the customer first, plus any warning or message from the office.",
+          "Coach tip: red isn't bad, it's a to-do list. Work top to bottom and the card tells you what's next."
+        ]
+      },
+      {
+        "h": "1. Before you roll",
+        "items": [
+          "Open the job and read the banners and Job Details (the customer's complaint and the office's notes).",
+          "If there's a \"Read Private Notes\" banner, scroll to Private Notes at the bottom first. Private notes are for staff only and never shown to the customer.",
+          "If there's a \"Call the customer first\" banner, call them and log how the call went. On My Way and Start My Time wait until that call is logged.",
+          "Glance at Service History to see what was done here before, and Equipment on File to see what's installed.",
+          "The Customer section has one-tap directions (your phone's map app or Google Maps) and call / text buttons for the customer and any tenant.",
+          "Common mistake: skipping the banners and doing a repair on a Diagnose Only job, or going over the authorized limit."
+        ]
+      },
+      {
+        "h": "2. The clock buttons",
+        "items": [
+          "On My Way: tap when you leave for the job. Journey texts the customer your estimated arrival time (when your company has texting set up).",
+          "Start My Time: tap when you arrive. Your time on the job starts.",
+          "Pause My Time / Resume My Time: use these if you leave mid-job (a parts run, lunch) and are coming back to the same job. Your time stops while paused.",
+          "Stop My Time: tap when you're finished (see Section 8).",
+          "Coach tip: these times feed payroll, job costing and the customer's notifications, so tap them when it actually happens, not all at once at the end."
+        ]
+      },
+      {
+        "h": "3. Start Here (must be all blue before you can build an estimate)",
+        "items": [
+          "Equipment on File: set the number of systems at the home, then add each system. Tap +Scan and photograph the nameplate (Journey reads the model and serial for you) or +Manual to type it. A system is done when it has a model and serial number. If a nameplate is unreadable or missing, record why (the \"data not available\" reason) and it counts as documented.",
+          "Diagnosis (repair-type jobs): say or type what's wrong and why. Tap Dictate to talk it in, or type; it saves when you tap away. A clear diagnosis protects you, the company and the customer. On maintenance jobs you'll see a Checklist here instead: work through every item until the checklist shows completed.",
+          "Pre-Work Photos: tap Take (camera) or Upload to photograph the starting condition before you touch anything. If a photo truly can't be taken, log the reason. Each photo has a share box: untick it to keep a photo off the customer's paperwork.",
+          "Air Filters: record each filter the home uses: size, MERV rating and where it is. It's saved for the home and reused on every future visit. There's also a link to order filters for the customer.",
+          "Coach tip: scan the nameplate before you open the panels. It's faster and you won't forget.",
+          "Common mistake: one system entered when the home has two. Set the number of systems first."
+        ]
+      },
+      {
+        "h": "4. Services Estimate",
+        "items": [
+          "Build Service Estimate: add the repairs or services from your company's pricebook. Prices come from the pricebook, so you don't have to work them out.",
+          "View, Sign & Send Service Estimate: go over it with the customer, then get their approval signature on your phone. If the customer isn't there (a tenant home, or they had to leave), tick Customer not present and choose the reason instead. You can send the estimate by email and/or text.",
+          "If nothing needs quoting, mark the estimate as not needed so the task turns blue.",
+          "Respect the banners: on a Diagnose Only job or one with a repair limit, anything beyond that needs the customer's (or landlord's) approval first.",
+          "Install and retrofit jobs don't show this group, because the system was already sold.",
+          "Coach tip: explain the estimate in plain words and show your photos and diagnosis. Never pressure. Honest recommendations are how this company earns repeat customers."
+        ]
+      },
+      {
+        "h": "5. Maintenance plan offer",
+        "items": [
+          "If the customer has no maintenance plan on record, either send them the plan options (they get an email with the choices and can sign up themselves) or tap Customer Not Interested — Skip. Skipping counts for this visit only; the next visit offers it again.",
+          "If they already have a plan, this shows blue on its own.",
+          "This must be done before you can build the invoice.",
+          "Coach tip: just offer it. Mention what the plan includes and let them decide. No hard sell."
+        ]
+      },
+      {
+        "h": "6. Do the work, then Verify",
+        "items": [
+          "Do the approved work.",
+          "Verify: take photos of the finished work (the new part installed, the clean coil, the repaired connection). This is a hard rule: no verification photos, no invoice and no payment. We don't bill for work we haven't verified.",
+          "No Charge for This Visit: for a callback, warranty or courtesy visit where nothing is billed. It closes the job at $0 and skips the invoice and payment steps. Tap Undo if the visit does have a charge after all.",
+          "Common mistake: forgetting the after photos and then being stuck at the invoice. Take them before you pack up."
+        ]
+      },
+      {
+        "h": "7. Collect Payment",
+        "items": [
+          "Invoice Builder: unlocks once you have verification photos, the home's air filters recorded and the maintenance plan offered. Add the services and parts you did. A trip charge alone doesn't count; there has to be at least one real service or item.",
+          "View & Send Invoice: review it with the customer, send it by email and/or text, and collect payment on the spot (card, cash or check, or financing if your company offers it).",
+          "Signatures: Authorization to Begin Work (before the work) is optional. The Work Finished signature after the work is required. If the customer can't sign, choose the reason no signature was taken.",
+          "Coach tip: walk the customer through the invoice line by line. It cuts down on callbacks and disputes."
+        ]
+      },
+      {
+        "h": "8. Wrapping up",
+        "items": [
+          "Ask for a review: tap the Google review button (the one with the stars) while the customer is happy and the visit is fresh.",
+          "Customer app: show the customer the QR code on the card so they can scan it and get the company's customer app (service history, filter orders, arrival texts).",
+          "Leave yourself or the next tech a Private Note if there's anything to know next time.",
+          "Stop My Time: if everything is blue, the job closes as Complete. If anything is still red, Journey asks for the reason and sends the job to the office as Incomplete. Reasons include: estimate provided and the customer approved follow-up work, awaiting parts or materials, needs an estimate with information still pending, or Other (with a note).",
+          "Coach tip: before tapping Stop My Time, scroll the card once. Anything red is something the office will have to chase."
+        ]
+      },
+      {
+        "h": "9. Extras",
+        "items": [
+          "Other Estimates: start a System Estimate (equipment replacement quote) at any time, separate from the repair estimate.",
+          "Service History: past visits at this home.",
+          "Private Notes: staff-only notes for this home or job; never shown to the customer.",
+          "No signal: the card keeps working without signal. Your changes and photos are saved on the phone and sent automatically when signal returns. Tap Load my day while you still have signal so all your jobs are on the phone.",
+          "Duct cleaning visits use a shorter card: build the estimate, view, sign and send it, then the invoice and collect payment."
+        ]
+      },
+      {
+        "h": "10. On the record",
+        "items": [
+          "Treat everything you do in the app as part of the customer's permanent record. It protects you, the customer and the company.",
+          "Texts: messages you send customers from the job card (the Messages button) go out from the company's business number and are saved on the customer's record in the Text Archive, along with their replies. The office can read them.",
+          "Phone calls: calls placed through the company's Journey phone system are logged (who, when, how long) and your company may record them. Always speak to customers as if the call is being recorded.",
+          "Photos, signatures, diagnoses, notes and your On My Way / Start / Stop times are all time-stamped and saved with the job.",
+          "Location: while you're signed in or clocked in, Journey records your location. That's how the office sees the live map and how customers get accurate arrival times. Keep location and notifications turned on while you use the app; your company's terms may treat turning them off as a disciplinary matter.",
+          "Private Notes are staff-only, but they're still company records. Keep them professional.",
+          "Coach tip: write and say things you'd be comfortable having the customer, your manager or a judge read later."
+        ]
+      }
+    ]
+  },
+  {
     "id": "field-app-no-signal",
     "title": "Field App with no signal (offline)",
     "area": "Operations",
