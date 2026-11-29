@@ -8,8 +8,8 @@ import useQuincyVoice from './useQuincyVoice'
 
 // Single support number for all orgs/licensees (Journey platform support).
 // Edit this constant if the number changes — it's not org-specific.
-const SUPPORT_PHONE_DISPLAY = '(352) 484-6341'
-const SUPPORT_PHONE_TEL = '3524846341'
+const SUPPORT_PHONE_DISPLAY = '(844) 625-1351'
+const SUPPORT_PHONE_TEL = '8446251351'
 
 // Job Card Coach: one tap teaches a section of the job card (Quincy's playbook lives in apollo-chat).
 const COACH_CHIPS = [

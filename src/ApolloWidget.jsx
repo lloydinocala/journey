@@ -4,7 +4,7 @@ import { supabase } from './utils/supabase'
 import { IconSparkles, IconPhone } from './MobileIcons'
 import useQuincyVoice from './useQuincyVoice'
 
-const SUPPORT_PHONE_DISPLAY = '(352) 484-6341'
+const SUPPORT_PHONE_DISPLAY = '(844) 625-1351'
 
 const GREETING = { role: 'assistant', content: "Hi, I'm Quincy. Ask me anything about using Journey, or a general question — I'm here to help." }
 
