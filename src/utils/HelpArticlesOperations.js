@@ -1132,8 +1132,27 @@ export const HELP_ARTICLES = [
         "h": "Reviewing ideas (Journey Platform)",
         "items": [
           "Every idea arrives in the Journey inbox and on Admin → Field App Suggestions.",
+          "Quincy reviews each new idea within a minute: whether Journey already does it (and where), whether another tech already sent it, whether it's worth building and roughly how big it is. You see Quincy's review on the idea, with a button to use its recommendation. Quincy never changes the status itself; you decide.",
+          "Quincy also writes a short explanation for the tech. It's added to the text and email when you mark an idea Declined or Duplicate (for example, telling them where the feature already is). Edit it right on the page before you decide.",
           "Set each one to Accepted, Built — pay now, Paid, Declined or Duplicate. The page totals what's owed and what's been paid, and shows who to pay and how.",
           "Add a private note to record what you decided or when it shipped."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "field-app-stop-coach",
+    "title": "Quincy's coach at Stop My Time",
+    "area": "Field App",
+    "keywords": ["stop my time", "incomplete", "red items", "coach", "quincy", "training", "still red", "finish the job"],
+    "purpose": "When a technician taps Stop My Time while parts of the job card are still red, Quincy lists exactly what's still red and offers a quick lesson on just those parts, so new techs learn the job card on the job instead of in the office.",
+    "sections": [
+      {
+        "h": "How it works",
+        "items": [
+          "Tap Stop My Time with red items left. The Stopping with items still red window opens as before.",
+          "At the top, Quincy lists what's still red (for example Verification photos, Section 6) using the same section names as the Job Card Coach.",
+          "Tap Coach me on these to open Quincy, who walks you through just those parts, one at a time. The job stays open; come back and finish it, or stop it as Incomplete with a reason."
         ]
       }
     ]

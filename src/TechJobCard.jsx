@@ -568,6 +568,20 @@ export default function TechJobCard({ profile }) {
   const ductEstDone = !!ductEst && ductEst.lineCount > 0 && (!!ductEst.sent_at || ['Approved', 'Declined'].includes(ductEst.approval_status))
   const ductDone = isDuctVisit ? ductEstDone : (invoiceDone && (viewSendDone || !!invoice?.paid_at))
   const allClear = noCharge || (isDuct ? ductDone : (requiredDone && !exceedsLimit))
+  // What's still red, named the way the Job Card Playbook names it — used by Quincy's coach at Stop My Time.
+  const redItems = noCharge ? [] : isDuct ? (
+    isDuctVisit ? (ductEstDone ? [] : ['Duct cleaning estimate (build, view, sign & send)']) : (ductDone ? [] : ['Invoice and payment'])
+  ) : [
+    !equipDone && 'Equipment on File (Section 3)',
+    !preWorkPhotosDone && 'Pre-Work Photos (Section 3)',
+    !middleGateDone && (showDiagnosis ? 'Diagnosis (Section 3)' : 'Maintenance checklist (Section 3)'),
+    showServiceEstimate && !serviceEstDone && 'Services Estimate (Section 4)',
+    showEstimateGroup && !maintDone && 'Maintenance plan offer (Section 5)',
+    !verifyDone && 'Verification photos (Section 6)',
+    !invoiceDone && 'Invoice Builder (Section 7)',
+    !viewSendDone && 'View & Send Invoice (Section 7)',
+    exceedsLimit && 'Invoice is over the authorized repair limit (Section 0 banners)',
+  ].filter(Boolean)
   const status = job?.status
 
   // Group completion (all subsections blue) → auto-close the group; next opens manually.
@@ -1960,6 +1974,17 @@ export default function TechJobCard({ profile }) {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: '100%', maxWidth: 520, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, paddingBottom: 32 }}>
             <h3 style={{ margin: '0 0 4px', fontSize: 21 }}>Stopping with items still red</h3>
             <p className="jc-muted-note" style={{ marginBottom: 14 }}>This job will be sent to the office as <strong style={{ color: 'var(--jc-red)' }}>Incomplete</strong>. Pick the reason.</p>
+            {redItems.length > 0 && (
+              <div style={{ background: '#EEF4FF', border: '1px solid #C7D7F5', borderRadius: 12, padding: '10px 12px', marginBottom: 14 }}>
+                <div style={{ fontWeight: 800, fontSize: 15, color: '#163E64', marginBottom: 4 }}>🎓 Quincy: still red on this job</div>
+                <ul style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: 14.5, lineHeight: 1.4 }}>{redItems.map((r) => <li key={r}>{r}</li>)}</ul>
+                <div style={{ fontSize: 13.5, color: 'var(--jc-mist, #64748B)', marginBottom: 8 }}>If you're not sure how to finish one, I can walk you through just these, quickly. Your job stays open until you come back and stop it.</div>
+                <button className="jc-btn ghost" disabled={savingStop} style={{ width: '100%' }}
+                  onClick={() => { setShowStopModal(false); navigate('/tech/apollo', { state: { ask: `I'm about to stop this job with these still red: ${redItems.join('; ')}. Coach me on just those, briefly, one at a time, so I can finish them now.${job?.job_type ? ` (It's a ${job.job_type} job.)` : ''}` } }) }}>
+                  Coach me on these
+                </button>
+              </div>
+            )}
             <select value={incompleteReason} onChange={(e) => setIncompleteReason(e.target.value)} style={{ width: '100%', padding: 12, fontSize: 18, borderRadius: 10, border: '1px solid var(--jc-line)', marginBottom: 12 }}>
               <option value="">Select a reason…</option>
               {INCOMPLETE_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}

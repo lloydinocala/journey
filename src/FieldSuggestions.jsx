@@ -9,6 +9,8 @@ const STATUSES = [
 ]
 const COLOR = { new: '#1B5FA8', accepted: '#7C3AED', built: '#B45309', paid: '#15803D', declined: '#6B7280', duplicate: '#6B7280' }
 const fmt = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
+const VERDICT = { new_idea: ['New idea', '#1B5FA8'], already_in_journey: ['Already in Journey', '#6B7280'], duplicate: ['Duplicate', '#6B7280'], unclear: ['Unclear — ask the tech', '#B45309'] }
+const pill = (c) => ({ fontSize: 12, fontWeight: 700, color: '#fff', background: c || '#6B7280', borderRadius: 999, padding: '2px 9px' })
 const money = (n) => '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 export default function FieldSuggestions({ profile }) {
@@ -38,6 +40,7 @@ export default function FieldSuggestions({ profile }) {
 
   if (profile?.role !== 'super_admin') return <div><div className="page-title">Field App Suggestions</div><p>This page is for Journey Platform only.</p></div>
 
+  const dupName = (id) => { const d = rows.find((x) => x.id === id); return d ? `${d.tech_name}, ${fmt(d.created_at)}` : 'an earlier tech' }
   const open = rows.filter((r) => ['new', 'accepted', 'built'].includes(r.status))
   const shown = tab === 'open' ? open : rows.filter((r) => !['new', 'accepted', 'built'].includes(r.status))
   const owed = rows.filter((r) => r.status === 'built').reduce((s, r) => s + Number(r.reward_amount || 0), 0)
@@ -49,7 +52,7 @@ export default function FieldSuggestions({ profile }) {
   return (
     <div>
       <div className="page-title">Field App Suggestions</div>
-      <p style={{ color: 'var(--mist)', marginTop: 4 }}>Ideas technicians send from the job card. $50 for each one you accept and build. Mark it <b>Built — pay now</b> when it ships, then <b>Paid</b> once you've sent the money. Each change of status texts and emails the tech automatically (accepted, live with payment within 3 days, paid, or declined), so they always know where it stands.</p>
+      <p style={{ color: 'var(--mist)', marginTop: 4 }}>Ideas technicians send from the job card. $50 for each one you accept and build. Mark it <b>Built — pay now</b> when it ships, then <b>Paid</b> once you've sent the money. Each change of status texts and emails the tech automatically (accepted, live with payment within 3 days, paid, or declined), so they always know where it stands. Quincy reviews each new idea first: whether Journey already does it, whether someone sent it before, and whether it's worth building. You make the call.</p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '14px 0' }}>
         {tabBtn('open', `Open (${open.length})`)}
         {tabBtn('closed', `Paid / closed (${rows.length - open.length})`)}
@@ -71,6 +74,26 @@ export default function FieldSuggestions({ profile }) {
             </select>
           </div>
           <p style={{ whiteSpace: 'pre-wrap', margin: '10px 0', fontSize: 15, lineHeight: 1.45 }}>{r.suggestion}</p>
+          {r.ai_triage ? (
+            <div style={{ background: '#F5F8FF', border: '1px solid #D6E0F5', borderRadius: 10, padding: '10px 12px', margin: '0 0 10px' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 4 }}>
+                <b style={{ color: '#163E64' }}>🤖 Quincy's review</b>
+                <span style={pill(VERDICT[r.ai_triage.verdict]?.[1])}>{VERDICT[r.ai_triage.verdict]?.[0] || r.ai_triage.verdict}</span>
+                <span style={pill(r.ai_triage.worth_building === 'yes' ? '#15803D' : r.ai_triage.worth_building === 'no' ? '#B42318' : '#B45309')}>Worth building: {r.ai_triage.worth_building}</span>
+                {r.ai_triage.existing_feature && <span style={{ fontSize: 13 }}>Already in Journey: <b>{r.ai_triage.existing_feature}</b></span>}
+                {r.ai_triage.duplicate_of && <span style={{ fontSize: 13 }}>Same as an idea from {dupName(r.ai_triage.duplicate_of)}</span>}
+              </div>
+              <div style={{ fontSize: 14, lineHeight: 1.45 }}>{r.ai_triage.note}</div>
+              {['new', 'accepted'].includes(r.status) && r.ai_triage.recommended_status && r.ai_triage.recommended_status !== 'new' && r.ai_triage.recommended_status !== r.status && (
+                <button onClick={() => update(r, { status: r.ai_triage.recommended_status })} style={{ marginTop: 8, border: '1px solid #1B5FA8', background: '#1B5FA8', color: '#fff', borderRadius: 8, padding: '6px 12px', fontWeight: 700, cursor: 'pointer' }}>
+                  Use Quincy's recommendation: {STATUSES.find(([k]) => k === r.ai_triage.recommended_status)?.[1] || r.ai_triage.recommended_status}
+                </button>
+              )}
+              <div style={{ fontSize: 12.5, color: 'var(--mist)', marginTop: 8 }}>Explanation sent to the tech if you decline it or mark it a duplicate (edit if you like):</div>
+              <textarea defaultValue={r.ai_triage.tech_message || ''} rows={2} onBlur={(e) => e.target.value !== (r.ai_triage.tech_message || '') && update(r, { ai_triage: { ...r.ai_triage, tech_message: e.target.value } })}
+                style={{ width: '100%', boxSizing: 'border-box', marginTop: 4, padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14 }} />
+            </div>
+          ) : r.status === 'new' ? <div style={{ fontSize: 13, color: 'var(--mist)', margin: '0 0 10px' }}>🤖 Quincy is reviewing this idea… (refresh in a minute)</div> : null}
           <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 14 }}>
             <span>📞 <a href={`tel:${String(r.phone || '').replace(/[^\d+]/g, '')}`}>{r.phone}</a></span>
             <span>💵 Pay by <b>{r.payout_method}</b>: {r.payout_handle}</span>

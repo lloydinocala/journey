@@ -1130,6 +1130,28 @@ export const HELP_ARTICLES = [
         "items": [
           "Status moves on its own when a demo is booked, marked done or canceled. Signed up and Lost are set here."
         ]
+      },
+      {
+        "h": "Clara by text on (844) 625-1351",
+        "items": [
+          "Clara answers texts to Journey's 844 line, not just calls: contractors who scan the text QR code at a trade show or on the website get a real conversation. She answers from the same facts as on the phone, saves them as a lead, and books a call with Lloyd on the sales calendar.",
+          "If Clara's texting is ever switched off, an instant auto-reply goes out instead (once per number every 12 hours) so no one feels ignored. STOP and HELP are always honored.",
+          "Texts and Clara's replies are kept in the Text Archive (company: Journey). If you text someone yourself, Clara steps back from that conversation."
+        ]
+      },
+      {
+        "h": "Same-day follow-up drafts",
+        "items": [
+          "About 15 minutes after a new lead's conversation ends (call, text or website booking, with an email address), Quincy drafts a short personal follow-up email from Lloyd based on what they actually said, and confirms the booked call time if there is one.",
+          "Drafts wait in the Agent Inbox (choose company Journey). Review, edit if you like, and approve; nothing is sent without your approval. Your phone gets a notice when new drafts are ready."
+        ]
+      },
+      {
+        "h": "Texting approval watch",
+        "items": [
+          "Every two hours Journey checks the texting registrations for the 844 line and the demo line (352) 706-4446 with Twilio.",
+          "When one is approved, texting turns on for that line by itself and you get a phone notice and an email. If one is rejected, Quincy reads the reason, drafts the fix, puts it in the Agent Inbox and tells you."
+        ]
       }
     ]
   },
