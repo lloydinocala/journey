@@ -856,6 +856,445 @@ export const HELP_ARTICLES = [
         "body": "New callers and texters land on the Lead Board automatically, so every one of these channels feeds your sales pipeline."
       }
     ]
+  },
+  {
+    "id": "customer-app-messages",
+    "title": "Customer App Messages (push notifications)",
+    "area": "Admin",
+    "keywords": [
+      "push",
+      "notification",
+      "customer app",
+      "air care home",
+      "birthday",
+      "weather",
+      "christmas",
+      "offer",
+      "news",
+      "optional messages",
+      "goodwill",
+      "service updates"
+    ],
+    "purpose": "Send push notifications to your customers' phones through your company's customer app.",
+    "sections": [
+      {
+        "h": "Automatic messages",
+        "items": [
+          "Service Updates (on-my-way, appointment reminders, invoices) and Goodwill notes (birthday greeting from the technician, weather heads-ups, a Christmas Eve greeting) go out on their own.",
+          "Edit the wording of any automatic message, or switch one off."
+        ]
+      },
+      {
+        "h": "Sending your own",
+        "items": [
+          "Use Send a message for Optional Messages: news, seasonal reminders and offers.",
+          "Send a test to one customer first to see exactly what arrives.",
+          "The log shows everything that was sent and to how many people."
+        ]
+      },
+      {
+        "h": "Who receives them",
+        "items": [
+          "Customers choose in the app which kinds of messages they want. This page only reaches customers who said yes to that kind."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "estimate-app-setup",
+    "title": "Estimate App Setup",
+    "area": "Admin",
+    "keywords": [
+      "estimate app",
+      "online estimate",
+      "what's included",
+      "brand logos",
+      "price adders",
+      "duct cleaning app",
+      "system estimate"
+    ],
+    "purpose": "Set up what your customer-facing online Estimate App shows: what's included in each quote, price adders, brand logos and the Duct Cleaning App.",
+    "sections": [
+      {
+        "h": "What's included in the quote",
+        "items": [
+          "One list per system group (split systems, package units, gas furnace systems).",
+          "These are the same lists System Estimate Setup uses, so a change here shows on both."
+        ]
+      },
+      {
+        "h": "Price adders and logos",
+        "items": [
+          "Price adders set extra charges the app adds to a quote.",
+          "Brand logos show on the app's brand pages and on each quote."
+        ]
+      },
+      {
+        "h": "Duct Cleaning App",
+        "items": [
+          "Settings for the stand-alone duct cleaning estimate app live here too."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "financials",
+    "title": "Financials dashboard",
+    "area": "Financials",
+    "keywords": [
+      "financials",
+      "a/r aging",
+      "accounts receivable",
+      "collected",
+      "billed",
+      "money in",
+      "money out",
+      "chase",
+      "past due"
+    ],
+    "purpose": "Money in and money out at a glance: what you're owed, how old it is, and who to chase first.",
+    "sections": [
+      {
+        "h": "What's on it",
+        "items": [
+          "A/R aging: what customers owe, split into current (0–30 days), 31–60, 61–90 and 90+ days.",
+          "Collected vs billed: how much of what you invoiced actually came in.",
+          "Top accounts to chase: the biggest and oldest balances first."
+        ]
+      },
+      {
+        "h": "Who can see it",
+        "items": [
+          "Financials are restricted to people with financial access. Others see a Restricted notice."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "financing-central",
+    "title": "Financing Central and Financing Options",
+    "area": "Financials",
+    "keywords": [
+      "financing",
+      "lender",
+      "loan",
+      "application",
+      "approved",
+      "denied",
+      "funded",
+      "financing pipeline",
+      "join a lender"
+    ],
+    "purpose": "Track every financed job from application to funding, manage the lenders you work with, and join new ones.",
+    "sections": [
+      {
+        "h": "Financing Central",
+        "items": [
+          "Your lenders: the financing companies your company is set up with.",
+          "Financing pipeline: each financed job moves through the same steps whatever the lender; the approve or deny decision is tracked separately.",
+          "Join a lender: lenders from Journey's directory you can enroll with."
+        ]
+      },
+      {
+        "h": "Financing Options",
+        "items": [
+          "Choose which financing options customers are offered on estimates and invoices."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "known-contacts",
+    "title": "Known Others (contacts)",
+    "area": "Communications",
+    "keywords": [
+      "known others",
+      "contacts",
+      "salesman",
+      "friends",
+      "family",
+      "not a customer",
+      "caller id"
+    ],
+    "purpose": "Everyone who isn't a customer, vendor or employee — salesmen, friends and family, and any other named contact you want on file.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Add, edit or deactivate contacts here.",
+          "When a known contact calls, the Call Console shows who it is instead of an unknown number."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mail-inbox",
+    "title": "Mail (company inbox)",
+    "area": "Communications",
+    "keywords": [
+      "mail",
+      "email",
+      "inbox",
+      "spam",
+      "not spam",
+      "company email"
+    ],
+    "purpose": "Your company's email, received into Journey: a copy of what reaches your real mailbox, filed automatically.",
+    "sections": [
+      {
+        "h": "How mail is filed",
+        "items": [
+          "Mail from known customers, vendors and subscribers always lands in the Inbox.",
+          "Unsolicited sales mail goes to Spam. You can always move it back."
+        ]
+      },
+      {
+        "h": "Teaching it",
+        "items": [
+          "Mark a sender as spam and future mail from them goes to Spam.",
+          "Mark a message Not spam and that sender is always let through."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "journey-followups",
+    "title": "Journey follow-ups (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "follow-ups",
+      "callback",
+      "support issue",
+      "suggestion",
+      "schedule",
+      "journey platform"
+    ],
+    "purpose": "Journey's own to-do list of call-backs, support issues, suggestions to review, info to send, vendor items and important inquiries.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Subscriber support always starts as a follow-up, and Journey schedules the support call.",
+          "Schedule turns a follow-up into an appointment on the Journey calendar."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "journey-mail-triage",
+    "title": "Quincy's inbox sort (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "mail triage",
+      "quincy",
+      "inbox sort",
+      "draft reply",
+      "demo request",
+      "pitch"
+    ],
+    "purpose": "Quincy sorts every email in the Journey inbox into the same types as calls, files the sales pitches, creates follow-ups and demo requests, and drafts replies.",
+    "sections": [
+      {
+        "h": "Approval",
+        "items": [
+          "Nothing is sent until someone approves it here."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sales-leads",
+    "title": "Sales Leads and Sales Calendar (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "sales leads",
+      "demo requests",
+      "sales calendar",
+      "sign-ups",
+      "clara",
+      "website booking",
+      "book a demo"
+    ],
+    "purpose": "Journey's own sales: demo requests, the sales calendar, and sign-ups.",
+    "sections": [
+      {
+        "h": "What's here",
+        "items": [
+          "Demo Requests: everyone who asked for a demo — Clara callers who said yes, bookings from journey-hvac.com and journey-hvac.com/book, emails and phone calls.",
+          "Sales Calendar: demo calls and blocked time.",
+          "Sign-ups / Other calls: sign-ups waiting to become customers, and Clara callers who didn't want a demo."
+        ]
+      },
+      {
+        "h": "Status",
+        "items": [
+          "Status moves on its own when a demo is booked, marked done or canceled. Signed up and Lost are set here."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "organizations",
+    "title": "Organizations (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "organizations",
+      "subscribers",
+      "companies",
+      "time zone",
+      "slug",
+      "status"
+    ],
+    "purpose": "Every subscriber company on Journey: name, web slug, status and time zone.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Add a company, or edit its name, slug, status and time zone."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "subscriber-watch",
+    "title": "Subscriber Watch (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "subscriber watch",
+      "agreement",
+      "compliance",
+      "alerts",
+      "warning",
+      "urgent"
+    ],
+    "purpose": "Watches subscribers' activity against the Subscriber Agreement and flags possible problems early, so you can reach out before they grow.",
+    "sections": [
+      {
+        "h": "How it works",
+        "items": [
+          "Checks run every 10 minutes. New urgent and warning alerts are pushed to your phone.",
+          "Report only: nothing here suspends, restricts or contacts a subscriber."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "website-announcement",
+    "title": "Website Announcement (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "website",
+      "announcement",
+      "banner",
+      "journey-hvac.com"
+    ],
+    "purpose": "The banner across the top of the public journey-hvac.com website.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Turn it on or off and edit the text. The website shows it live only while it's on.",
+          "Separate from the in-app Announcements."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "training-manual",
+    "title": "Training Manual",
+    "area": "Help",
+    "keywords": [
+      "training",
+      "manual",
+      "guide",
+      "pdf",
+      "how to"
+    ],
+    "purpose": "The Journey operator manual, readable right inside Journey.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Everyone can read it. Print and Download PDF are for Journey Platform only."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "entitlements",
+    "title": "Plans & Entitlements (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "entitlements",
+      "subscription",
+      "packages",
+      "trial",
+      "territories",
+      "requests",
+      "signals",
+      "pricing"
+    ],
+    "purpose": "Every subscriber's custom subscription, the package catalog, Estimate App territories, feature requests and what's selling.",
+    "sections": [
+      {
+        "h": "Tabs",
+        "items": [
+          "Subscribers: Basic plus packages per account — on, trial with end date, comp or house, price, scheduled end, notes, usage and monthly total.",
+          "Packages: what each package holds, price, what it requires and usage pricing.",
+          "Territories: who holds which counties for the stand-alone Estimate Apps, caps and the waitlist.",
+          "Requests: what subscribers asked for.",
+          "Signals: what sells, what's used and what's asked for."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "app-feedback",
+    "title": "App Feedback and Distribution & Usage (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "app feedback",
+      "ratings",
+      "customer app",
+      "distribution",
+      "usage",
+      "funnel"
+    ],
+    "purpose": "How subscribers' customers rate and use the customer app, across all subscribers, without customers' personal details.",
+    "sections": [
+      {
+        "h": "App Feedback",
+        "items": [
+          "Every subscriber's customer-app feedback in one place: the company, what the customer did, the rating and comments. Never the customer's name, phone or email."
+        ]
+      },
+      {
+        "h": "Distribution & Usage",
+        "items": [
+          "How well each subscriber is getting the app into customers' hands: active customers → portal logins → signed in → store app → choices saved → phones registered.",
+          "Counts only, and report only."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "financing-directory",
+    "title": "Lender Directory (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "lender directory",
+      "lenders",
+      "financing companies"
+    ],
+    "purpose": "Journey's directory of lenders subscribers can enroll with. Every subscriber can read it; only Journey Platform edits it.",
+    "sections": [
+      {
+        "h": "Using it",
+        "items": [
+          "Add or update lenders here. Subscribers see them under Financing Central → Join a lender."
+        ]
+      }
+    ]
   }
 ]
 
@@ -887,5 +1326,28 @@ export const ROUTE_HELP = {
   "/marketing/reviews": "marketing",
   "/marketing": "marketing",
   "/my": "my-portal",
-  "/team-communications": "team-communications"
+  "/team-communications": "team-communications",
+  "/customer-app-messages": "customer-app-messages",
+  "/app-customers": "app-customers",
+  "/customer-feedback": "customer-feedback",
+  "/estimate-app-setup": "estimate-app-setup",
+  "/financials": "financials",
+  "/financing-central": "financing-central",
+  "/financing-options": "financing-central",
+  "/payouts": "payouts-financing",
+  "/known-contacts": "known-contacts",
+  "/mail": "mail-inbox",
+  "/journey-followups": "journey-followups",
+  "/journey-mail": "journey-mail-triage",
+  "/sales-leads": "sales-leads",
+  "/organizations": "organizations",
+  "/subscriber-watch": "subscriber-watch",
+  "/website-announcement": "website-announcement",
+  "/training": "training-manual",
+  "/entitlements": "entitlements",
+  "/app-feedback": "app-feedback",
+  "/app-usage": "app-feedback",
+  "/financing-directory": "financing-directory",
+  "/pricebook-duct-cleaning": "duct-cleaning",
+  "/warranty-registration-links": "warranty-registrations"
 }
