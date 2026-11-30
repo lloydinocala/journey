@@ -76,7 +76,7 @@ export default function FieldSuggestionCard({ profile, jobId }) {
               <div style={{ textAlign: 'center', padding: '10px 0' }}>
                 <div style={{ fontSize: 40 }}>🙌</div>
                 <h3 style={{ margin: '6px 0 6px', fontSize: 21 }}>Thanks! Your idea is in.</h3>
-                <p style={{ margin: '0 0 18px', color: '#475569', fontSize: 15, lineHeight: 1.45 }}>Journey reads every suggestion. If we accept it and build it into the app, we’ll pay you $50 by {method || 'your payment app'}.</p>
+                <p style={{ margin: '0 0 18px', color: '#475569', fontSize: 15, lineHeight: 1.45 }}>Your suggestion is welcome. Our development team will review it, and we’ll let you know by text and email when the review is complete. If it’s built into the app, we’ll pay you $50 by {method && method !== 'Other' ? method : 'your payment app'} within 3 days of it going live.</p>
                 <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
                   <button type="button" onClick={() => setSent(false)} style={{ border: '1px solid #CBD5E1', background: '#fff', borderRadius: 10, padding: '11px 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>Send another</button>
                   <button type="button" onClick={() => setOpen(false)} style={{ border: 0, background: '#1B5FA8', color: '#fff', borderRadius: 10, padding: '11px 18px', fontSize: 15, fontWeight: 800, cursor: 'pointer' }}>Done</button>
@@ -85,7 +85,7 @@ export default function FieldSuggestionCard({ profile, jobId }) {
             ) : (
               <>
                 <h3 style={{ margin: '0 0 4px', fontSize: 21 }}>Suggest a Field App idea</h3>
-                <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.4 }}>$50 for each idea Journey accepts and builds into the app.</p>
+                <p style={{ margin: 0, color: '#475569', fontSize: 14, lineHeight: 1.4 }}>$50 for each idea Journey accepts and builds into the app, paid within 3 days of it going live.</p>
 
                 <label style={lbl}>What kind of idea?</label>
                 <select value={kind} onChange={(e) => setKind(e.target.value)} style={inp}>

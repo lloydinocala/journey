@@ -49,7 +49,7 @@ export default function FieldSuggestions({ profile }) {
   return (
     <div>
       <div className="page-title">Field App Suggestions</div>
-      <p style={{ color: 'var(--mist)', marginTop: 4 }}>Ideas technicians send from the job card. $50 for each one you accept and build. Mark it <b>Built — pay now</b> when it ships, then <b>Paid</b> once you've sent the money.</p>
+      <p style={{ color: 'var(--mist)', marginTop: 4 }}>Ideas technicians send from the job card. $50 for each one you accept and build. Mark it <b>Built — pay now</b> when it ships, then <b>Paid</b> once you've sent the money. Each change of status texts and emails the tech automatically (accepted, live with payment within 3 days, paid, or declined), so they always know where it stands.</p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', margin: '14px 0' }}>
         {tabBtn('open', `Open (${open.length})`)}
         {tabBtn('closed', `Paid / closed (${rows.length - open.length})`)}
