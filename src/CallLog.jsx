@@ -175,32 +175,53 @@ export default function CallLog({ profile }) {
     return <span style={r.caller_name ? undefined : { color: 'var(--mist)' }}>{nm}</span>
   }
 
+  // Columns: Actions first; everything through Phone stays frozen on the left while the rest scrolls sideways.
+  const COLS = [
+    { key: 'actions', label: 'Actions', w: 250, center: true, frozen: true },
+    { key: 'callback', label: 'Call back', w: 76, center: true, frozen: true },
+    { key: 'time', label: 'Time', w: 140, frozen: true },
+    { key: 'caller', label: 'Caller', w: 190, frozen: true },
+    { key: 'type', label: 'Caller type', w: 130, frozen: true },
+    { key: 'phone', label: 'Phone', w: 150, frozen: true },
+    { key: 'purpose', label: 'Purpose / calling whom', w: 440 },
+    { key: 'taken', label: 'Taken by', w: 170 },
+    { key: 'fu', label: 'F/U?', w: 64, center: true },
+    { key: 'route', label: 'Route to', w: 180 },
+  ]
+  const lefts = []
+  COLS.reduce((x, c, i) => { lefts[i] = x; return x + c.w }, 0)
+  const tableWidth = COLS.reduce((x, c) => x + c.w, 0)
+  const lastFrozen = COLS.map((c) => !!c.frozen).lastIndexOf(true)
+  const cellStyle = (i, bg, extra) => {
+    const c = COLS[i]
+    const st = { width: c.w, minWidth: c.w, textAlign: c.center ? 'center' : undefined, ...extra }
+    if (c.frozen) Object.assign(st, { position: 'sticky', left: lefts[i], zIndex: 1, background: bg || '#fff' })
+    if (i === lastFrozen) st.boxShadow = 'inset -2px 0 0 var(--line-strong), 4px 0 6px -4px rgba(0,0,0,.18)'
+    return st
+  }
+  const headStyle = (i) => {
+    const c = COLS[i]
+    const st = { width: c.w, minWidth: c.w, textAlign: c.center ? 'center' : undefined }
+    if (c.frozen) Object.assign(st, { left: lefts[i], zIndex: 3 })
+    if (i === lastFrozen) st.boxShadow = 'inset -2px 0 0 rgba(255,255,255,.35), inset 0 -1px 0 var(--line-strong)'
+    return st
+  }
+
   const renderTable = (list, maxHeight) => (
     <div className="tbl-scroll" style={{ maxHeight }}>
-      <table className="data-table">
+      <table className="data-table" style={{ width: tableWidth, minWidth: tableWidth }}>
+        <colgroup>{COLS.map((c) => <col key={c.key} style={{ width: c.w }} />)}</colgroup>
         <thead><tr>
-          <th style={{ width: 70, textAlign: 'center' }}>Call back</th>
-          <th>Time</th><th>Caller</th><th>Caller type</th><th>Phone</th>
-          <th style={{ width: 420, minWidth: 420 }}>Purpose / calling whom</th><th>Taken by</th>
-          <th style={{ width: 56, textAlign: 'center' }}>F/U?</th><th>Route to</th>
-          <th style={{ width: 150, textAlign: 'center' }}>Actions</th>
+          {COLS.map((c, i) => <th key={c.key} style={headStyle(i)}>{c.label}</th>)}
         </tr></thead>
         <tbody>
           {list.map((r) => {
             const label = typeLabel(r)
+            const bg = r.completed_at ? '#EDF5EE' : (r.needs_callback || r.follow_up) ? '#FCF6E9' : undefined
             return (
               <Fragment key={r.id}>
-              <tr style={r.completed_at ? { background: '#EDF5EE' } : (r.needs_callback || r.follow_up) ? { background: '#FCF6E9' } : undefined}>
-                <td style={{ textAlign: 'center' }}><input type="checkbox" checked={!!r.needs_callback} onChange={() => toggleFlag(r, 'needs_callback')} title="Flag for call-back" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
-                <td style={{ whiteSpace: 'nowrap' }}>{new Date(r.called_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} {new Date(r.called_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</td>
-                <td>{callerCell(r)}</td>
-                <td><span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.03em', textTransform: 'uppercase', color: TYPE_COLOR[label] || 'var(--mist)' }}>{label}</span></td>
-                <td style={{ whiteSpace: 'nowrap' }}>{r.phone ? <a href={`tel:${(r.phone || '').replace(/[^\d+]/g, '')}`}>{r.phone}</a> : '—'}</td>
-                <td>{r.purpose || '—'}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{firstLast(r.taken_by_name) || '—'}</td>
-                <td style={{ textAlign: 'center' }}><input type="checkbox" checked={!!r.follow_up} onChange={() => toggleFlag(r, 'follow_up')} title="Flag for follow-up" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
-                <td style={{ whiteSpace: 'nowrap' }}>{r.route_to || '—'}</td>
-                <td style={{ whiteSpace: 'nowrap', textAlign: 'center' }}>
+              <tr style={bg ? { background: bg } : undefined}>
+                <td style={cellStyle(0, bg, { whiteSpace: 'nowrap' })}>
                   {r.ai_details?.recording_url && (
                     <button onClick={() => setOpenCall(openCall === r.id ? null : r.id)} title="Play the recording and read the transcript"
                       style={{ border: '1px solid #176E7A', background: openCall === r.id ? '#176E7A' : '#fff', color: openCall === r.id ? '#fff' : '#176E7A', borderRadius: 6, padding: '4px 9px', fontSize: 12, fontWeight: 700, cursor: 'pointer', marginRight: 6 }}>
@@ -216,9 +237,18 @@ export default function CallLog({ profile }) {
                     Delete
                   </button>
                 </td>
+                <td style={cellStyle(1, bg)}><input type="checkbox" checked={!!r.needs_callback} onChange={() => toggleFlag(r, 'needs_callback')} title="Flag for call-back" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
+                <td style={cellStyle(2, bg, { whiteSpace: 'nowrap' })}>{new Date(r.called_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} {new Date(r.called_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</td>
+                <td style={cellStyle(3, bg)}>{callerCell(r)}</td>
+                <td style={cellStyle(4, bg)}><span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.03em', textTransform: 'uppercase', color: TYPE_COLOR[label] || 'var(--mist)' }}>{label}</span></td>
+                <td style={cellStyle(5, bg, { whiteSpace: 'nowrap' })}>{r.phone ? <a href={`tel:${(r.phone || '').replace(/[^\d+]/g, '')}`}>{r.phone}</a> : '—'}</td>
+                <td style={cellStyle(6, bg)}>{r.purpose || '—'}</td>
+                <td style={cellStyle(7, bg, { whiteSpace: 'nowrap' })}>{firstLast(r.taken_by_name) || '—'}</td>
+                <td style={cellStyle(8, bg)}><input type="checkbox" checked={!!r.follow_up} onChange={() => toggleFlag(r, 'follow_up')} title="Flag for follow-up" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
+                <td style={cellStyle(9, bg, { whiteSpace: 'nowrap' })}>{r.route_to || '—'}</td>
               </tr>
               {openCall === r.id && r.ai_details && (
-                <tr><td colSpan={10} style={{ background: '#F4F8FA', padding: '14px 18px' }}>
+                <tr><td colSpan={10} style={{ background: '#F4F8FA', padding: '14px 18px' }}><div style={{ position: 'sticky', left: 0, maxWidth: 'min(900px, 90vw)' }}>
                   <audio controls preload="none" src={r.ai_details.recording_url} style={{ width: '100%', maxWidth: 560, display: 'block', marginBottom: 10 }} />
                   <div style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 8 }}>
                     {r.ai_details.duration_sec ? `${Math.floor(r.ai_details.duration_sec / 60)}:${String(Math.round(r.ai_details.duration_sec % 60)).padStart(2, '0')} · ` : ''}
@@ -231,7 +261,7 @@ export default function CallLog({ profile }) {
                       <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13.5, lineHeight: 1.5, margin: '8px 0 0', maxHeight: 360, overflow: 'auto' }}>{r.ai_details.transcript}</pre>
                     </details>
                   )}
-                </td></tr>
+                </div></td></tr>
               )}
               </Fragment>
             )
