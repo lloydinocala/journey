@@ -1101,6 +1101,44 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "field-app-suggestions",
+    "title": "Field App ideas ($50 for accepted suggestions)",
+    "area": "Field App",
+    "keywords": [
+      "suggestion",
+      "idea",
+      "feature request",
+      "field app",
+      "reward",
+      "$50",
+      "cash app",
+      "venmo",
+      "zelle",
+      "apple cash",
+      "paypal"
+    ],
+    "purpose": "Technicians can send Journey an idea for the Field App right from the job card. Journey pays $50 for each suggestion it accepts and builds into the app.",
+    "sections": [
+      {
+        "h": "Sending an idea (technicians)",
+        "items": [
+          "Open any job card and scroll to the bottom, below the Customer Portal QR code. Tap Send a suggestion.",
+          "Pick the kind of idea (add a feature, change something, or fix something), describe it and how it would help you on the job.",
+          "Your name, company and phone fill in from your login (check the phone number). Pick how you'd like to be paid (Cash App, Venmo, Zelle, Apple Cash, PayPal or other) and enter your $Cashtag, username, phone or email for it.",
+          "Tap Send my idea. Your payment details are remembered on your phone for next time. It needs signal to send."
+        ]
+      },
+      {
+        "h": "Reviewing ideas (Journey Platform)",
+        "items": [
+          "Every idea arrives in the Journey inbox and on Admin → Field App Suggestions.",
+          "Set each one to Accepted, Built — pay now, Paid, Declined or Duplicate. The page totals what's owed and what's been paid, and shows who to pay and how.",
+          "Add a private note to record what you decided or when it shipped."
+        ]
+      }
+    ]
+  },
+  {
     "id": "field-app-no-signal",
     "title": "Field App with no signal (offline)",
     "area": "Operations",
@@ -1528,5 +1566,6 @@ export const ROUTE_HELP = {
   "/analyst": "quincy-analyst",
   "/referrals": "referrals",
   "/journey-phone": "journey-phone",
+  "/field-suggestions": "field-app-suggestions",
   "/marketing/sequences": "email-sequences"
 }

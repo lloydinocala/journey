@@ -175,14 +175,14 @@ export default function CallLog({ profile }) {
     return <span style={r.caller_name ? undefined : { color: 'var(--mist)' }}>{nm}</span>
   }
 
-  // Columns: Actions first; everything through Phone stays frozen on the left while the rest scrolls sideways.
+  // Columns: Actions, Caller and Phone stay frozen on the left; everything after Phone scrolls sideways.
   const COLS = [
     { key: 'actions', label: 'Actions', w: 250, center: true, frozen: true },
-    { key: 'callback', label: 'Call back', w: 76, center: true, frozen: true },
-    { key: 'time', label: 'Time', w: 140, frozen: true },
     { key: 'caller', label: 'Caller', w: 190, frozen: true },
-    { key: 'type', label: 'Caller type', w: 130, frozen: true },
     { key: 'phone', label: 'Phone', w: 150, frozen: true },
+    { key: 'callback', label: 'Call back', w: 76, center: true },
+    { key: 'time', label: 'Time', w: 140 },
+    { key: 'type', label: 'Caller type', w: 130 },
     { key: 'purpose', label: 'Purpose / calling whom', w: 440 },
     { key: 'taken', label: 'Taken by', w: 170 },
     { key: 'fu', label: 'F/U?', w: 64, center: true },
@@ -237,11 +237,11 @@ export default function CallLog({ profile }) {
                     Delete
                   </button>
                 </td>
-                <td style={cellStyle(1, bg)}><input type="checkbox" checked={!!r.needs_callback} onChange={() => toggleFlag(r, 'needs_callback')} title="Flag for call-back" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
-                <td style={cellStyle(2, bg, { whiteSpace: 'nowrap' })}>{new Date(r.called_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} {new Date(r.called_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</td>
-                <td style={cellStyle(3, bg)}>{callerCell(r)}</td>
-                <td style={cellStyle(4, bg)}><span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.03em', textTransform: 'uppercase', color: TYPE_COLOR[label] || 'var(--mist)' }}>{label}</span></td>
-                <td style={cellStyle(5, bg, { whiteSpace: 'nowrap' })}>{r.phone ? <a href={`tel:${(r.phone || '').replace(/[^\d+]/g, '')}`}>{r.phone}</a> : '—'}</td>
+                <td style={cellStyle(1, bg)}>{callerCell(r)}</td>
+                <td style={cellStyle(2, bg, { whiteSpace: 'nowrap' })}>{r.phone ? <a href={`tel:${(r.phone || '').replace(/[^\d+]/g, '')}`}>{r.phone}</a> : '—'}</td>
+                <td style={cellStyle(3, bg)}><input type="checkbox" checked={!!r.needs_callback} onChange={() => toggleFlag(r, 'needs_callback')} title="Flag for call-back" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>
+                <td style={cellStyle(4, bg, { whiteSpace: 'nowrap' })}>{new Date(r.called_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} {new Date(r.called_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</td>
+                <td style={cellStyle(5, bg)}><span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '.03em', textTransform: 'uppercase', color: TYPE_COLOR[label] || 'var(--mist)' }}>{label}</span></td>
                 <td style={cellStyle(6, bg)}>{r.purpose || '—'}</td>
                 <td style={cellStyle(7, bg, { whiteSpace: 'nowrap' })}>{firstLast(r.taken_by_name) || '—'}</td>
                 <td style={cellStyle(8, bg)}><input type="checkbox" checked={!!r.follow_up} onChange={() => toggleFlag(r, 'follow_up')} title="Flag for follow-up" style={{ width: 17, height: 17, cursor: 'pointer' }} /></td>

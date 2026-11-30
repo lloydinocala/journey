@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import QuincyDock from './QuincyDock'
+import FieldSuggestionCard from './FieldSuggestionCard'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import FilterOrderModal from './FilterOrderModal'
 import { isFieldAdmin } from './MobileNav'
@@ -1950,6 +1951,7 @@ export default function TechJobCard({ profile }) {
           <img src={PORTAL_QR_URI} alt="Scan to open portal.journey-hvac.app" width="160" height="160" style={{ width: 160, height: 160, display: 'block', margin: '0 auto', borderRadius: 8 }} />
           <a href="https://portal.journey-hvac.app" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: 12.5, color: 'var(--jc-blue, #1B5FA8)', textDecoration: 'none', fontWeight: 600 }}>portal.journey-hvac.app</a>
         </div>
+        <FieldSuggestionCard profile={profile} jobId={job?.id} />
       </div>
 
       {/* Stop My Time — incomplete reason */}

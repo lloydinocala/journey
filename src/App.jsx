@@ -98,6 +98,7 @@ import PublicFeedback from './PublicFeedback'
 import PublicUnsubscribe from './PublicUnsubscribe'
 import CustomerFeedback from './CustomerFeedback'
 import PlatformAppFeedback from './PlatformAppFeedback'
+import FieldSuggestions from './FieldSuggestions'
 import PlatformAppUsage from './PlatformAppUsage'
 import AppCustomers from './AppCustomers'
 import SmsOptIn from './SmsOptIn'
@@ -563,6 +564,9 @@ function AuthenticatedApp() {
         )}
         {profile.role === 'super_admin' && (
           <Route path="/app-feedback" element={<PlatformAppFeedback profile={profile} />} />
+        )}
+        {profile.role === 'super_admin' && (
+          <Route path="/field-suggestions" element={<FieldSuggestions profile={profile} />} />
         )}
         {profile.role === 'super_admin' && (
           <Route path="/app-usage" element={<PlatformAppUsage profile={profile} />} />
