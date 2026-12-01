@@ -188,6 +188,7 @@ import SalesLeads from './SalesLeads'
 import JourneyFollowups from './JourneyFollowups'
 import JourneyMailTriage from './JourneyMailTriage'
 import GetAirCareHome, { PortalGate } from './GetAirCareHome'
+import GetJourneyApp from './GetJourneyApp'
 // import PayrollDashboard from './modules/rewards-hvac/PayrollDashboard';  // TODO: re-enable when rewards-hvac Payroll module is finished
 
 async function logSignIn(userId) {
@@ -616,6 +617,7 @@ export default function App() {
         <Route path="/portal/*" element={<PortalGate><CustomerPortal /></PortalGate>} />
         <Route path="/employee/*" element={<EmployeePortal />} />
         {isPortalHost && <Route path="/" element={<GetAirCareHome />} />}
+        {!isPortalHost && <Route path="/get" element={<GetJourneyApp />} />}
         <Route path="*" element={isPortalHost ? <Navigate to="/portal" replace /> : isEmployeeHost ? <Navigate to="/employee" replace /> : <AuthenticatedApp />} />
       </Routes>
     </BrowserRouter>

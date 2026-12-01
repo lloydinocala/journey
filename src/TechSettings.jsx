@@ -4,6 +4,8 @@ import { supabase } from './utils/supabase'
 import { IconChevronLeft } from './MobileIcons'
 import { TERMS } from './techTerms'
 
+const JOURNEY_GET_URL = 'https://journey-hvac.app/get'
+
 export default function TechSettings({ profile }) {
   const navigate = useNavigate()
   const [consent, setConsent] = useState(null)
@@ -20,6 +22,14 @@ export default function TechSettings({ profile }) {
       setConsent((data && data[0]) || null)
     }
     setLoaded(true)
+  }
+  const [copied, setCopied] = useState(false)
+  async function shareLink() {
+    const text = 'Download the Journey-HVAC field app: ' + JOURNEY_GET_URL
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Journey-HVAC', text, url: JOURNEY_GET_URL }); return }
+      await navigator.clipboard.writeText(JOURNEY_GET_URL); setCopied(true); setTimeout(() => setCopied(false), 2500)
+    } catch { /* share sheet closed */ }
   }
   function toggleDark(v) { setDark(v); try { localStorage.setItem('jc-theme', v ? 'dark' : 'light') } catch { /* ignore */ } }
 
@@ -79,6 +89,16 @@ export default function TechSettings({ profile }) {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+
+        <div className="jc-task">
+          <div className="jc-task-head blue" style={{ cursor: 'default' }}><span className="jc-th-title">Share the Journey App</span></div>
+          <div className="jc-task-body" style={{ textAlign: 'center' }}>
+            <p className="jc-muted-note">New employee? Have them scan this with their phone camera. It opens the App Store on an iPhone or Google Play on an Android.</p>
+            <img src="/journey-app-qr.png" alt="QR code for the Journey-HVAC app" style={{ width: 220, maxWidth: '80%', height: 'auto', margin: '12px auto 6px', display: 'block', background: '#fff', padding: 8, borderRadius: 10 }} />
+            <div className="jc-muted-note" style={{ marginBottom: 10 }}>{JOURNEY_GET_URL.replace('https://', '')}</div>
+            <button className="jc-btn ghost wide" onClick={shareLink}>{copied ? 'Link copied' : 'Send the link instead'}</button>
           </div>
         </div>
       </div>
