@@ -54,6 +54,17 @@ export default function SalesLeads({ profile }) {
     .filter((r) => !needle || [r.contact_name, r.company_name, r.email, r.phone, r.title, r.special_interests].some((v) => String(v || '').toLowerCase().includes(needle)))
   const counts = Object.fromEntries(Object.keys(STATUS).map((k) => [k, all.filter((r) => r.kind === 'demo' && r.status === k).length]))
 
+  // Permanently remove a lead (test entries, duplicates). Its calendar booking goes with it,
+  // and no more reminders are sent for it.
+  const remove = async (r) => {
+    const who = r.contact_name || r.company_name || 'this entry'
+    if (!window.confirm(`Delete ${who}${r.company_name && r.contact_name ? ` (${r.company_name})` : ''}?\n\nThis removes it and its booked demo from the calendar, and stops its reminders. It can't be undone.`)) return
+    setMsg('')
+    const { error } = await supabase.from('sales_leads').delete().eq('id', r.id)
+    if (error) { setMsg('Could not delete: ' + error.message); return }
+    setOpen(null); setEdit(null); load()
+  }
+
   const save = async (id, patch) => {
     setMsg('')
     const { error } = await supabase.from('sales_leads').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id)
@@ -191,6 +202,7 @@ export default function SalesLeads({ profile }) {
                             {r.customer_id && <Link className="btn" to={`/customers/${r.customer_id}`}>Open customer →</Link>}
                             {r.status !== 'lost' && <button className="btn" onClick={() => { const why = window.prompt('Why was this lost? (optional)') ; if (why !== null) save(r.id, { status: 'lost', lost_reason: why || null }) }}>Mark lost</button>}
                             {r.status === 'lost' && <button className="btn" onClick={() => save(r.id, { status: 'new', lost_reason: null })}>Reopen</button>}
+                            <button className="btn" style={{ marginLeft: 'auto', color: '#B91C1C', borderColor: '#FCA5A5' }} onClick={() => remove(r)}>Delete</button>
                           </div>}
                         </div>
                       )}

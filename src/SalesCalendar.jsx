@@ -56,6 +56,12 @@ export default function SalesCalendar() {
   const blockAt = (day, slot) => { const s = etToUtc(day, slot).getTime(); return blocks.find((b) => s < new Date(b.ends_at).getTime() && s + 30 * 60e3 > new Date(b.starts_at).getTime()) }
   const today = etDate(new Date())
 
+  const removeLead = async (c) => {
+    if (!window.confirm(`Delete ${c.contact_name || 'this booking'}${c.company_name ? ` (${c.company_name})` : ''}?\n\nThis removes the lead and its booked demo, and stops its reminders. It can't be undone.`)) return
+    const { error } = await supabase.from('sales_leads').delete().eq('id', c.id)
+    if (error) { window.alert('Could not delete: ' + error.message); return }
+    setSel(null); load()
+  }
   const setStatus = async (c, s) => { await supabase.from('sales_leads').update({ callback_status: s, updated_at: new Date().toISOString() }).eq('id', c.id); setSel(null); load() }
   const saveBlock = async () => {
     const f = blockForm
@@ -141,6 +147,7 @@ export default function SalesCalendar() {
               <button className="btn" onClick={() => setStatus(sel, 'no_answer')}>No answer</button>
               <button className="btn" onClick={() => setStatus(sel, 'canceled')}>Cancel call</button>
               {sel.callback_status !== 'booked' && <button className="btn" onClick={() => setStatus(sel, 'booked')}>Back to booked</button>}
+              <button className="btn" style={{ marginLeft: 'auto', color: '#B91C1C', borderColor: '#FCA5A5' }} onClick={() => removeLead(sel)}>Delete</button>
               <button className="btn" style={{ marginLeft: 'auto' }} onClick={() => setSel(null)}>Close</button>
             </div>
           </div>
