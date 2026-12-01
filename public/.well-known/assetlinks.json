@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ventexiq.journey",
+      "sha256_cert_fingerprints": ["04:37:0F:B3:39:EB:CE:98:1C:FF:B7:B9:DB:27:2A:FC:EC:91:C3:07:42:A0:A4:7B:3C:1D:C0:EF:47:5B:58:D0"]
+    }
+  }
+]
