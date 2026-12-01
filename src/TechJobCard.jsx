@@ -329,7 +329,7 @@ export default function TechJobCard({ profile }) {
   async function loadJob() {
     setLoading(true)
     const { data } = await supabase.from('jobs').select(`
-      id, org_id, property_id, customer_id, job_number, segment, status, start_time, duration_hours, job_type,
+      id, org_id, property_id, customer_id, job_number, segment, status, start_time, duration_hours, job_type, service_line,
       service_complaint, internal_notes, auth_diagnose_only, auth_limit_amount, service_estimate_not_needed, plan_options_sent_at, plan_options_declined_at, read_notes_before_job, no_charge, no_charge_reason,
       call_customer_first, customer_called_at, customer_call_result,
       tech_email_edited_at, tech_phone_edited_at, diagnosis_note, diagnosis_recorded_at, pre_photo_skip_reason, arrival_at, paused_at, paused_seconds,
