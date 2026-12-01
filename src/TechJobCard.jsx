@@ -513,6 +513,14 @@ export default function TechJobCard({ profile }) {
   // (and drop its gates) when the job type is Install.
   // Also covers Retrofit, and any job type set to bill "From Systems estimate".
   const jobTypeLc = (job?.job_type || '').trim().toLowerCase()
+  // Duct cleaning jobs (not the duct estimate visits) run the same card as a Retrofit —
+  // Start Here (equipment, pre-work photos, air filters) and Collect Payment — plus the
+  // Create Services Estimate group, offered but NOT required. Their estimate and invoice open
+  // the Duct Cleaning Pricebook editor (DuctOr route switch); the Services Pricebook never applies.
+  const isDuct = job?.service_line === 'duct_cleaning'
+  const isDuctVisit = isDuct && /estimate/i.test(job?.job_type || '')
+  const ductStd = isDuct && !isDuctVisit
+  const estOptional = ductStd
   const isInstallJob = jobTypeLc.includes('install') || jobTypeLc.includes('retrofit') || jtCfgDb?.invoiceBehavior === 'from_systems_estimate'
   const showEstimateGroup = !isInstallJob
 
@@ -523,13 +531,13 @@ export default function TechJobCard({ profile }) {
   const invoiceBlockers = []
   if (!verifyDone) invoiceBlockers.push('upload verification photos (Verify, below)')
   if (!filtersDone) invoiceBlockers.push("record the home's air filters (Air Filters, under Start Here)")
-  if (showEstimateGroup && !maintDone) invoiceBlockers.push('offer maintenance agreement options — send them, or mark the customer not interested (in Maintenance Agreements)')
+  if (showEstimateGroup && !estOptional && !maintDone) invoiceBlockers.push('offer maintenance agreement options — send them, or mark the customer not interested (in Maintenance Agreements)')
   const canBuildInvoice = invoiceBlockers.length === 0
   // ---- per-job-type matrix: which spine tasks show + what the middle gate is ----
   // Routing config comes from the job type's DB row (Settings → Job types);
   // fall back to the legacy name rules if the type has no DB config yet.
-  const jtCfg = (jtCfgDb && jtCfgDb.middle) ? jtCfgDb : jobTypeConfig(job?.job_type)
-  const showLinkedChecklist = !!linkedChecklist
+  const jtCfg = ductStd ? { middle: 'none', showServiceEstimate: true } : (jtCfgDb && jtCfgDb.middle) ? jtCfgDb : jobTypeConfig(job?.job_type)
+  const showLinkedChecklist = !!linkedChecklist && !ductStd
   const showDiagnosis = jtCfg.middle === 'diagnosis' && !showLinkedChecklist   // repair-style
   const showChecklist = jtCfg.middle === 'checklist' && !showLinkedChecklist   // maintenance (legacy)
   const showServiceEstimate = showEstimateGroup && jtCfg.showServiceEstimate
@@ -560,23 +568,21 @@ export default function TechJobCard({ profile }) {
   const exceedsLimit = repairLimit != null && invoiceTotal > repairLimit
 
   // Required tasks that drive the status pill. Warning banners do NOT count.
-  const requiredDone = equipDone && preWorkPhotosDone && middleGateDone && (showServiceEstimate ? serviceEstDone : true) && invoiceDone && viewSendDone && verifyDone && (showEstimateGroup ? maintDone : true)
+  const requiredDone = equipDone && preWorkPhotosDone && middleGateDone && (showServiceEstimate && !estOptional ? serviceEstDone : true) && invoiceDone && viewSendDone && verifyDone && (showEstimateGroup && !estOptional ? maintDone : true)
   // Duct cleaning jobs: done when the invoice (built from the estimate) has been sent or paid.
   // Duct estimate visits: done when the estimate has lines and has been sent, approved or declined.
-  const isDuct = job?.service_line === 'duct_cleaning'
-  const isDuctVisit = isDuct && /estimate/i.test(job?.job_type || '')
   const ductEstDone = !!ductEst && ductEst.lineCount > 0 && (!!ductEst.sent_at || ['Approved', 'Declined'].includes(ductEst.approval_status))
   const ductDone = isDuctVisit ? ductEstDone : (invoiceDone && (viewSendDone || !!invoice?.paid_at))
-  const allClear = noCharge || (isDuct ? ductDone : (requiredDone && !exceedsLimit))
+  const allClear = noCharge || (isDuctVisit ? ductDone : (requiredDone && !exceedsLimit))
   // What's still red, named the way the Job Card Playbook names it — used by Quincy's coach at Stop My Time.
-  const redItems = noCharge ? [] : isDuct ? (
-    isDuctVisit ? (ductEstDone ? [] : ['Duct cleaning estimate (build, view, sign & send)']) : (ductDone ? [] : ['Invoice and payment'])
+  const redItems = noCharge ? [] : isDuctVisit ? (
+    ductEstDone ? [] : ['Duct cleaning estimate (build, view, sign & send)']
   ) : [
     !equipDone && 'Equipment on File (Section 3)',
     !preWorkPhotosDone && 'Pre-Work Photos (Section 3)',
     !middleGateDone && (showDiagnosis ? 'Diagnosis (Section 3)' : 'Maintenance checklist (Section 3)'),
-    showServiceEstimate && !serviceEstDone && 'Services Estimate (Section 4)',
-    showEstimateGroup && !maintDone && 'Maintenance plan offer (Section 5)',
+    showServiceEstimate && !estOptional && !serviceEstDone && 'Services Estimate (Section 4)',
+    showEstimateGroup && !estOptional && !maintDone && 'Maintenance plan offer (Section 5)',
     !verifyDone && 'Verification photos (Section 6)',
     !invoiceDone && 'Invoice Builder (Section 7)',
     !viewSendDone && 'View & Send Invoice (Section 7)',
@@ -1189,7 +1195,7 @@ export default function TechJobCard({ profile }) {
 
   // Duct cleaning jobs: one "Collect Payment" group (invoice from the estimate → view, send, collect).
   // Duct estimate visits: the same layout with "Build Estimate" in its place.
-  const ductPaymentGroup = isDuct ? (
+  const ductPaymentGroup = isDuctVisit ? (
     <div className={`jc-group ${ductDone ? 'blue' : 'red'}`}>
       <GroupHead g="dpay" label={isDuctVisit ? 'Build Estimate' : 'Collect Payment'} done={ductDone} />
       {openGroup === 'dpay' && (<div className="jc-group-body">
@@ -1447,9 +1453,9 @@ export default function TechJobCard({ profile }) {
 
         {/* ========== WORKFLOW SPINE — forced order: Equipment -> Diagnosis -> Service Estimate ========== */}
 
-        <div className={isDuct ? 'jc-duct-tasks' : `jc-group ${startGroupDone ? 'blue' : 'red'}`}>
-        {!isDuct && <GroupHead g="start" label="Start Here" done={startGroupDone} />}
-        {(isDuct || openGroup === 'start') && (<div className={isDuct ? '' : 'jc-group-body'}>
+        <div className={isDuctVisit ? 'jc-duct-tasks' : `jc-group ${startGroupDone ? 'blue' : 'red'}`}>
+        {!isDuctVisit && <GroupHead g="start" label="Start Here" done={startGroupDone} />}
+        {(isDuctVisit || openGroup === 'start') && (<div className={isDuctVisit ? '' : 'jc-group-body'}>
         {/* Equipment on File — nameplates / systems on record (start-of-work group) */}
         <div className="jc-task">
           <TaskHead k="equipment" title="Equipment on File" icon={<IconShield />} done={equipDone}
@@ -1511,7 +1517,7 @@ export default function TechJobCard({ profile }) {
         </div>
 
         {/* Diagnosis (Repair-style) — locked until Equipment is done; unlocks the Service Estimate */}
-        {!isDuct && showLinkedChecklist && (
+        {!isDuctVisit && showLinkedChecklist && (
           <div className="jc-task">
             <div className="jc-task-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ fontWeight: 700 }}>Checklist — {linkedChecklist.name}</span>
@@ -1526,7 +1532,7 @@ export default function TechJobCard({ profile }) {
           </div>
         )}
 
-        {!isDuct && showDiagnosis && <>
+        {!isDuctVisit && showDiagnosis && <>
         {diagnosisLocked && <LockNote text={lockReason.diagnosis} />}
         <div className="jc-task">
           <TaskHead k="diagnosis" title="Diagnosis" icon={<IconFile />} done={diagnosisDone} locked={diagnosisLocked} />
@@ -1550,7 +1556,7 @@ export default function TechJobCard({ profile }) {
         </>}
 
         {/* Checklist (Maintenance) — replaces Diagnosis; uses the plan-tier checklist, or Basic */}
-        {!isDuct && showChecklist && <>
+        {!isDuctVisit && showChecklist && <>
         {checklistLocked && <LockNote text={lockReason.checklist} />}
         <div className="jc-task">
           <TaskHead k="checklist" title={`Checklist — ${maintChecklistName}`} icon={<IconList />} done={checklistComplete} locked={checklistLocked} />
@@ -1578,7 +1584,7 @@ export default function TechJobCard({ profile }) {
         </div>
         </>}
 
-        {!isDuct && <>
+        {!isDuctVisit && <>
         {/* Pre-Work Photos — third of the start-of-work group; starting-condition photos or a logged reason */}
         <div className="jc-task">
           <TaskHead k="prework_photos" title="Pre-Work Photos" icon={<IconCamera />} done={preWorkPhotosDone}
@@ -1670,8 +1676,8 @@ export default function TechJobCard({ profile }) {
 
         </div>)}
         </div>
-        {showEstimateGroup && !isDuct && (<div className={`jc-group ${estimateGroupDone ? 'blue' : 'red'}`}>
-        <GroupHead g="estimate" label="Create Services Estimate" done={estimateGroupDone} locked={!startGroupDone} />
+        {showEstimateGroup && !isDuctVisit && (<div className={`jc-group ${estimateGroupDone || estOptional ? 'blue' : 'red'}`}>
+        <GroupHead g="estimate" label={estOptional ? 'Create Services Estimate (optional)' : 'Create Services Estimate'} done={estimateGroupDone || estOptional} locked={!startGroupDone} />
         {openGroup === 'estimate' && (<div className="jc-group-body">
 
         {/* Service Estimate — locked until the middle gate (diagnosis/checklist) is done */}
@@ -1739,7 +1745,7 @@ export default function TechJobCard({ profile }) {
 
         </div>)}
         </div>)}
-        {!isDuct && (<div className={`jc-group ${paymentGroupDone ? 'blue' : 'red'}`}>
+        {!isDuctVisit && (<div className={`jc-group ${paymentGroupDone ? 'blue' : 'red'}`}>
         <GroupHead g="payment" label="Collect Payment" done={paymentGroupDone} />
         {openGroup === 'payment' && (<div className="jc-group-body">
         {/* No charge — callbacks / warranty / courtesy visits close at $0 with no invoice or payment */}
@@ -1829,7 +1835,7 @@ export default function TechJobCard({ profile }) {
 
         </div>)}
         </div>)}
-        {isDuct && ductPaymentGroup}
+        {isDuctVisit && ductPaymentGroup}
         {/* Post-work Signatures removed — approval is signed at estimate approval; post-work photos verify the work. */}
         {false && (<>
         {/* Signatures (required) */}
