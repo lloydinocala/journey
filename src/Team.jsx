@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import StatusFilter from './StatusFilter'
 import { supabase } from './utils/supabase'
+import { setTempPassword } from './utils/tempPassword'
 import OrgPicker from './OrgPicker'
 import { exportToCSV } from './utils/csvExport'
 import { viewingOrg } from './utils/viewingOrg'
@@ -360,6 +361,13 @@ export default function Team({ profile }) {
   }
 
   const [resetSentId, setResetSentId] = useState(null)
+  const [tempSetId, setTempSetId] = useState(null)
+  async function handleTempPassword(member) {
+    setError('')
+    const r = await setTempPassword(supabase, member)
+    if (r.error) { setError(r.error); return }
+    if (r.ok) { setTempSetId(member.id); setTimeout(() => setTempSetId(null), 6000) }
+  }
 
   async function handleResetPassword(member) {
     setError('')
@@ -605,6 +613,11 @@ export default function Team({ profile }) {
                   <button className="logout-button" onClick={() => handleResetPassword(m)}>
                     {resetSentId === m.id ? 'Email sent!' : 'Reset Password'}
                   </button>
+                  {m.id !== currentUserId && (
+                    <button className="logout-button" onClick={() => handleTempPassword(m)}>
+                      {tempSetId === m.id ? 'Password set!' : 'Set Temp Password'}
+                    </button>
+                  )}
                   {m.id !== currentUserId && (
                     <button className="logout-button" onClick={() => toggleActive(m)}>
                       {m.is_active ? 'Deactivate' : 'Reactivate'}

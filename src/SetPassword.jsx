@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from './utils/supabase'
 import PasswordInput from './PasswordInput'
 
-export default function SetPassword({ onDone }) {
+export default function SetPassword({ onDone, subtitle }) {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -38,7 +38,7 @@ export default function SetPassword({ onDone }) {
           <span className="line" />
         </div>
         <h1 className="wordmark">Journey</h1>
-        <p className="subtitle">Set your password to finish joining</p>
+        <p className="subtitle">{subtitle || 'Set your password to finish joining'}</p>
 
         {error && <div className="auth-error">{error}</div>}
 

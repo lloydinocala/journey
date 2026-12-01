@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import FieldShell, { todayISO, shiftISO } from './FieldShell'
 import { supabase } from '../utils/supabase'
+import { setTempPassword } from '../utils/tempPassword'
 import { publicOrigin } from '../utils/publicOrigin'
 
 // WORKFORCE — Team (add / edit people) and Hours (the Monday–Sunday pay week from the time clock).
@@ -92,6 +93,12 @@ export function FieldTeam({ profile }) {
     const { error } = await supabase.auth.resetPasswordForEmail(m.email, { redirectTo: publicOrigin() })
     setBusy(''); error ? bad(error.message) : ok(`Password reset email sent to ${m.email}.`)
   }
+  async function tempPw() {
+    setMsg(null)
+    const r = await setTempPassword(supabase, m)
+    if (r.error) bad(r.error)
+    else if (r.ok) ok(`Temporary password set. Tell ${m.full_name || 'them'} in person; they'll choose their own when they sign in.`)
+  }
   async function archive() {
     const next = !m.is_active
     if (!window.confirm(next ? `Reactivate ${m.full_name}?` : `Archive ${m.full_name}? They won't be able to sign in until reactivated.`)) return
@@ -140,6 +147,7 @@ export function FieldTeam({ profile }) {
             <button type="button" className="fa-navbtn" disabled={!!busy} onClick={saveEdit}>{busy === 'edit' ? 'Saving…' : 'Save Changes'}</button>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" className="fa-navbtn ghost" style={small} disabled={!!busy || !m.email} onClick={resetPw}>Reset Password</button>
+              {m.id !== profile?.id && <button type="button" className="fa-navbtn ghost" style={small} disabled={!!busy} onClick={tempPw}>Temp Password</button>}
               {admin && m.id !== profile?.id && <button type="button" className="fa-navbtn ghost" style={small} disabled={!!busy} onClick={archive}>{m.is_active ? 'Archive' : 'Reactivate'}</button>}
             </div>
             {admin && m.id !== profile?.id && m.is_active && <button type="button" className="fa-navbtn ghost" style={small} disabled={!!busy} onClick={forceOut}>Force Sign Out</button>}

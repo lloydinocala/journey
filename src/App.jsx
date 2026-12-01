@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { deviceKind } from './utils/deviceId'
-import { supabase } from './utils/supabase'
+import { supabase, pendingPasswordReset, clearPasswordReset } from './utils/supabase'
 import { loadOrgTz } from './utils/tz'
 import { loadPermissions, can } from './utils/permissions'
 import PartsCatalog from './PartsCatalog'
@@ -205,7 +205,7 @@ function AuthenticatedApp() {
   const [session, setSession] = useState(undefined)
   const [profile, setProfile] = useState(null)
   const [needsPassword, setNeedsPassword] = useState(
-    window.location.hash.includes('type=invite') || window.location.hash.includes('type=recovery')
+    window.location.hash.includes('type=invite') || window.location.hash.includes('type=recovery') || pendingPasswordReset()
   )
   const location = useLocation()
 
@@ -256,7 +256,7 @@ function AuthenticatedApp() {
     }
     supabase
       .from('users')
-      .select('id, full_name, role, org_id, is_field_supervisor, default_landing')
+      .select('id, full_name, role, org_id, is_field_supervisor, default_landing, must_change_password')
       .eq('id', session.user.id)
       .single()
       .then(async (userRes) => {
@@ -320,8 +320,15 @@ function AuthenticatedApp() {
 
   if (session === undefined) return null
   if (!session) return <Login />
-  if (needsPassword) return <SetPassword onDone={() => setNeedsPassword(false)} />
+  if (needsPassword) return <SetPassword onDone={() => { clearPasswordReset(); setNeedsPassword(false) }} />
   if (!profile) return null
+  // Signed in with a temporary password a manager set: choose their own before anything else.
+  if (profile.must_change_password) return (
+    <SetPassword
+      subtitle="Choose your own password to finish signing in"
+      onDone={async () => { await supabase.rpc('clear_must_change_password'); setProfile((p) => ({ ...p, must_change_password: false })) }}
+    />
+  )
 
   return (
     <DeviceSessionGuard profile={profile}>
