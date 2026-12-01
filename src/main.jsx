@@ -55,6 +55,10 @@ if (!PREFETCH && !NATIVE && 'serviceWorker' in navigator) {
   let refreshing = false
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (refreshing || !hadController) return
+    // Never reload in the middle of a password-reset or invite sign-in: the reload can land
+    // before the session is saved, sending the person back to sign-in with nothing changed.
+    // The new version loads on the next visit instead.
+    try { if (/access_token=|type=(recovery|invite)/.test(window.location.hash) || sessionStorage.getItem('journey_pw_reset') === '1') return } catch { /* ignore */ }
     refreshing = true
     window.location.reload()
   })
@@ -84,8 +88,13 @@ async function forceUpdate() {
   } catch (e) { /* ignore */ }
   window.location.reload()
 }
+function resetInProgress() {
+  try { return /access_token=|type=(recovery|invite)/.test(window.location.hash) || sessionStorage.getItem('journey_pw_reset') === '1' } catch { return false }
+}
 async function checkVersion() {
   if (PREFETCH || NATIVE || !BUILD_ID || __updating) return
+  // Don't swap versions while someone is setting a password from a reset or invite link.
+  if (resetInProgress()) return
   try {
     // Fetch version.json, which is deliberately NOT precached, so the service
     // worker can't hand us a stale build number (the old index.html check could
@@ -102,7 +111,7 @@ setInterval(checkVersion, 60 * 1000)
 
 const updateSW = (PREFETCH || NATIVE) ? null : registerSW({
   immediate: true,
-  onNeedRefresh() { updateSW && updateSW(true) },   // new version available -> update + reload
+  onNeedRefresh() { if (!resetInProgress()) updateSW && updateSW(true) },   // new version available -> update + reload (not mid password reset)
   onRegisteredSW(swUrl, r) {
     if (!r) return
     const check = () => { r.update().catch(() => {}) }

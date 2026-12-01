@@ -11,6 +11,19 @@ function lastOrg() {
   try { const v = JSON.parse(localStorage.getItem(LAST_ORG_KEY) || 'null'); return v && v.id ? v : null } catch { return null }
 }
 
+// A reset or invite link that was already used, or is over an hour old, comes back to the
+// sign-in page with an error in the address. Without saying so, the person just sees the
+// sign-in screen again and clicks the same dead link in a loop. Read it once and explain.
+function linkProblem() {
+  try {
+    const raw = (window.location.hash || '').replace(/^#/, '') + '&' + (window.location.search || '').replace(/^\?/, '')
+    const q = new URLSearchParams(raw)
+    if (!q.get('error') && !q.get('error_code')) return ''
+    window.history.replaceState(null, '', window.location.pathname)
+    return 'That email link has expired or was already used. Each link works once, within 1 hour. Ask your supervisor to send a new reset email, then open the newest one right away.'
+  } catch { return '' }
+}
+
 async function signIn(email, password) {
   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
   if (signInError) return signInError.message
@@ -29,7 +42,7 @@ function MobileSignIn() {
   const [mode, setMode] = useState('start') // start | form | help
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(linkProblem)
   const [ok, setOk] = useState(() => {
     try {
       if (sessionStorage.getItem('journey_tracking_stopped')) {
@@ -116,7 +129,7 @@ export default function Login() {
 function DesktopLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(linkProblem)
   const [loading, setLoading] = useState(false)
   async function handleSubmit(e) {
     e.preventDefault()
