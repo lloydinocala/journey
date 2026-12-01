@@ -24,7 +24,21 @@ const toBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(
 
 export default function FieldExpenses({ profile }) {
   const navigate = useNavigate()
-  const orgId = profile?.org_id
+  // The platform super admin has no company of their own, so the screen had nothing to load
+  // categories for and nothing could be saved. Let them pick which company the entry is for
+  // (remembered on this device).
+  const isSuper = profile?.role === 'super_admin' && !profile?.org_id
+  const [orgs, setOrgs] = useState([])
+  const [pickedOrg, setPickedOrg] = useState(() => { try { return localStorage.getItem('journey_exp_org') || '' } catch { return '' } })
+  const orgId = profile?.org_id || (isSuper ? pickedOrg : null)
+  useEffect(() => {
+    if (!isSuper) return
+    supabase.from('organizations').select('id, name').order('name').then(({ data }) => setOrgs(data || []))
+  }, [isSuper])
+  function pickOrg(id) {
+    setPickedOrg(id); setAccounts([]); setHist(null); set('accountId', '')
+    try { localStorage.setItem('journey_exp_org', id) } catch { /* ignore */ }
+  }
   const camRef = useRef(null)
   const [accounts, setAccounts] = useState([])
   const [f, setF] = useState(blank)
@@ -41,7 +55,7 @@ export default function FieldExpenses({ profile }) {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
 
   useEffect(() => {
-    if (!orgId) return
+    if (!orgId) { setAccounts([]); return }
     supabase.rpc('ensure_chart_of_accounts', { p_org: orgId }).then(() =>
       supabase.from('chart_of_accounts').select('id, acct_group, name, sort_order, is_auto').eq('org_id', orgId).eq('is_active', true).order('sort_order')
         .then(({ data }) => setAccounts((data || []).filter((a) => !a.is_auto))))
@@ -103,6 +117,7 @@ export default function FieldExpenses({ profile }) {
   async function save() {
     setErr('')
     const amt = Number(String(f.amount).replace(/[$,\s]/g, ''))
+    if (!orgId) { setErr('Choose the company first.'); return }
     if (!f.accountId) { setErr('Pick a category.'); return }
     if (!(amt > 0)) { setErr('Enter the amount paid.'); return }
     setBusy('save')
@@ -178,6 +193,14 @@ export default function FieldExpenses({ profile }) {
   return (
     <FieldShell profile={profile} title="Credits & Expenses" onBack={() => navigate('/tech/field')}>
       <div className="fa-panel">
+        {isSuper && (
+          <label style={row}><span style={lab}>Company</span>
+            <select style={{ ...inp, textAlign: 'right' }} value={pickedOrg} onChange={(e) => pickOrg(e.target.value)} aria-label="Company">
+              <option value="">Choose…</option>
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          </label>
+        )}
         <label style={row}><span style={lab}>Job #</span><input style={inp} value={f.jobNumber} disabled={locked} onChange={(e) => set('jobNumber', e.target.value)} placeholder="optional" /></label>
         <label style={row}><span style={lab}>Date</span><input style={inp} type="date" value={f.date} disabled={locked} onChange={(e) => set('date', e.target.value)} /></label>
         <label style={row}><span style={lab}>Vendor</span><input style={inp} value={f.vendor} disabled={locked} onChange={(e) => set('vendor', e.target.value)} placeholder="Johnstone Supply" /></label>
