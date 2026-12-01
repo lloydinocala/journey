@@ -477,13 +477,18 @@ export default function TechJobCard({ profile }) {
   const postPhotos = photos.filter((p) => p.phase === 'post')
   // A starting-condition photo — OR a logged reason one couldn't be taken — satisfies pre-work photos.
   const preRepairSatisfied = prePhotos.length > 0 || !!job?.pre_photo_skip_reason
-  const preWorkPhotosDone = preRepairSatisfied
+  const isDuct = job?.service_line === 'duct_cleaning'
+  const isDuctVisit = isDuct && /estimate/i.test(job?.job_type || '')
+  const ductStd = isDuct && !isDuctVisit
+  // Duct cleaning jobs: pre-work photos and air filters are taken on the estimate visit, so here they
+  // are shown but optional — they never hold up the card, the estimate or the invoice.
+  const preWorkPhotosDone = ductStd || preRepairSatisfied
   // "Equipment accounted for" = every system captured/documented. Pre-work photos are now
   // their own section in the start-of-work group, not folded into Equipment.
   const equipDone = systemsFilled
   // Air filters: blue once any is recorded. Required before the invoice can be built (feeds the
   // retail filter program + ensures every home's filters are on file).
-  const filtersDone = filters.length > 0
+  const filtersDone = ductStd || filters.length > 0
 
   // Diagnosis is blue the moment a real note exists (voice or typed) — no minimum length.
   const diagnosisDone = !!(job?.diagnosis_note && job.diagnosis_note.trim())
@@ -514,12 +519,9 @@ export default function TechJobCard({ profile }) {
   // Also covers Retrofit, and any job type set to bill "From Systems estimate".
   const jobTypeLc = (job?.job_type || '').trim().toLowerCase()
   // Duct cleaning jobs (not the duct estimate visits) run the same card as a Retrofit —
-  // Start Here (equipment, pre-work photos, air filters) and Collect Payment — plus the
+  // Start Here (equipment; pre-work photos and air filters optional — they're done on the estimate visit) and Collect Payment — plus the
   // Create Services Estimate group, offered but NOT required. Their estimate and invoice open
   // the Duct Cleaning Pricebook editor (DuctOr route switch); the Services Pricebook never applies.
-  const isDuct = job?.service_line === 'duct_cleaning'
-  const isDuctVisit = isDuct && /estimate/i.test(job?.job_type || '')
-  const ductStd = isDuct && !isDuctVisit
   const estOptional = ductStd
   const isInstallJob = jobTypeLc.includes('install') || jobTypeLc.includes('retrofit') || jtCfgDb?.invoiceBehavior === 'from_systems_estimate'
   const showEstimateGroup = !isInstallJob
@@ -1587,7 +1589,7 @@ export default function TechJobCard({ profile }) {
         {!isDuctVisit && <>
         {/* Pre-Work Photos — third of the start-of-work group; starting-condition photos or a logged reason */}
         <div className="jc-task">
-          <TaskHead k="prework_photos" title="Pre-Work Photos" icon={<IconCamera />} done={preWorkPhotosDone}
+          <TaskHead k="prework_photos" title={ductStd ? 'Pre-Work Photos (optional)' : 'Pre-Work Photos'} icon={<IconCamera />} done={preRepairSatisfied}
             actions={<>
               <button className="jc-th-action" onClick={() => capturePhoto('pre', 'camera')}>Take</button>
               <button className="jc-th-action" onClick={() => capturePhoto('pre', 'upload')}>Upload</button>
@@ -1629,7 +1631,7 @@ export default function TechJobCard({ profile }) {
 
         {/* Air Filters — the home's filter sizes / MERV / locations. Feeds the customer filter-ordering option. */}
         <div className="jc-task">
-          <TaskHead k="filters" title="Air Filters" icon={<IconList />} done={filtersDone}
+          <TaskHead k="filters" title={ductStd ? 'Air Filters (optional)' : 'Air Filters'} icon={<IconList />} done={filters.length > 0}
             actions={<button className="jc-th-action" onClick={() => { setOpen('filters', true); startFilterAdd() }}>+Add</button>} />
           {isOpen('filters') && (
             <div className="jc-task-body">
