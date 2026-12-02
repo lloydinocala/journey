@@ -33,7 +33,10 @@ export default function FieldHome({ profile }) {
   const [newCount, setNewCount] = useState(0)
   useEffect(() => { if (orgId) inboxNewCount(orgId).then(setNewCount).catch(() => {}) }, [orgId])
   function toggleClock(v) { setUseClock(v); try { localStorage.setItem(clockKey, v ? '1' : '0') } catch { /* private mode */ } }
+  // The Journey office (its staff, and the platform super admin) also gets its own sales work.
+  const journeyStaff = profile?.role === 'super_admin' || orgId === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
   const items = [
+    ...(journeyStaff ? [['My Day', '/tech/field/my-day'], ['Scorecard', '/tech/field/scorecard']] : []),
     ['Inbox', '/tech/field/inbox', newCount],
     ['Call Console', '/tech/field/calls'],
     ['Calendar', '/tech/field/calendar'],

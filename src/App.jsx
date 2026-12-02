@@ -149,6 +149,8 @@ import FieldJobs from './field/FieldJobs'
 import FieldJobData from './field/FieldJobData'
 import FieldAdmin, { FieldJobsSummary, FieldJobProfit, FieldPeriodProfit, FieldPayroll, FieldYtd, FieldPayrollSend, FieldPricebook, FieldCompany, FieldFeedback, FieldContactImport } from './field/FieldAdmin'
 import FieldExpenses from './field/FieldExpenses'
+import FieldMyDay from './field/FieldMyDay'
+import FieldScorecard from './field/FieldScorecard'
 import FieldWorkforce, { FieldTeam, FieldHours, FieldHoursPerson } from './field/FieldWorkforce'
 import FieldMoney from './field/FieldMoney'
 import FieldCustomers, { FieldCustomer } from './field/FieldCustomers'
@@ -185,6 +187,7 @@ import { REWARDS_HR_ROUTES, REWARDS_PAYROLL_ROUTES, REWARDS_CERT_ROUTES, MyPorta
 import { MARKETING_ROUTES } from './modules/marketing-hvac'
 import ShowMode from './ShowMode'
 import SalesLeads from './SalesLeads'
+import TeamDesk from './teamDesk/TeamDesk'
 import JourneyFollowups from './JourneyFollowups'
 import JourneyMailTriage from './JourneyMailTriage'
 import GetAirCareHome, { PortalGate } from './GetAirCareHome'
@@ -345,6 +348,8 @@ function AuthenticatedApp() {
         <Route path="/tech/field/jobs" element={<FieldJobs profile={profile} />} />
         <Route path="/tech/field/job/:jobId" element={<FieldJobData profile={profile} />} />
         <Route path="/tech/field/expenses" element={<FieldExpenses profile={profile} />} />
+        <Route path="/tech/field/my-day" element={<FieldMyDay profile={profile} />} />
+        <Route path="/tech/field/scorecard" element={<FieldScorecard profile={profile} />} />
         <Route path="/tech/field/workforce" element={<FieldWorkforce profile={profile} />} />
         <Route path="/tech/field/team" element={<FieldTeam profile={profile} />} />
         <Route path="/tech/field/hours" element={<FieldHours profile={profile} />} />
@@ -582,6 +587,7 @@ function AuthenticatedApp() {
         {(profile.role === 'super_admin' || profile.org_id === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b') && (
           <>
             <Route path="/sales-leads" element={<SalesLeads profile={profile} />} />
+            <Route path="/team-desk" element={<TeamDesk profile={profile} />} />
             <Route path="/journey-followups" element={<JourneyFollowups profile={profile} />} />
             <Route path="/journey-mail" element={<JourneyMailTriage profile={profile} />} />
           </>
