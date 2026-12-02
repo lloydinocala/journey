@@ -92,7 +92,7 @@ export default function TechSettings({ profile }) {
           </div>
         </div>
 
-        <div className="jc-task">
+        <div className="jc-task" id="share">
           <div className="jc-task-head blue" style={{ cursor: 'default' }}><span className="jc-th-title">Share the Journey App</span></div>
           <div className="jc-task-body" style={{ textAlign: 'center' }}>
             <p className="jc-muted-note">New employee? Have them scan this with their phone camera. It opens the App Store on an iPhone or Google Play on an Android.</p>

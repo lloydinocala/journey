@@ -17,6 +17,7 @@ import { supabase } from './utils/supabase'
 const isOffice = (p) => p?.role !== 'tech'
 const isOwner = (p) => p?.role === 'super_admin' || p?.role === 'org_admin'
 const isFieldAdmin = (p) => isOwner(p) || !!p?.is_field_supervisor
+const isJourneyStaff = (p) => p?.role === 'super_admin' || p?.org_id === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
 
 const EXTRA_FEATURES = [
   // Office pages reached outside the left menu
@@ -66,6 +67,38 @@ const EXTRA_FEATURES = [
   { feature: 'Field Manual', heading: 'Field App', page: 'Supervisor Tools', path: '/tech/manual', show: isOwner },
   { feature: 'My Records (Pay & Benefits)', heading: 'Field App', page: 'Header → My Records', path: '/my', show: isOwner },
   { feature: 'Field App Settings', heading: 'Field App', page: 'Header → Settings', path: '/tech/settings', show: isOwner },
+  { feature: 'Share the Journey App (QR code for new hires)', heading: 'Field App', page: 'Settings → bottom of the page', path: '/tech/settings#share', show: isFieldAdmin },
+  // Field Management — the owner / supervisor phone home screen
+  { feature: 'Field Management (phone home screen)', heading: 'Field App', page: 'Field Management', path: '/tech/field', show: isFieldAdmin },
+  { feature: 'Field Inbox (texts, bookings, approvals, payments)', heading: 'Field App', page: 'Field Management → Inbox', path: '/tech/field/inbox', show: isFieldAdmin },
+  { feature: 'Field Call Console', heading: 'Field App', page: 'Field Management → Call Console', path: '/tech/field/calls', show: isFieldAdmin },
+  { feature: 'Field Call Logs (call-backs & follow-ups)', heading: 'Field App', page: 'Field Management → Admin → Call Logs', path: '/tech/field/call-logs', show: isFieldAdmin },
+  { feature: 'Field +Add (job, estimate or customer from a call)', heading: 'Field App', page: 'Field Management → Call Console → +Add', path: '/tech/field/add', show: isFieldAdmin },
+  { feature: 'Field Calendar (day by the hour, late jobs)', heading: 'Field App', page: 'Field Management → Calendar', path: '/tech/field/calendar', show: isFieldAdmin },
+  { feature: 'Field Jobs & Job Cards', heading: 'Field App', page: 'Field Management → Jobs & Job Cards', path: '/tech/field/jobs', show: isFieldAdmin },
+  { feature: 'Field Customers', heading: 'Field App', page: 'Field Management → Customers', path: '/tech/field/customers', show: isFieldAdmin },
+  { feature: 'Field Estimates (follow up, record a yes, make the job)', heading: 'Field App', page: 'Field Management → Estimates', path: '/tech/field/estimates', show: isFieldAdmin },
+  { feature: 'Field Money (owed, paid, deposits)', heading: 'Field App', page: 'Field Management → Money', path: '/tech/field/money', show: isFieldAdmin },
+  { feature: 'Credits & Expenses (scan receipts)', heading: 'Field App', page: 'Field Management → Credits & Expenses', path: '/tech/field/expenses', show: isFieldAdmin },
+  { feature: 'Field WorkForce — Team & Hours', heading: 'Field App', page: 'Field Management → WorkForce', path: '/tech/field/workforce', show: isFieldAdmin },
+  { feature: 'Field Admin', heading: 'Field App', page: 'Field Management → Admin', path: '/tech/field/admin', show: isOwner },
+  { feature: 'Field Setup Checklist', heading: 'Field App', page: 'Field Management → Admin → Setup Checklist', path: '/tech/field/admin/setup', show: isOwner },
+  { feature: 'Field Jobs Summary', heading: 'Field App', page: 'Field Management → Admin → Jobs Summary', path: '/tech/field/admin/jobs-summary', show: isOwner },
+  { feature: 'Field Jobs Profitability', heading: 'Field App', page: 'Field Management → Admin → Jobs Profitability', path: '/tech/field/admin/job-profit', show: isOwner },
+  { feature: 'Field Period Profitability', heading: 'Field App', page: 'Field Management → Admin → Period Profitability', path: '/tech/field/admin/period-profit', show: isOwner },
+  { feature: 'Field Prepare Payroll', heading: 'Field App', page: 'Field Management → Admin → Prepare Payroll', path: '/tech/field/admin/payroll', show: isOwner },
+  { feature: 'Field Y-T-D Payroll', heading: 'Field App', page: 'Field Management → Admin → Y-T-D Payroll', path: '/tech/field/admin/ytd', show: isOwner },
+  { feature: 'Field Mileage (odometer & monthly miles)', heading: 'Field App', page: 'Field Management → Admin → Mileage', path: '/tech/field/admin/mileage', show: isOwner },
+  { feature: 'Field Edit Pricebook', heading: 'Field App', page: 'Field Management → Admin → Edit Pricebook', path: '/tech/field/admin/pricebook', show: isOwner },
+  { feature: 'Field Business Hours', heading: 'Field App', page: 'Field Management → Admin → Business Hours', path: '/tech/field/admin/hours', show: isOwner },
+  { feature: 'Field Job Types', heading: 'Field App', page: 'Field Management → Admin → Job Types', path: '/tech/field/admin/job-types', show: isOwner },
+  { feature: 'Field Company Profile', heading: 'Field App', page: 'Field Management → Admin → Company Profile', path: '/tech/field/admin/company', show: isOwner },
+  { feature: 'Import Phone Contacts', heading: 'Field App', page: 'Field Management → Admin → Import Phone Contacts', path: '/tech/field/admin/contacts', show: isOwner },
+  { feature: 'Field Feedback', heading: 'Field App', page: 'Field Management → Admin → Feedback', path: '/tech/field/admin/feedback', show: isOwner },
+  { feature: 'Phone Setup (caller ID & permissions)', heading: 'Field App', page: 'Field Management → ☰ menu → Phone Setup', path: '/tech/field/phone-setup', show: isFieldAdmin },
+  // Journey Platform reps (Journey's own staff)
+  { feature: 'My Day (Journey reps: call leads from your phone)', heading: 'Field App', page: 'Field Management → My Day', path: '/tech/field/my-day', show: isJourneyStaff },
+  { feature: 'My Scorecard (Journey reps)', heading: 'Field App', page: 'Field Management → Scorecard', path: '/tech/field/scorecard', show: isJourneyStaff },
 ]
 
 // Extra search words so people find a feature by what they call it, not only its name.
@@ -90,7 +123,15 @@ const SEARCH_WORDS = {
   '/settings': 'settings collections payment reminders past due dunning business hours branding job types',
   '/field-suggestions': 'field app suggestions ideas feature requests technician suggestion reward pay $50 cash app venmo zelle quincy review duplicate already in journey worth building',
   '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
-  '/sales-leads': 'sales leads demo requests clara texting text qr trade show lead follow up email draft quincy texting approval watch twilio 844 toll free registration',
+  '/sales-leads': 'delete demo delete booking test demo sales leads demo requests clara texting text qr trade show lead follow up email draft quincy texting approval watch twilio 844 toll free registration',
+  '/team-desk': 'team desk lead assignment assign leads round robin speed to lead first call on shift spanish rep onboarding training go live scorecards sales team reps',
+  '/team': 'temp password temporary password reset password locked out cannot sign in invite new employee force sign out',
+  '/tech/settings#share': 'qr code share app download app install new hire new employee app store google play get the app link',
+  '/tech/field/expenses': 'expenses credits receipt scan receipt return refund category chart of accounts job cost vendor bookkeeping',
+  '/tech/field/workforce': 'temp password reset password invite employee hours overtime pay week labor cost archive force sign out',
+  '/tech/field/money': 'owed who owes receivables paid in person cash check deposits stripe payouts',
+  '/tech/field/admin/setup': 'getting started setup checklist texting number card payments email sender pricebook',
+  '/tech/field/my-day': 'my day call leads on shift demo outcome call back rep',
   '/referrals': 'referral refer a shop refer a friend reward credit gift bonus word of mouth qr customer referrals',
 }
 const searchWords = (path) => SEARCH_WORDS[path] || ''

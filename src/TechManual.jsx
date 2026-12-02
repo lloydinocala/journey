@@ -70,6 +70,41 @@ const SECTIONS = [
     ],
   },
   {
+    h: 'Field Management (owners & supervisors)',
+    items: [
+      'Field Management is your company on one screen: Inbox, Call Console, Calendar, Jobs & Job Cards, Customers, Estimates, Money, Credits & Expenses, WorkForce and Admin. Supervisors reach it from the Field Management button on the job list.',
+      'Inbox collects what came in while you were working: customer texts, online bookings, service requests, approved estimates and payments. The number on the button is what is new.',
+      'On the Calendar and Jobs screens a job outlined in red on amber is running late. Tap any job for its Jobs Data, then Open Job Card to work it.',
+      'Money shows who owes you, what came in this week, payments waiting for you to confirm, and card deposits on their way to your bank.',
+      'New company? Start with Admin → Setup Checklist. It lists everything you need in place and lets you finish most of it right there.',
+    ],
+  },
+  {
+    h: 'Credits & Expenses',
+    items: [
+      'Tap Scan Document and photograph a receipt. Journey reads the vendor, date, total and how it was paid; check it, or tap Edit to change anything.',
+      'Pick a category, and type a job number to charge it to that job (leave it blank for the company). Mark returns and store credits as a credit.',
+      'Expenses saved to a job show as that job\u2019s parts cost under Admin → Jobs Profitability.',
+    ],
+  },
+  {
+    h: 'Getting someone signed in',
+    items: [
+      'Open the person under WorkForce → Team. Reset Password emails them a link. Links expire, so if they see an expired-link message, send a new one.',
+      'Temp Password sets one on the spot. Type at least 8 characters and tell them in person, never by text or email. They must choose their own password the first time they sign in.',
+      'New employee? In Settings, at the bottom, have them scan the Share the Journey App QR code with their phone camera. It opens the App Store or Google Play. Or tap Send the link instead.',
+    ],
+  },
+  {
+    h: 'Journey reps: My Day',
+    journeyOnly: true,
+    items: [
+      'Field Management → My Day. Turn On shift on when you are taking leads.',
+      'Call rings your own phone, then connects the customer on Journey\u2019s 844 line. After the call, pick Interested, No answer, Not a fit or Call again.',
+      'Scorecard shows your last 90 days: reaching people fast, doing what you promised, and customers who stay.',
+    ],
+  },
+  {
     h: 'Good to know',
     items: [
       'Anything shown in red means a problem or a negative number — stop and check it before moving on.',
@@ -114,7 +149,7 @@ export default function TechManual({ profile }) {
           A quick guide to everything you do on your phone. Tap a section to open it.
         </p>
 
-        {SECTIONS.map((sec, i) => {
+        {SECTIONS.filter((sec) => !sec.journeyOnly || profile?.role === 'super_admin' || profile?.org_id === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b').map((sec, i) => {
           const isOpen = open === i
           return (
             <div key={i} className="jc-task" style={{ marginBottom: 10 }}>

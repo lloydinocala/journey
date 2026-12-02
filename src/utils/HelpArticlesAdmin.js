@@ -54,6 +54,12 @@ export const HELP_ARTICLES = [
         ]
       },
       {
+        "h": "Getting someone signed in",
+        "items": [
+          "Open the person and tap Reset Password to email them a link, or Temp Password to set one on the spot and tell them in person. With a temp password they must choose their own password the first time they sign in. See Signing In & Passwords."
+        ]
+      },
+      {
         "h": "Good to know",
         "body": "Saving a tag replaces its permissions with exactly what is checked at that moment, so glance over the boxes before you save. On-call technicians can also be granted extra permissions automatically, only for their on-call window — see the On-Call Schedule."
       }
@@ -1111,6 +1117,9 @@ export const HELP_ARTICLES = [
       "demo requests",
       "sales calendar",
       "sign-ups",
+      "delete demo",
+      "delete booking",
+      "test demo",
       "clara",
       "website booking",
       "book a demo"
@@ -1123,6 +1132,19 @@ export const HELP_ARTICLES = [
           "Demo Requests: everyone who asked for a demo — Clara callers who said yes, bookings from journey-hvac.com and journey-hvac.com/book, emails and phone calls.",
           "Sales Calendar: demo calls and blocked time.",
           "Sign-ups / Other calls: sign-ups waiting to become customers, and Clara callers who didn't want a demo."
+        ]
+      },
+      {
+        "h": "Deleting a test or duplicate",
+        "items": [
+          "Every demo request and every booking on the Sales Calendar has a Delete button. You are asked to confirm first, and a deleted one cannot be brought back.",
+          "Use it for tests and duplicates. For a real prospect who said no, mark the lead Lost instead so the history is kept."
+        ]
+      },
+      {
+        "h": "Who works each lead",
+        "items": [
+          "New demo requests and sign-ups get an owner automatically. See and change owners, and watch speed to lead, on the Team Desk."
         ]
       },
       {
