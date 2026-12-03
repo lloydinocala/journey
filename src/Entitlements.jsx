@@ -31,19 +31,26 @@ export default function Entitlements({ profile }) {
   const [addons, setAddons] = useState([])
   const [usage, setUsage] = useState([])
   const [requests, setRequests] = useState([])
+  const [plans, setPlans] = useState([])
+  const [planFeatures, setPlanFeatures] = useState([])
+  const [subs, setSubs] = useState([])
   const [msg, setMsg] = useState('')
 
   async function load() {
     setLoading(true)
     const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
-    const [o, f, p, a, u, r] = await Promise.all([
+    const [o, f, p, a, u, r, pl, pf, sb] = await Promise.all([
       supabase.from('organizations').select('id, name, created_at').order('name'),
       supabase.from('features').select('*').order('sort_order').order('name'),
       supabase.from('plans').select('*').eq('key', 'core').maybeSingle(),
       supabase.from('org_addons').select('*'),
       supabase.from('package_usage').select('org_id, feature_key, opens, actions, day').gte('day', since),
       supabase.from('feature_requests').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('plans').select('*').order('rank'),
+      supabase.from('plan_features').select('*'),
+      supabase.from('org_subscriptions').select('*'),
     ])
+    setPlans(pl.data || []); setPlanFeatures(pf.data || []); setSubs(sb.data || [])
     setOrgs(o.data || []); setFeatures(f.data || []); setBasicPlan(p.data || null)
     setAddons(a.data || []); setUsage(u.data || []); setRequests(r.data || [])
     setLoading(false)
@@ -53,13 +60,16 @@ export default function Entitlements({ profile }) {
   if (!isSuper) return <div className="page"><p>This page is for the Journey office only.</p></div>
   const packages = features.filter((f) => f.kind === 'addon' && f.is_active)
   const basic = features.filter((f) => f.kind === 'core' && f.is_active)
-  const tabs = [['subs', 'Subscribers'], ['pkgs', 'Packages'], ['terr', 'Territories'], ['reqs', `Requests${requests.filter((x) => x.status === 'new').length ? ` (${requests.filter((x) => x.status === 'new').length})` : ''}`], ['signals', 'Market signals']]
+  const tiers = plans.filter((p) => p.is_active && p.key !== 'core')
+  const tierOf = (orgId) => { const s = subs.find((x) => x.org_id === orgId && x.status === 'active'); return s ? plans.find((p) => p.id === s.plan_id) : null }
+  const tierHas = (plan, featureKey) => { const f = features.find((x) => x.key === featureKey); return !!(plan && f && planFeatures.some((pf) => pf.plan_id === plan.id && pf.feature_id === f.id)) }
+  const tabs = [['subs', 'Subscribers'], ['tiers', 'Tiers'], ['pkgs', 'Packages'], ['terr', 'Territories'], ['reqs', `Requests${requests.filter((x) => x.status === 'new').length ? ` (${requests.filter((x) => x.status === 'new').length})` : ''}`], ['signals', 'Market signals']]
 
   return (
     <div className="page" style={{ maxWidth: 1180 }}>
       <h2 className="page-title">Plans &amp; Entitlements</h2>
       <p style={{ color: 'var(--mist)', fontSize: 13, marginTop: -8, marginBottom: 14, maxWidth: 820 }}>
-        Each subscriber gets Basic plus the packages switched on here. Changes take effect the next time their users sign in or refresh. Turning a package off never deletes data.
+        Each subscriber is on a tier (set on the Tiers tab) plus any packages switched on here as add-ons. Changes take effect the next time their users sign in or refresh. Turning a package off never deletes data.
       </p>
       <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
         {tabs.map(([k, l]) => <button key={k} className={tab === k ? 'auth-button' : 'logout-button'} style={{ width: 'auto', padding: '6px 16px', margin: 0 }} onClick={() => { setTab(k); setMsg('') }}>{l}</button>)}
@@ -67,7 +77,8 @@ export default function Entitlements({ profile }) {
       {msg && <div style={{ marginBottom: 12, fontSize: 13.5, color: msg.startsWith('Error') ? '#B00020' : '#1a7f37' }}>{msg}</div>}
       {loading ? <p style={{ color: 'var(--mist)' }}>Loading…</p> : (
         <>
-          {tab === 'subs' && <Subscribers orgs={orgs} packages={packages} basic={basic} basicPlan={basicPlan} addons={addons} usage={usage} reload={load} setMsg={setMsg} />}
+          {tab === 'subs' && <Subscribers orgs={orgs} packages={packages} basic={basic} basicPlan={basicPlan} addons={addons} usage={usage} reload={load} setMsg={setMsg} tiers={tiers} tierOf={tierOf} tierHas={tierHas} subs={subs} />}
+          {tab === 'tiers' && <Tiers tiers={plans.filter((p) => p.key !== 'core')} features={features.filter((f) => f.kind !== 'core' && f.is_active)} planFeatures={planFeatures} subs={subs} reload={load} setMsg={setMsg} />}
           {tab === 'pkgs' && <Packages packages={packages} basic={basic} basicPlan={basicPlan} reload={load} setMsg={setMsg} />}
           {tab === 'terr' && <Territories orgs={orgs} packages={packages} addons={addons} setMsg={setMsg} />}
           {tab === 'reqs' && <Requests orgs={orgs} features={features} requests={requests} reload={load} setMsg={setMsg} />}
@@ -90,10 +101,11 @@ function liveNow(row) {
   if (row.ends_at && new Date(row.ends_at).getTime() <= now) return false
   return true
 }
-function monthlyTotal(orgId, packages, addons, basicPlan) {
+function monthlyTotal(orgId, packages, addons, basicPlan, tier, tierHas) {
   if (addons.some((a) => a.org_id === orgId && a.source === 'house' && a.enabled)) return 0 // house accounts aren't billed
-  let t = Number(basicPlan?.base_price_monthly) || 0
+  let t = Number(tier ? tier.base_price_monthly : basicPlan?.base_price_monthly) || 0
   for (const p of packages) {
+    if (tier && tierHas && tierHas(tier, p.key)) continue // already in their tier
     const r = addons.find((a) => a.org_id === orgId && a.feature_key === p.key)
     if (liveNow(r) && stateOf(r) === 'purchased') t += Number(r.price_override ?? p.addon_price_monthly) || 0
   }
@@ -101,7 +113,7 @@ function monthlyTotal(orgId, packages, addons, basicPlan) {
 }
 
 // ── Subscribers ──────────────────────────────────────────────────────────────
-function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, setMsg }) {
+function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, setMsg, tiers, tierOf, tierHas, subs }) {
   const [sel, setSel] = useState(orgs[0]?.id || '')
   const [texts, setTexts] = useState(null)
   const [billKey, setBillKey] = useState(0)
@@ -119,6 +131,15 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
   const liveKeys = new Set(packages.filter((p) => liveNow(rowFor(p.key))).map((p) => p.key))
   const use30 = (key) => usage.filter((u) => u.org_id === sel && u.feature_key === key).reduce((s, u) => s + u.opens + u.actions, 0)
   const cats = [...new Set(packages.map((p) => p.category || 'Other'))]
+
+  async function setTier(planId) {
+    const cur = subs.find((x) => x.org_id === sel)
+    let error
+    if (!planId) ({ error } = cur ? await supabase.from('org_subscriptions').update({ status: 'canceled' }).eq('id', cur.id) : { error: null })
+    else if (cur) ({ error } = await supabase.from('org_subscriptions').update({ plan_id: planId, status: 'active' }).eq('id', cur.id))
+    else ({ error } = await supabase.from('org_subscriptions').insert({ org_id: sel, plan_id: planId, status: 'active' }))
+    setMsg(error ? 'Error: ' + error.message : 'Tier saved. Their users see the change on next sign-in or refresh.'); reload()
+  }
 
   async function save(pkg, patch) {
     const cur = rowFor(pkg.key)
@@ -165,7 +186,7 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
           return (
             <button key={o.id} onClick={() => setSel(o.id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', border: 'none', borderBottom: '1px solid #EEF1F5', background: sel === o.id ? '#E8F6FD' : '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>
               <div style={{ fontWeight: 700, fontSize: 14 }}>{o.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--mist)' }}>{n} package{n === 1 ? '' : 's'} · {money(monthlyTotal(o.id, packages, addons, basicPlan))}/mo</div>
+              <div style={{ fontSize: 12, color: 'var(--mist)' }}>{tierOf(o.id)?.name || 'No tier'} · {n} add-on{n === 1 ? '' : 's'} · {money(monthlyTotal(o.id, packages, addons, basicPlan, tierOf(o.id), tierHas))}/mo</div>
             </button>
           )
         })}
@@ -174,7 +195,15 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
             <h3 style={{ margin: 0, fontSize: 18 }}>{org.name}</h3>
-            <div style={{ fontSize: 15 }}>Monthly: <b>{money(monthlyTotal(org.id, packages, addons, basicPlan))}</b> <span style={{ fontSize: 12, color: 'var(--mist)' }}>(Basic {money(basicPlan?.base_price_monthly)} + paid packages)</span></div>
+            <div style={{ fontSize: 15 }}>Monthly: <b>{money(monthlyTotal(org.id, packages, addons, basicPlan, tierOf(org.id), tierHas))}</b> <span style={{ fontSize: 12, color: 'var(--mist)' }}>({tierOf(org.id) ? `${tierOf(org.id).name} ${money(tierOf(org.id).base_price_monthly)}` : `Basic ${money(basicPlan?.base_price_monthly)}`} + paid add-ons)</span></div>
+          </div>
+          <div className="section-card" style={{ padding: 12, margin: '10px 0 14px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 14 }}>Tier</b>
+            <select style={box} value={tierOf(org.id)?.id || ''} onChange={(e) => setTier(e.target.value)}>
+              <option value="">— No tier (Basic) —</option>
+              {tiers.map((t) => <option key={t.id} value={t.id}>{t.name} · {money(t.base_price_monthly)}/mo</option>)}
+            </select>
+            {tierOf(org.id) && <span style={{ fontSize: 12.5, color: 'var(--mist)' }}>{tierOf(org.id).included_seats} users · Clara {Number(tierOf(org.id).clara_minutes || 0).toLocaleString()} min/mo. Packages marked “In tier” come with it; anything else switched on below is an add-on.</span>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--mist)', margin: '4px 0 12px' }}>
             Basic always on: {basic.map((b) => b.name).join(', ')}.
@@ -189,7 +218,7 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
               <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--mist)', margin: '0 0 6px' }}>{c}</div>
               <div className="section-card" style={{ padding: 0 }}>
                 {packages.filter((p) => (p.category || 'Other') === c).map((p) => (
-                  <PkgRow key={p.key} pkg={p} row={rowFor(p.key)} live={liveKeys.has(p.key)} uses={use30(p.key)} packages={packages} liveKeys={liveKeys} onSave={(patch) => save(p, patch)} />
+                  <PkgRow key={p.key} pkg={p} row={rowFor(p.key)} live={liveKeys.has(p.key)} uses={use30(p.key)} packages={packages} liveKeys={liveKeys} inTier={tierHas(tierOf(sel), p.key)} onSave={(patch) => save(p, patch)} />
                 ))}
               </div>
             </div>
@@ -200,7 +229,7 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
   )
 }
 
-function PkgRow({ pkg, row, live, uses, packages, liveKeys, onSave }) {
+function PkgRow({ pkg, row, live, uses, packages, liveKeys, inTier, onSave }) {
   const st = stateOf(row)
   const [price, setPrice] = useState(row?.price_override ?? '')
   const [notes, setNotes] = useState(row?.notes ?? '')
@@ -213,6 +242,7 @@ function PkgRow({ pkg, row, live, uses, packages, liveKeys, onSave }) {
         <div style={{ fontWeight: 700, fontSize: 14 }}>
           <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: live ? '#16a34a' : '#CBD5E1', marginRight: 7 }} />
           {pkg.name}{pkg.territorial && <span title="Sold by territory" style={{ marginLeft: 6, fontSize: 11, color: '#7A4B00', background: '#FFF3D6', borderRadius: 4, padding: '1px 5px' }}>territory</span>}
+          {inTier && <span title="Included in this subscriber's tier" style={{ marginLeft: 6, fontSize: 11, color: '#14532D', background: '#DCFCE7', borderRadius: 4, padding: '1px 5px' }}>In tier</span>}
           {pkg.status === 'planned' && <span style={{ marginLeft: 6, fontSize: 11, color: '#475569', background: '#EEF1F5', borderRadius: 4, padding: '1px 5px' }}>coming</span>}
         </div>
         <div style={{ fontSize: 12, color: 'var(--mist)' }}>{money(pkg.addon_price_monthly)}/mo list · {uses} uses in 30 days</div>
@@ -460,6 +490,77 @@ function Signals({ orgs, packages, addons, usage, requests }) {
           <ul style={{ margin: 0, paddingLeft: 18 }}>{suggestions.slice(0, 30).map((s) => <li key={s.id} style={{ fontSize: 13.5, marginBottom: 3 }}>{s.title} <span style={{ color: 'var(--mist)', fontSize: 12 }}>— {orgs.find((o) => o.id === s.org_id)?.name || ''}, {day(s.created_at)}</span></li>)}</ul>
         )}
       </div>
+    </div>
+  )
+}
+
+// ── Tiers ────────────────────────────────────────────────────────────────────
+// Each tier's price, users and Clara minutes, plus a grid: which packages each tier includes.
+// Tick a box to put a package in a tier; untick to take it out. A subscriber can still get a
+// package their tier lacks as an add-on (Subscribers tab).
+function Tiers({ tiers, features, planFeatures, subs, reload, setMsg }) {
+  const [busy, setBusy] = useState('')
+  const has = (planId, featureId) => planFeatures.some((pf) => pf.plan_id === planId && pf.feature_id === featureId)
+  const live = tiers.filter((t) => t.is_active)
+  const shown = [...live, ...tiers.filter((t) => !t.is_active)]
+  const [showOld, setShowOld] = useState(false)
+  const cols = showOld ? shown : live
+  const cats = [...new Set(features.map((f) => f.category || 'Other'))]
+  async function toggle(t, f) {
+    const k = t.id + f.id; setBusy(k)
+    const { error } = has(t.id, f.id)
+      ? await supabase.from('plan_features').delete().eq('plan_id', t.id).eq('feature_id', f.id)
+      : await supabase.from('plan_features').insert({ plan_id: t.id, feature_id: f.id, included_qty: f.key === 'ai_receptionist' ? t.clara_minutes : null })
+    setBusy(''); setMsg(error ? 'Error: ' + error.message : `${f.name} ${has(t.id, f.id) ? 'removed from' : 'added to'} ${t.name}.`); reload()
+  }
+  async function saveTier(t, patch) {
+    const { error } = await supabase.from('plans').update(patch).eq('id', t.id)
+    if (!error && 'clara_minutes' in patch) {
+      const clara = features.find((f) => f.key === 'ai_receptionist')
+      if (clara) await supabase.from('plan_features').update({ included_qty: patch.clara_minutes }).eq('plan_id', t.id).eq('feature_id', clara.id)
+    }
+    setMsg(error ? 'Error: ' + error.message : `${t.name} saved.`); reload()
+  }
+  const num = (v) => (v === '' || v == null ? null : Number(v))
+  const fields = [['base_price_monthly', 'Monthly $'], ['base_price_annual', 'Annual $/mo'], ['included_seats', 'Users'], ['price_per_extra_seat', 'Extra user $'], ['clara_minutes', 'Clara min'], ['clara_overage_per_min', 'Clara overage $/min']]
+  return (
+    <div>
+      <p style={{ fontSize: 13, color: 'var(--mist)', margin: '0 0 12px', maxWidth: 820 }}>
+        Change a number and click away to save. Tick a box to include a package in a tier. Changes reach subscribers on their next sign-in or refresh; nothing is deleted when a package is removed.
+      </p>
+      <div className="section-card" style={{ padding: 0, overflowX: 'auto', marginBottom: 16 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead><tr><th style={th}></th>{cols.map((t) => <th key={t.id} style={{ ...th, textAlign: 'center', minWidth: 112 }}>{t.name}{!t.is_active && ' (old)'}<div style={{ fontWeight: 400, textTransform: 'none' }}>{subs.filter((s) => s.plan_id === t.id && s.status === 'active').length} subscriber(s)</div></th>)}</tr></thead>
+          <tbody>
+            {fields.map(([k, l]) => (
+              <tr key={k}><td style={{ ...td, fontWeight: 700 }}>{l}</td>
+                {cols.map((t) => <td key={t.id} style={{ ...td, textAlign: 'center' }}><input type="number" min="0" step="any" defaultValue={t[k] ?? ''} key={t.id + k + (t[k] ?? '')} style={{ ...box, width: 90, textAlign: 'right' }} onBlur={(e) => num(e.target.value) !== (t[k] == null ? null : Number(t[k])) && saveTier(t, { [k]: num(e.target.value) })} /></td>)}
+              </tr>
+            ))}
+            <tr><td style={{ ...td, fontWeight: 700 }}>Offered</td>
+              {cols.map((t) => <td key={t.id} style={{ ...td, textAlign: 'center' }}><input type="checkbox" checked={!!t.is_active} onChange={(e) => saveTier(t, { is_active: e.target.checked })} /></td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <label style={{ fontSize: 12.5, color: 'var(--mist)', display: 'block', marginBottom: 8 }}><input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} /> Show tiers no longer offered</label>
+      {cats.map((c) => (
+        <div key={c} style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--mist)', margin: '0 0 6px' }}>{c}</div>
+          <div className="section-card" style={{ padding: 0, overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <tbody>
+                {features.filter((f) => (f.category || 'Other') === c).map((f) => (
+                  <tr key={f.id}>
+                    <td style={{ ...td, minWidth: 220 }}><b>{f.name}</b>{f.territorial && <span style={{ marginLeft: 6, fontSize: 11, color: '#7A4B00', background: '#FFF3D6', borderRadius: 4, padding: '1px 5px' }}>territory</span>}{f.status === 'planned' && <span style={{ marginLeft: 6, fontSize: 11, color: '#475569', background: '#EEF1F5', borderRadius: 4, padding: '1px 5px' }}>coming</span>}</td>
+                    {cols.map((t) => <td key={t.id} style={{ ...td, textAlign: 'center', minWidth: 112 }}><input type="checkbox" disabled={busy === t.id + f.id} checked={has(t.id, f.id)} onChange={() => toggle(t, f)} aria-label={`${f.name} in ${t.name}`} /></td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
