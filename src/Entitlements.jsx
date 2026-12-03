@@ -40,7 +40,7 @@ export default function Entitlements({ profile }) {
     setLoading(true)
     const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
     const [o, f, p, a, u, r, pl, pf, sb] = await Promise.all([
-      supabase.from('organizations').select('id, name, created_at').order('name'),
+      supabase.from('organizations').select('id, name, created_at, billing_status, trial_full_access, trial_ends_at').order('name'),
       supabase.from('features').select('*').order('sort_order').order('name'),
       supabase.from('plans').select('*').eq('key', 'core').maybeSingle(),
       supabase.from('org_addons').select('*'),
@@ -132,6 +132,11 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
   const use30 = (key) => usage.filter((u) => u.org_id === sel && u.feature_key === key).reduce((s, u) => s + u.opens + u.actions, 0)
   const cats = [...new Set(packages.map((p) => p.category || 'Other'))]
 
+  async function setTrialFull(on) {
+    const { error } = await supabase.from('organizations').update({ trial_full_access: on }).eq('id', sel)
+    setMsg(error ? 'Error: ' + error.message : on ? 'Trial cap lifted: they get every feature in their tier.' : 'Trial capped at Grow features again.'); reload()
+  }
+
   async function setTier(planId) {
     const cur = subs.find((x) => x.org_id === sel)
     let error
@@ -203,6 +208,12 @@ function Subscribers({ orgs, packages, basic, basicPlan, addons, usage, reload, 
               <option value="">— No tier (Basic) —</option>
               {tiers.map((t) => <option key={t.id} value={t.id}>{t.name} · {money(t.base_price_monthly)}/mo</option>)}
             </select>
+            {org.billing_status === 'trial' && (
+              <label style={{ fontSize: 12.5, display: 'flex', gap: 6, alignItems: 'center', background: org.trial_full_access ? '#DCFCE7' : '#FFF3D6', borderRadius: 6, padding: '4px 8px' }} title="Free trials only get the Grow tier's features unless you lift the cap here.">
+                <input type="checkbox" checked={!!org.trial_full_access} onChange={(e) => setTrialFull(e.target.checked)} />
+                {org.trial_full_access ? 'Trial: full tier access' : 'Trial: capped at Grow features'}
+              </label>
+            )}
             {tierOf(org.id) && <span style={{ fontSize: 12.5, color: 'var(--mist)' }}>{tierOf(org.id).included_seats} users · Clara {Number(tierOf(org.id).clara_minutes || 0).toLocaleString()} min/mo. Packages marked “In tier” come with it; anything else switched on below is an add-on.</span>}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--mist)', margin: '4px 0 12px' }}>
