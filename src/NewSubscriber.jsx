@@ -10,7 +10,7 @@ const TZ = [
   ['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'],
   ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii'],
 ]
-const BLANK = { company: '', owner_name: '', owner_email: '', owner_phone: '', tier_key: '', custom_monthly: '', custom_annual: '', extra_users: 0, interval: 'month', timezone: 'America/New_York', trial_days: 7, lift_cap: false, send_email: true }
+const BLANK = { company: '', owner_name: '', owner_email: '', owner_phone: '', tier_key: '', custom_monthly: '', custom_annual: '', extra_users: 0, interval: 'month', timezone: 'America/New_York', trial_days: 7, lift_cap: false, waive_setup: true, send_email: true }
 
 export default function NewSubscriber({ onDone }) {
   const [plans, setPlans] = useState([])
@@ -21,7 +21,7 @@ export default function NewSubscriber({ onDone }) {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    supabase.from('plans').select('key, name, base_price_monthly, base_price_annual, included_seats, price_per_extra_seat, clara_minutes, rank').eq('is_active', true).order('rank')
+    supabase.from('plans').select('key, name, base_price_monthly, base_price_annual, included_seats, price_per_extra_seat, clara_minutes, setup_fee, rank').eq('is_active', true).order('rank')
       .then(({ data }) => setPlans(data || []))
   }, [])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
@@ -86,9 +86,10 @@ export default function NewSubscriber({ onDone }) {
         </div>
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '12px 0', fontSize: 14 }}>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.lift_cap} onChange={set('lift_cap')} /> Let them use their whole tier during the trial (otherwise trials are held to Grow features)</label>
+          {Number(plan?.setup_fee) > 0 && <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.waive_setup} onChange={set('waive_setup')} /> Waive the ${Number(plan.setup_fee)} Done-For-You Setup fee</label>}
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.send_email} onChange={set('send_email')} /> Email the owner their setup page now</label>
         </div>
-        {plan && <div style={{ fontSize: 14, marginBottom: 10 }}>They'll pay <b>${monthly.toLocaleString('en-US', { maximumFractionDigits: 2 })}/month</b>{f.interval === 'year' ? `, billed $${(monthly * 12).toLocaleString('en-US', { maximumFractionDigits: 2 })} yearly` : ''}.</div>}
+        {plan && <div style={{ fontSize: 14, marginBottom: 10 }}>They'll pay <b>${monthly.toLocaleString('en-US', { maximumFractionDigits: 2 })}/month</b>{f.interval === 'year' ? `, billed $${(monthly * 12).toLocaleString('en-US', { maximumFractionDigits: 2 })} yearly` : ''}{Number(plan.setup_fee) > 0 ? (f.waive_setup ? `, and the $${Number(plan.setup_fee)} setup fee is waived` : `, plus $${Number(plan.setup_fee)} one-time setup on the first payment`) : ''}.</div>}
         <button className="auth-button" type="submit" disabled={busy} style={{ width: 'auto', padding: '10px 24px', margin: 0 }}>{busy ? 'Setting up…' : 'Set up subscriber'}</button>
         {err && <div className="auth-error" style={{ marginTop: 10 }}>{err}</div>}
       </form>

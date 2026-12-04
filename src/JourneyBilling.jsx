@@ -60,6 +60,7 @@ function PlanCard({ t, interval }) {
         <b>{dollars(t.annual)}</b>/month billed yearly{interval === 'year' ? ' (selected)' : ''}<br />
         Up to {t.seats} users{t.seats > t.users ? ` (${t.users} included + ${t.seats - t.users} extra)` : ''}<br />
         Clara, your AI receptionist: {Number(t.clara_minutes || 0).toLocaleString()} minutes a month, then {dollars(t.clara_overage)}/minute
+        {t.setup_list > 0 && <><br />Done-For-You Setup: {t.setup_fee > 0 ? <><b>{dollars(t.setup_fee)}</b> one time</> : <><s>{dollars(t.setup_list)}</s> <b style={{ color: '#166534' }}>waived</b></>}</>}
       </div>
     </div>
   )
@@ -225,6 +226,10 @@ function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
                     </tr>
                   ))}
                   <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Total per {(subscribed ? b.billing_interval : interval) === 'year' ? 'year' : 'month'}</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.totalCents)}</td></tr>
+                  {!subscribed && (d.oneTime || []).map((l) => (
+                    <tr key={l.key} style={{ borderTop: '1px solid #EEF1F5' }}><td style={{ padding: '6px 0' }}>{l.name}</td><td style={{ padding: '6px 0', textAlign: 'right' }}>{money(l.cents)}</td></tr>
+                  ))}
+                  {!subscribed && d.oneTime?.length > 0 && <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Due today</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.dueTodayCents)}</td></tr>}
                 </tbody>
               </table>
               {!subscribed && interval === 'commit' && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10, maxWidth: 520 }}>Billed monthly for 12 months. The subscription can't be canceled before the 12 months are up; after that it continues month to month.</div>}
