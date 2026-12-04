@@ -320,23 +320,40 @@ function BusinessDetails({ token, existing }) {
 }
 
 function PasswordStep({ token, owner }) {
+  // The password is set right here. Nothing signs this browser in or leaves this page, so a walk-through on
+  // Lloyd's computer keeps his own login and the sign-up page stays open for the next steps.
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  async function go() {
-    setBusy(true); setMsg('')
-    const r = await call({ action: 'password', token })
+  const [done, setDone] = useState('')
+  async function go(e) {
+    e?.preventDefault?.()
+    setMsg('')
+    if (pw.length < 8) { setMsg('Use at least 8 characters.'); return }
+    if (pw !== pw2) { setMsg("The two passwords don't match."); return }
+    setBusy(true)
+    const r = await call({ action: 'password', token, new_password: pw })
     setBusy(false)
-    if (r?.url) { window.location.href = r.url; return }
+    if (r?.ok) { setDone(r.email || owner?.email || ''); setPw(''); setPw2(''); return }
     if (r?.signed_in_before) { setMsg(`Your login is already set up. Sign in at journey-hvac.app with ${r.email}. Forgot your password? Use "Forgot password" on the sign-in page.`); return }
     setMsg(r?.error || 'Something went wrong.')
   }
   if (owner?.has_signed_in) return <p style={{ fontSize: 14, margin: 0 }}>✓ Your login is set up. Sign in any time at <a href="https://journey-hvac.app">journey-hvac.app</a>{owner.email ? ` with ${owner.email}` : ''}.</p>
+  if (done) return <p style={{ fontSize: 14, margin: 0 }}>✓ Password created. Sign in any time at <a href="https://journey-hvac.app" target="_blank" rel="noreferrer">journey-hvac.app</a>{done ? <> with <b>{done}</b></> : ''}.</p>
+  const inp = { width: '100%', maxWidth: 320, padding: '9px 11px', fontSize: 15, border: '1px solid #CBD5E1', borderRadius: 8, boxSizing: 'border-box' }
   return (
-    <div>
-      <p style={{ fontSize: 14, color: '#475569', marginTop: 0 }}>Your login is {owner?.email ? <b>{owner.email}</b> : 'your email'}. Create your password and you'll go straight into Journey.</p>
-      <button className="auth-button" type="button" disabled={busy} onClick={go} style={{ width: 'auto', padding: '10px 22px', margin: 0 }}>{busy ? 'Opening…' : 'Create my password'}</button>
-      {msg && <div style={{ marginTop: 10, fontSize: 14, color: '#475569' }}>{msg}</div>}
-    </div>
+    <form onSubmit={go}>
+      <p style={{ fontSize: 14, color: '#475569', marginTop: 0 }}>Your login is {owner?.email ? <b>{owner.email}</b> : 'your email'}. Choose a password (at least 8 characters).</p>
+      <div style={{ display: 'grid', gap: 8, maxWidth: 320 }}>
+        <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="New password" value={pw} onChange={(e) => setPw(e.target.value)} style={inp} />
+        <input type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Type it again" value={pw2} onChange={(e) => setPw2(e.target.value)} style={inp} />
+        <label style={{ fontSize: 13, color: '#475569', display: 'flex', alignItems: 'center', gap: 6 }}><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show password</label>
+      </div>
+      <button className="auth-button" type="submit" disabled={busy} style={{ width: 'auto', padding: '10px 22px', margin: '10px 0 0' }}>{busy ? 'Saving…' : 'Create my password'}</button>
+      {msg && <div style={{ marginTop: 10, fontSize: 14, color: '#B91C1C' }}>{msg}</div>}
+    </form>
   )
 }
 

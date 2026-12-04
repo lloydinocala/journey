@@ -480,6 +480,18 @@ export default function Organizations() {
                   {visibleColumns.includes('created_at') && <td>{new Date(org.created_at).toLocaleDateString()}</td>}
                   <td style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button className="logout-button" onClick={() => startEdit(org)}>Edit</button>
+                    <button
+                      className="logout-button"
+                      title="Open this subscriber's setup page (agreement, payment, password, business details) in a new tab"
+                      onClick={async () => {
+                        const w = window.open('', '_blank')
+                        const { data, error } = await supabase.functions.invoke('platform-billing', { body: { action: 'link', org_id: org.id } })
+                        if (data?.url) { if (w) w.location.href = data.url; else window.open(data.url, '_blank') }
+                        else { if (w) w.close(); alert(data?.error || error?.message || "Couldn't get the setup link.") }
+                      }}
+                    >
+                      Setup page ↗
+                    </button>
                     <button className="logout-button" onClick={() => { setInviteOrg(org); setInviteName(''); setInviteEmail(''); setInviteError(''); setInviteSuccess('') }}>Invite Admin</button>
                     <button
                       className="logout-button"
