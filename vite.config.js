@@ -28,7 +28,7 @@ export default defineConfig({
         // latest asset hashes (this is what prevents stale bundles).
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,woff2}'],  // include html so navigateFallback (offline) has it
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/functions\//],
+        navigateFallbackDenylist: [/^\/functions\//, /^\/legal\//, /^\/subscriber-agreement/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from './utils/supabase'
 import { exportToCSV } from './utils/csvExport'
 import { browserTz } from './utils/tz'
+import NewSubscriber from './NewSubscriber'
 
 const US_TIMEZONES = [
   { value: 'America/New_York', label: 'Eastern Time (New York)' },
@@ -334,7 +335,11 @@ export default function Organizations() {
 <div>
       <h2 className="page-title">Organizations</h2>
 
-      <form className="inline-form" onSubmit={handleAdd} style={{ marginBottom: 28 }}>
+      <NewSubscriber onDone={loadOrgs} />
+
+      <details style={{ marginBottom: 28 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 14, color: 'var(--mist)', marginBottom: 12 }}>Add a company without the subscriber setup (house or test accounts)</summary>
+      <form className="inline-form" onSubmit={handleAdd} style={{ marginBottom: 8 }}>
         <div className="field">
           <label htmlFor="orgName">Organization name</label>
           <input
@@ -367,6 +372,7 @@ export default function Organizations() {
           {saving ? 'Adding…' : 'Add organization'}
         </button>
       </form>
+      </details>
 
       {error && <div className="auth-error">{error}</div>}
 

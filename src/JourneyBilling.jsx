@@ -5,16 +5,22 @@ import { Capacitor } from '@capacitor/core'
 
 // A subscriber's own Journey-HVAC subscription (what THEY pay Journey), billed through Journey's
 // Stripe account by the platform-billing edge function.
-//   <PayJourney/>          public page /pay/:token — the never-expiring "pay your subscription" link
-//   <JourneyBillingPanel/> the same view inside Settings (org admin) and Plans & Entitlements (office)
+//   <PayJourney/>          public page /pay/:token — the subscriber's setup page (never expires):
+//                          sign the Subscriber Agreement → pay → create password → business details → get the app
+//   <JourneyBillingPanel/> the same billing view inside Settings (org admin) and Plans & Entitlements (office)
+// Journey is never sold or paid for inside the store apps (Apple/Google rules) — only on the website.
 
+const PHONE = '(844) 625-1351'
 const money = (cents) => '$' + (Number(cents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const dollars = (n) => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
+const when = (iso) => new Date(iso).toLocaleString(undefined, { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const STATUS = {
   active: ['Active', '#166534', '#E3F1E8'], trialing: ['Active (trial)', '#166534', '#E3F1E8'],
   past_due: ['Payment failed — please update your card', '#92400E', '#FEF3C7'], unpaid: ['Unpaid', '#B00020', '#FBE7E7'],
   incomplete: ['Waiting on first payment', '#92400E', '#FEF3C7'], canceled: ['Canceled', '#64748B', '#EEF1F5'],
 }
 const ACTIVE = ['active', 'trialing', 'past_due', 'unpaid', 'incomplete']
+const OK_MSG = /copied|updated|matches|connected|sent|saved/i
 
 async function call(body) {
   const { data, error } = await supabase.functions.invoke('platform-billing', { body })
@@ -26,27 +32,144 @@ async function call(body) {
   return data
 }
 
-// Journey is never sold or paid for inside the store apps (Apple/Google rules) — only on the website.
+// Opens the signed copy, exactly as signed, in a printable window.
+async function openSignedCopy(who) {
+  const w = window.open('', '_blank')
+  const r = await call({ action: 'signed_copy', ...who })
+  if (!w) return
+  if (r?.error) { w.document.write(`<p style="font-family:sans-serif">${r.error}</p>`); return }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${r.title} — signed copy</title><style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1F2A37;line-height:1.55;max-width:820px;margin:0 auto;padding:28px 20px}h2{color:#0B2545;font-size:18px;margin:24px 0 8px}p,li{font-size:14.5px}@media print{button{display:none}}</style></head><body><button onclick="window.print()" style="float:right;padding:8px 14px;font-weight:700">Print / save as PDF</button>${r.html}</body></html>`)
+  w.document.close()
+}
+
 const NATIVE = (() => { try { return Capacitor.isNativePlatform() } catch { return false } })()
 export function JourneyBillingPanel(props) {
   if (NATIVE) return null
   return <BillingPanelInner {...props} />
 }
 
-function BillingPanelInner({ orgId, token, office, onChanged }) {
+function PlanCard({ t, interval }) {
+  if (!t) return null
+  return (
+    <div style={{ border: '1px solid #D5DAE1', borderRadius: 10, padding: '12px 14px', marginBottom: 14, background: '#F8FAFC', maxWidth: 520 }}>
+      <div style={{ fontWeight: 900, fontSize: 17, color: '#0B2545' }}>{t.name} plan</div>
+      {t.tagline && <div style={{ fontSize: 13, color: '#64748B', marginBottom: 6 }}>{t.tagline}</div>}
+      <div style={{ fontSize: 14, lineHeight: 1.6 }}>
+        <b>{dollars(t.monthly)}</b>/month, or <b>{dollars(t.annual)}</b>/month billed yearly{interval === 'year' ? ' (selected)' : ''}<br />
+        Up to {t.seats} users{t.seats > t.users ? ` (${t.users} included + ${t.seats - t.users} extra)` : ''}<br />
+        Clara, your AI receptionist: {Number(t.clara_minutes || 0).toLocaleString()} minutes a month, then {dollars(t.clara_overage)}/minute
+      </div>
+    </div>
+  )
+}
+
+function AgreementStep({ who, defaultEmail, onSigned }) {
+  const [a, setA] = useState(null)
+  const [name, setName] = useState('')
+  const [title, setTitle] = useState('')
+  const [email, setEmail] = useState(defaultEmail || '')
+  const [agree, setAgree] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { call({ action: 'agreement', ...who }).then((r) => (r?.error ? setMsg(r.error) : setA(r))) }, [JSON.stringify(who)])
+  useEffect(() => { if (defaultEmail && !email) setEmail(defaultEmail) }, [defaultEmail])
+
+  async function sign(e) {
+    e.preventDefault(); setMsg('')
+    if (name.trim().length < 3) { setMsg('Type your full name to sign.'); return }
+    if (!agree) { setMsg('Tick the box to agree.'); return }
+    setBusy(true)
+    const r = await call({ action: 'sign', ...who, name: name.trim(), title: title.trim(), email: email.trim(), agree: true })
+    setBusy(false)
+    if (r?.error) { setMsg(r.error); return }
+    onSigned?.(r.signed)
+  }
+
+  const inp = { width: '100%', padding: '9px 10px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }
+  return (
+    <div style={{ marginBottom: 6 }}>
+      {!a ? <div style={{ fontSize: 14, color: msg ? '#B00020' : '#64748B' }}>{msg || 'Loading the agreement…'}</div> : (
+        <form onSubmit={sign}>
+          <div style={{ border: '1px solid #D5DAE1', borderRadius: 10, padding: '6px 16px', maxHeight: 340, overflowY: 'auto', background: '#fff', fontSize: 14, lineHeight: 1.55, marginBottom: 12 }}>
+            <h3 style={{ margin: '10px 0 4px', color: '#0B2545' }}>{a.title}</h3>
+            <div className="journey-agreement" dangerouslySetInnerHTML={{ __html: a.html }} />
+          </div>
+          <div style={{ fontSize: 12.5, color: '#64748B', marginBottom: 12 }}>
+            <a href="/legal/subscriber-agreement.html" target="_blank" rel="noreferrer">Open the agreement in a new window</a> to read or print it.
+          </div>
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', marginBottom: 10 }}>
+            <label style={{ fontSize: 13, fontWeight: 700 }}>Your full name (your signature)<input style={inp} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+            <label style={{ fontSize: 13, fontWeight: 700 }}>Your title<input style={inp} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Owner" /></label>
+            <label style={{ fontSize: 13, fontWeight: 700 }}>Email for your signed copy<input style={inp} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+          </div>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, marginBottom: 12, cursor: 'pointer' }}>
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3, width: 18, height: 18 }} />
+            <span>I have read and agree to the Journey-HVAC Subscriber Agreement on behalf of my company, I am authorized to sign for it, and I agree that typing my name above is my electronic signature.</span>
+          </label>
+          {name.trim() && <div style={{ fontFamily: '"Brush Script MT", "Segoe Script", cursive', fontSize: 28, color: '#0B2545', margin: '0 0 10px' }}>{name}</div>}
+          <button className="auth-button" type="submit" disabled={busy} style={{ width: 'auto', padding: '10px 22px', margin: 0 }}>{busy ? 'Signing…' : 'Sign agreement'}</button>
+          {msg && <div style={{ marginTop: 10, fontSize: 13.5, color: '#B00020' }}>{msg}</div>}
+        </form>
+      )}
+    </div>
+  )
+}
+
+function SignedLine({ s, who }) {
+  return (
+    <div style={{ background: '#E3F1E8', color: '#166534', borderRadius: 8, padding: '9px 12px', fontSize: 14, marginBottom: 12 }}>
+      ✓ Subscriber Agreement signed by <b>{s.signer_name}</b>{s.signer_title ? `, ${s.signer_title}` : ''} on {when(s.signed_at)}.{' '}
+      <button type="button" onClick={() => openSignedCopy(who)} style={{ background: 'none', border: 'none', color: '#166534', textDecoration: 'underline', cursor: 'pointer', fontWeight: 700, padding: 0, fontFamily: 'inherit', fontSize: 14 }}>View signed copy</button>
+    </div>
+  )
+}
+
+function OfficeDetails({ d, who, onChanged }) {
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ob = d.onboarding
+  async function resend() { setBusy(true); const r = await call({ action: 'resend', ...who }); setBusy(false); setMsg(r?.error || 'Welcome email sent again.'); onChanged?.() }
+  return (
+    <div style={{ marginTop: 16, borderTop: '1px solid #EEF1F5', paddingTop: 12, fontSize: 13.5 }}>
+      <div style={{ fontWeight: 800, marginBottom: 6 }}>Subscriber file</div>
+      <div>Owner: {d.owner ? `${d.owner.name || ''} · ${d.owner.email || ''} · ${d.owner.has_signed_in ? 'has signed in' : 'has not signed in yet'}` : 'not set'}</div>
+      <div>Welcome email: {d.billing?.welcome_sent_at ? `sent ${when(d.billing.welcome_sent_at)}` : 'not sent'}
+        {d.owner?.email && <button type="button" className="logout-button" disabled={busy} onClick={resend} style={{ width: 'auto', padding: '3px 10px', margin: '0 0 0 8px', fontSize: 12.5 }}>{busy ? 'Sending…' : d.billing?.welcome_sent_at ? 'Resend' : 'Send'}</button>}
+      </div>
+      <div>Agreement: {d.agreement ? <>signed by {d.agreement.signer_name} on {when(d.agreement.signed_at)} (version {d.agreement.version}) · <button type="button" onClick={() => openSignedCopy(who)} style={{ background: 'none', border: 'none', color: '#215F9A', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontFamily: 'inherit', fontSize: 13.5 }}>view</button></> : 'not signed yet'}</div>
+      <div>Setup details: {ob?.submitted_at ? `sent ${when(ob.submitted_at)}` : ob ? 'started, not sent yet' : 'not started'}</div>
+      {ob?.answers && Object.keys(ob.answers).length > 0 && (
+        <details style={{ marginTop: 6 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Their answers (for Clara and texting)</summary>
+          <table style={{ borderCollapse: 'collapse', marginTop: 6 }}><tbody>
+            {Object.entries(ob.answers).filter(([, v]) => v).map(([k, v]) => (
+              <tr key={k}><td style={{ padding: '3px 12px 3px 0', color: '#64748B', verticalAlign: 'top', whiteSpace: 'nowrap' }}>{(FIELD_LABEL[k] || k)}</td><td style={{ padding: '3px 0', whiteSpace: 'pre-wrap' }}>{String(v)}</td></tr>
+            ))}
+          </tbody></table>
+        </details>
+      )}
+      {msg && <div style={{ marginTop: 6, color: OK_MSG.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
+    </div>
+  )
+}
+
+function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
   const [interval, setInterval] = useState('month')
   const [d, setD] = useState(null)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
   const who = token ? { token } : { org_id: orgId }
 
-  async function load(iv = interval) {
+  // first load: open on the interval chosen at sign-up (or the one they're billed on)
+  async function load(iv = interval, first = false) {
     const r = await call({ action: 'status', interval: iv, ...who })
     if (r?.error) { setMsg(r.error); setD(null); return }
-    setMsg(''); setD(r)
-    if (r?.billing?.billing_interval && ACTIVE.includes(r.billing.status)) setInterval(r.billing.billing_interval)
+    const bi = r?.billing?.billing_interval
+    if (first && bi && bi !== iv) { setInterval(bi); return load(bi) }
+    setMsg(''); setD(r); onLoaded?.(r)
+    if (bi && ACTIVE.includes(r.billing.status)) setInterval(bi)
   }
-  useEffect(() => { if (orgId || token) load() }, [orgId, token])
+  useEffect(() => { if (orgId || token) load('month', true) }, [orgId, token])
 
   async function go(action, extra = {}) {
     setBusy(action); setMsg('')
@@ -54,9 +177,9 @@ function BillingPanelInner({ orgId, token, office, onChanged }) {
     setBusy('')
     if (r?.error) { setMsg(r.error === 'already_subscribed' ? 'This company already has a subscription — use Manage billing.' : r.error); return }
     if (r?.url && action !== 'link') { window.location.href = r.url; return }
-    if (action === 'link' && r?.url) { try { await navigator.clipboard.writeText(r.url); setMsg('Payment link copied — send it to the owner.') } catch { setMsg(r.url) } return }
+    if (action === 'link' && r?.url) { try { await navigator.clipboard.writeText(r.url); setMsg('Setup link copied — send it to the owner.') } catch { setMsg(r.url) } return }
     if (action === 'sync') setMsg(r?.skipped ? 'No active subscription to update.' : r?.changed ? `Subscription updated (${r.changed} change${r.changed === 1 ? '' : 's'}). Stripe prorates the difference on the next bill.` : 'Already matches.')
-    if (action === 'setup') setMsg(`Billing connected to Stripe (${r.livemode ? 'LIVE' : 'test mode'}).`)
+    if (action === 'setup_stripe') setMsg(`Billing connected to Stripe (${r.livemode ? 'LIVE' : 'test mode'}).`)
     await load(); onChanged?.()
   }
 
@@ -65,49 +188,145 @@ function BillingPanelInner({ orgId, token, office, onChanged }) {
   const subscribed = b.stripe_subscription_id && ACTIVE.includes(b.status)
   const st = STATUS[b.status]
   const btn = { width: 'auto', padding: '8px 18px', margin: 0 }
+  const needsSignature = !d.house && !d.agreement && !office
+  const step = (n, label) => token ? <div style={{ fontWeight: 900, fontSize: 16, color: '#0B2545', margin: '4px 0 10px' }}>{n}. {label}</div> : null
 
   return (
     <div>
-      {!d.livemode && <div style={{ fontSize: 12, fontWeight: 800, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '4px 10px', display: 'inline-block', marginBottom: 10 }}>TEST MODE — no real charges</div>}
+      {!d.livemode && d.stripeReady && <div style={{ fontSize: 12, fontWeight: 800, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '4px 10px', display: 'inline-block', marginBottom: 10 }}>TEST MODE — no real charges</div>}
       {d.house ? (
         <p style={{ margin: 0, fontSize: 14 }}>House account — not billed.</p>
       ) : (
         <>
-          {st && <div style={{ display: 'inline-block', fontSize: 13, fontWeight: 700, color: st[1], background: st[2], borderRadius: 8, padding: '4px 10px', marginBottom: 10 }}>
-            {st[0]}{b.current_period_end && ACTIVE.includes(b.status) ? ` · ${b.cancel_at_period_end ? 'ends' : 'renews'} ${new Date(b.current_period_end).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}` : ''}
-          </div>}
-          {!subscribed && (
-            <div style={{ display: 'inline-flex', border: '1px solid var(--border, #D5DAE1)', borderRadius: 8, overflow: 'hidden', margin: '0 0 10px' }}>
-              {[['month', 'Monthly'], ['year', `Annual (save ${d.discountPct}%)`]].map(([k, l]) => (
-                <button key={k} type="button" onClick={() => { setInterval(k); load(k) }} style={{ border: 'none', padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: interval === k ? '#215F9A' : '#fff', color: interval === k ? '#fff' : '#1F2A37' }}>{l}</button>
-              ))}
-            </div>
+          <PlanCard t={d.tier} interval={interval} />
+          {step(1, 'Sign your Subscriber Agreement')}
+          {d.agreement ? <SignedLine s={d.agreement} who={who} /> : needsSignature ? <AgreementStep who={who} defaultEmail={d.owner?.email} onSigned={() => load()} /> : null}
+          {!needsSignature && (
+            <>
+              {step(2, subscribed ? 'Your subscription' : 'Choose monthly or yearly, and pay')}
+              {st && <div style={{ display: 'inline-block', fontSize: 13, fontWeight: 700, color: st[1], background: st[2], borderRadius: 8, padding: '4px 10px', marginBottom: 10 }}>
+                {st[0]}{b.current_period_end && ACTIVE.includes(b.status) ? ` · ${b.cancel_at_period_end ? 'ends' : 'renews'} ${new Date(b.current_period_end).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}` : ''}
+              </div>}
+              {!subscribed && (
+                <div><div style={{ display: 'inline-flex', border: '1px solid var(--border, #D5DAE1)', borderRadius: 8, overflow: 'hidden', margin: '0 0 10px' }}>
+                  {[['month', 'Monthly'], ['year', 'Yearly (save about 25%)']].map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => { setInterval(k); load(k) }} style={{ border: 'none', padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: interval === k ? '#215F9A' : '#fff', color: interval === k ? '#fff' : '#1F2A37' }}>{l}</button>
+                  ))}
+                </div></div>
+              )}
+              <table style={{ width: '100%', maxWidth: 520, borderCollapse: 'collapse', fontSize: 14, marginBottom: 10 }}>
+                <tbody>
+                  {d.lines.map((l) => (
+                    <tr key={l.key} style={{ borderBottom: '1px solid #EEF1F5' }}>
+                      <td style={{ padding: '6px 0' }}>{l.name}</td>
+                      <td style={{ padding: '6px 0', textAlign: 'right' }}>{money(l.cents)}</td>
+                    </tr>
+                  ))}
+                  <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Total per {(subscribed ? b.billing_interval : interval) === 'year' ? 'year' : 'month'}</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.totalCents)}</td></tr>
+                </tbody>
+              </table>
+              {d.unpriced?.length > 0 && office && <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>No price set (not billed): {d.unpriced.join(', ')} — set it on the Packages tab.</div>}
+              {subscribed && b.amount_cents != null && b.amount_cents !== d.totalCents && (
+                <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>Stripe is charging {money(b.amount_cents)}; the plan now totals {money(d.totalCents)}.{office ? ' Click "Update Stripe" to match.' : ' The Journey office will update it.'}</div>
+              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {!subscribed && !(office && !d.agreement) && <button className="auth-button" style={btn} disabled={!!busy || !d.lines.length} onClick={() => go('checkout')}>{busy === 'checkout' ? 'Opening…' : 'Pay securely by card'}</button>}
+                {b.stripe_subscription_id && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('portal')}>{busy === 'portal' ? 'Opening…' : 'Manage billing / update card'}</button>}
+                {office && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('link')}>Copy setup link</button>}
+                {office && subscribed && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('sync')}>{busy === 'sync' ? 'Updating…' : 'Update Stripe'}</button>}
+                {office && d.setupDone === false && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('setup_stripe')}>Connect billing to Stripe (one time)</button>}
+              </div>
+              {office && !d.agreement && !subscribed && <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 6 }}>Payment opens for them after they sign the agreement on their setup page.</div>}
+            </>
           )}
-          <table style={{ width: '100%', maxWidth: 520, borderCollapse: 'collapse', fontSize: 14, marginBottom: 10 }}>
-            <tbody>
-              {d.lines.map((l) => (
-                <tr key={l.key} style={{ borderBottom: '1px solid #EEF1F5' }}>
-                  <td style={{ padding: '6px 0' }}>{l.name}</td>
-                  <td style={{ padding: '6px 0', textAlign: 'right' }}>{money(l.cents)}</td>
-                </tr>
-              ))}
-              <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Total per {(subscribed ? b.billing_interval : interval) === 'year' ? 'year' : 'month'}</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.totalCents)}</td></tr>
-            </tbody>
-          </table>
-          {d.unpriced?.length > 0 && office && <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>No price set (not billed): {d.unpriced.join(', ')} — set it on the Packages tab.</div>}
-          {subscribed && b.amount_cents != null && b.amount_cents !== d.totalCents && (
-            <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>Stripe is charging {money(b.amount_cents)}; packages now total {money(d.totalCents)}.{office ? ' Click "Update Stripe" to match.' : ' The Journey office will update it.'}</div>
-          )}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {!subscribed && <button className="auth-button" style={btn} disabled={!!busy || !d.lines.length} onClick={() => go('checkout')}>{busy === 'checkout' ? 'Opening…' : 'Subscribe & pay'}</button>}
-            {b.stripe_subscription_id && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('portal')}>{busy === 'portal' ? 'Opening…' : 'Manage billing / update card'}</button>}
-            {office && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('link')}>Copy payment link</button>}
-            {office && subscribed && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('sync')}>{busy === 'sync' ? 'Updating…' : 'Update Stripe'}</button>}
-            {office && d.setupDone === false && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('setup')}>Connect billing to Stripe (one time)</button>}
-          </div>
+          {office && <OfficeDetails d={d} who={who} onChanged={() => load()} />}
         </>
       )}
-      {msg && <div style={{ marginTop: 10, fontSize: 13.5, color: /copied|updated|matches|connected/i.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
+      {msg && <div style={{ marginTop: 10, fontSize: 13.5, color: OK_MSG.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
+    </div>
+  )
+}
+
+// ---------- the subscriber's business details (what we need for Clara and texting) ----------
+const SECTIONS = [
+  ['Your business', [
+    ['legal_name', 'Legal business name (as registered with the state)'], ['dba', 'DBA / name customers know you by, if different'],
+    ['ein', 'EIN (federal tax ID) — required by the phone carriers to register your texting'], ['license', 'Contractor license number'],
+    ['street', 'Business street address'], ['city', 'City'], ['state', 'State'], ['zip', 'ZIP'],
+    ['phone', 'Business phone number your customers call'], ['email', 'Business email'], ['website', 'Website (if you have one)'],
+    ['carrier', 'Who provides that business phone line? (AT&T, Verizon, Spectrum, RingCentral…)'],
+  ]],
+  ['How Clara should answer', [
+    ['hours', 'Business hours (for example: Mon–Fri 8–5, Sat 9–1)', true], ['service_area', 'Counties or cities you serve', true],
+    ['services', 'Services you offer (repair, maintenance, installs, duct cleaning, commercial…)', true],
+    ['greeting', 'How should Clara greet callers? (for example: "Thanks for calling Comfort Zone Heating and Air, this is Clara.")', true],
+    ['transfer', 'Who should Clara transfer a caller to when they ask for a person? (name and phone)', true],
+    ['after_hours', 'After hours and emergencies: what should Clara do? (book next day, page the on-call tech, after-hours fee…)', true],
+    ['service_fee', 'Your diagnostic / service call fee, if Clara should quote it'],
+    ['never_say', 'Anything Clara should never say or promise', true],
+  ]],
+  ['Your team', [
+    ['team', 'Who needs a login? One per line: name, email, role (office / tech / supervisor)', true],
+    ['notes', 'Anything else we should know', true],
+  ]],
+]
+const FIELD_LABEL = Object.fromEntries(SECTIONS.flatMap(([, f]) => f.map(([k, l]) => [k, l.split(' (')[0].split(' —')[0]])))
+
+function BusinessDetails({ token, existing }) {
+  const [a, setA] = useState(existing?.answers || {})
+  const [sent, setSent] = useState(existing?.submitted_at || null)
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState('')
+  useEffect(() => { if (existing) { setA(existing.answers || {}); setSent(existing.submitted_at || null) } }, [existing])
+  async function save(submit) {
+    setBusy(submit ? 'send' : 'save'); setMsg('')
+    const r = await call({ action: 'setup', token, answers: a, submit })
+    setBusy('')
+    if (r?.error) { setMsg(r.error); return }
+    if (submit) setSent(new Date().toISOString())
+    setMsg(submit ? 'Sent — thank you! We’ll set up Clara and your texting number and call you when they’re ready.' : 'Saved. You can come back and finish any time.')
+  }
+  const inp = { width: '100%', padding: '9px 10px', border: '1px solid #CBD5E1', borderRadius: 8, fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box', marginTop: 4 }
+  return (
+    <div>
+      <p style={{ fontSize: 14, color: '#475569', marginTop: 0 }}>This is what we need to set up Clara (your AI receptionist) and register your business texting number with the phone carriers. Fill in what you can; you can save and come back.</p>
+      {SECTIONS.map(([title, fields]) => (
+        <fieldset key={title} style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 14px 4px', marginBottom: 14 }}>
+          <legend style={{ fontWeight: 800, fontSize: 14, padding: '0 6px' }}>{title}</legend>
+          {fields.map(([k, label, big]) => (
+            <label key={k} style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{label}
+              {big ? <textarea rows={2} style={inp} value={a[k] || ''} onChange={(e) => setA({ ...a, [k]: e.target.value })} />
+                : <input style={inp} value={a[k] || ''} onChange={(e) => setA({ ...a, [k]: e.target.value })} />}
+            </label>
+          ))}
+        </fieldset>
+      ))}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="auth-button" type="button" disabled={!!busy} onClick={() => save(true)} style={{ width: 'auto', padding: '10px 22px', margin: 0 }}>{busy === 'send' ? 'Sending…' : sent ? 'Send updated details' : 'Send to Journey'}</button>
+        <button className="logout-button" type="button" disabled={!!busy} onClick={() => save(false)} style={{ width: 'auto', padding: '10px 18px', margin: 0 }}>{busy === 'save' ? 'Saving…' : 'Save for later'}</button>
+      </div>
+      {msg && <div style={{ marginTop: 10, fontSize: 14, color: OK_MSG.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
+    </div>
+  )
+}
+
+function PasswordStep({ token, owner }) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  async function go() {
+    setBusy(true); setMsg('')
+    const r = await call({ action: 'password', token })
+    setBusy(false)
+    if (r?.url) { window.location.href = r.url; return }
+    if (r?.signed_in_before) { setMsg(`Your login is already set up. Sign in at journey-hvac.app with ${r.email}. Forgot your password? Use "Forgot password" on the sign-in page.`); return }
+    setMsg(r?.error || 'Something went wrong.')
+  }
+  if (owner?.has_signed_in) return <p style={{ fontSize: 14, margin: 0 }}>✓ Your login is set up. Sign in any time at <a href="https://journey-hvac.app">journey-hvac.app</a>{owner.email ? ` with ${owner.email}` : ''}.</p>
+  return (
+    <div>
+      <p style={{ fontSize: 14, color: '#475569', marginTop: 0 }}>Your login is {owner?.email ? <b>{owner.email}</b> : 'your email'}. Create your password and you'll go straight into Journey.</p>
+      <button className="auth-button" type="button" disabled={busy} onClick={go} style={{ width: 'auto', padding: '10px 22px', margin: 0 }}>{busy ? 'Opening…' : 'Create my password'}</button>
+      {msg && <div style={{ marginTop: 10, fontSize: 14, color: '#475569' }}>{msg}</div>}
     </div>
   )
 }
@@ -115,16 +334,37 @@ function BillingPanelInner({ orgId, token, office, onChanged }) {
 export default function PayJourney() {
   const { token } = useParams()
   const [sp] = useSearchParams()
-  const [org, setOrg] = useState(null)
-  useEffect(() => { call({ action: 'status', token }).then((r) => setOrg(r?.org || null)) }, [token])
+  const [d, setD] = useState(null)
+  const card = { background: '#fff', borderRadius: 14, padding: 24, boxShadow: '0 2px 12px rgba(16,42,67,.08)', marginBottom: 16 }
+  const h = (n, t) => <div style={{ fontWeight: 900, fontSize: 16, color: '#0B2545', margin: '0 0 10px' }}>{n}. {t}</div>
+  const signed = !!d?.agreement
   return (
-    <div style={{ minHeight: '100vh', background: '#F4F7FB', padding: '40px 16px', fontFamily: 'inherit' }}>
-      <div style={{ maxWidth: 560, margin: '0 auto', background: '#fff', borderRadius: 14, padding: 28, boxShadow: '0 2px 12px rgba(16,42,67,.08)' }}>
-        <div style={{ fontWeight: 900, fontSize: 22, color: '#0B2545' }}>Journey-HVAC</div>
-        <div style={{ fontSize: 14, color: 'var(--mist, #64748B)', marginBottom: 18 }}>Subscription{org?.name ? ` for ${org.name}` : ''}</div>
-        {sp.get('done') && <div style={{ background: '#E3F1E8', color: '#166534', borderRadius: 8, padding: '10px 14px', fontWeight: 700, fontSize: 14, marginBottom: 16 }}>Thank you — your payment went through. Your Journey account is active.</div>}
-        <JourneyBillingPanel token={token} />
-        <p style={{ fontSize: 12.5, color: '#64748B', marginTop: 22 }}>Payments are processed securely by Stripe. Questions? Call (844) 486-1625.</p>
+    <div style={{ minHeight: '100vh', background: '#F4F7FB', padding: '32px 16px', fontFamily: 'inherit', color: '#1F2A37' }}>
+      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+        <div style={{ ...card }}>
+          <div style={{ fontWeight: 900, fontSize: 24, color: '#0B2545' }}>Journey-HVAC</div>
+          <div style={{ fontSize: 15, color: '#475569', marginBottom: 16 }}>Welcome{d?.owner?.name ? `, ${d.owner.name.split(' ')[0]}` : ''}! Let's get {d?.org?.name || 'your company'} set up.</div>
+          {sp.get('done') && <div style={{ background: '#E3F1E8', color: '#166534', borderRadius: 8, padding: '10px 14px', fontWeight: 700, fontSize: 14, marginBottom: 16 }}>Thank you — your payment went through. Your Journey account is active.</div>}
+          <JourneyBillingPanel token={token} onLoaded={setD} />
+        </div>
+        {d && !d.house && (
+          <>
+            <div style={{ ...card, opacity: signed ? 1 : 0.55 }}>
+              {h(3, 'Create your password')}
+              {signed ? <PasswordStep token={token} owner={d.owner} /> : <p style={{ fontSize: 14, margin: 0, color: '#64748B' }}>Opens after you sign the agreement.</p>}
+            </div>
+            <div style={{ ...card, opacity: signed ? 1 : 0.55 }}>
+              {h(4, 'Tell us about your business')}
+              {signed ? <BusinessDetails token={token} existing={d.onboarding} /> : <p style={{ fontSize: 14, margin: 0, color: '#64748B' }}>Opens after you sign the agreement.</p>}
+            </div>
+            <div style={card}>
+              {h(5, 'Put Journey on your team’s phones')}
+              <p style={{ fontSize: 14, margin: '0 0 8px' }}>Your techs install the Journey-HVAC app and sign in with the login you give them in Journey (WorkForce → Team).</p>
+              <a href="/get" target="_blank" rel="noreferrer" style={{ fontWeight: 800, color: '#215F9A' }}>Get the app →</a>
+            </div>
+          </>
+        )}
+        <p style={{ fontSize: 12.5, color: '#64748B', textAlign: 'center' }}>Payments are processed securely by Stripe. Questions? Call {PHONE}.</p>
       </div>
     </div>
   )

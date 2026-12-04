@@ -1,20 +1,39 @@
 {
   "rewrites": [
-    { "source": "/sms-signup", "destination": "/sms-signup.html" },
-    { "source": "/sms-policy", "destination": "/sms-policy.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/sms-signup",
+      "destination": "/sms-signup.html"
+    },
+    {
+      "source": "/sms-policy",
+      "destination": "/sms-policy.html"
+    },
+    {
+      "source": "/subscriber-agreement",
+      "destination": "/legal/subscriber-agreement.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]
