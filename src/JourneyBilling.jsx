@@ -55,7 +55,9 @@ function PlanCard({ t, interval }) {
       <div style={{ fontWeight: 900, fontSize: 17, color: '#0B2545' }}>{t.name} plan</div>
       {t.tagline && <div style={{ fontSize: 13, color: '#64748B', marginBottom: 6 }}>{t.tagline}</div>}
       <div style={{ fontSize: 14, lineHeight: 1.6 }}>
-        <b>{dollars(t.monthly)}</b>/month, or <b>{dollars(t.annual)}</b>/month billed yearly{interval === 'year' ? ' (selected)' : ''}<br />
+        <b>{dollars(t.monthly)}</b>/month{interval === 'month' ? ' (selected)' : ''}<br />
+        <b>{dollars(t.commit)}</b>/month with a 1-year commitment{interval === 'commit' ? ' (selected)' : ''}<br />
+        <b>{dollars(t.annual)}</b>/month billed yearly{interval === 'year' ? ' (selected)' : ''}<br />
         Up to {t.seats} users{t.seats > t.users ? ` (${t.users} included + ${t.seats - t.users} extra)` : ''}<br />
         Clara, your AI receptionist: {Number(t.clara_minutes || 0).toLocaleString()} minutes a month, then {dollars(t.clara_overage)}/minute
       </div>
@@ -209,7 +211,7 @@ function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
               </div>}
               {!subscribed && (
                 <div><div style={{ display: 'inline-flex', border: '1px solid var(--border, #D5DAE1)', borderRadius: 8, overflow: 'hidden', margin: '0 0 10px' }}>
-                  {[['month', 'Monthly'], ['year', 'Yearly (save about 25%)']].map(([k, l]) => (
+                  {[['month', 'Monthly'], ['commit', '1-year commitment (save 15%)'], ['year', 'Yearly (save about 25%)']].map(([k, l]) => (
                     <button key={k} type="button" onClick={() => { setInterval(k); load(k) }} style={{ border: 'none', padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', background: interval === k ? '#215F9A' : '#fff', color: interval === k ? '#fff' : '#1F2A37' }}>{l}</button>
                   ))}
                 </div></div>
@@ -225,6 +227,8 @@ function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
                   <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Total per {(subscribed ? b.billing_interval : interval) === 'year' ? 'year' : 'month'}</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.totalCents)}</td></tr>
                 </tbody>
               </table>
+              {!subscribed && interval === 'commit' && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10, maxWidth: 520 }}>Billed monthly for 12 months. The subscription can't be canceled before the 12 months are up; after that it continues month to month.</div>}
+              {subscribed && b.commit_until && new Date(b.commit_until) > new Date() && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10 }}>1-year commitment through {new Date(b.commit_until).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</div>}
               {d.unpriced?.length > 0 && office && <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>No price set (not billed): {d.unpriced.join(', ')} — set it on the Packages tab.</div>}
               {subscribed && b.amount_cents != null && b.amount_cents !== d.totalCents && (
                 <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>Stripe is charging {money(b.amount_cents)}; the plan now totals {money(d.totalCents)}.{office ? ' Click "Update Stripe" to match.' : ' The Journey office will update it.'}</div>
