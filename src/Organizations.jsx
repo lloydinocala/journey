@@ -105,7 +105,7 @@ export default function Organizations() {
     setLoading(true)
     const { data, error } = await supabase
       .from('organizations')
-      .select('id, name, slug, billing_status, created_at, frozen_reason, canceled_reason, field_pricebook')
+      .select('id, name, slug, billing_status, created_at, frozen_reason, canceled_reason, field_pricebook, clara_allowed')
       .order('created_at', { ascending: false })
     if (!error) setOrgs(data)
     const { data: es } = await supabase.from('elements_settings').select('org_id, entitled')
@@ -493,6 +493,19 @@ export default function Organizations() {
                       Setup page ↗
                     </button>
                     <button className="logout-button" onClick={() => { setInviteOrg(org); setInviteName(''); setInviteEmail(''); setInviteError(''); setInviteSuccess('') }}>Invite Admin</button>
+                    <button
+                      className="logout-button"
+                      onClick={async () => {
+                        const v = !org.clara_allowed
+                        if (!v && !window.confirm(`Lock Clara for ${org.name}? Do this only if they haven't paid yet.`)) return
+                        setOrgs((os) => os.map((x) => (x.id === org.id ? { ...x, clara_allowed: v } : x)))
+                        await supabase.from('organizations').update({ clara_allowed: v }).eq('id', org.id)
+                      }}
+                      title={org.clara_allowed ? 'Clara is unlocked: OK to set up their Clara and texting number' : "Clara is locked until their first payment (free trial). Click to unlock early."}
+                      style={org.clara_allowed ? { background: '#1B3A6B', color: '#fff', borderColor: '#1B3A6B' } : undefined}
+                    >
+                      {org.clara_allowed ? 'Clara ✓' : 'Clara 🔒'}
+                    </button>
                     <button
                       className="logout-button"
                       onClick={() => toggleElements(org)}

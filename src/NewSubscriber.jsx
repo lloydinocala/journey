@@ -56,7 +56,7 @@ export default function NewSubscriber({ onDone }) {
     <div style={{ border: '2px solid #215F9A', borderRadius: 12, padding: '16px 18px', marginBottom: 28, background: 'var(--card, #fff)' }}>
       <h3 style={{ margin: '0 0 4px', fontSize: 18 }}>New subscriber</h3>
       <p style={{ margin: '0 0 14px', fontSize: 13.5, color: 'var(--mist)' }}>
-        One click creates their company on trial, sets their tier, creates the owner's login, and emails the owner their setup page: sign the Subscriber Agreement, pay by card, create a password, and send us their business details for Clara and texting.
+        One click creates their company on a free trial (their card is saved when they start it and charged when it ends; Clara is set up after their first payment), sets their tier, creates the owner's login, and emails the owner their setup page: sign the Subscriber Agreement, pay by card, create a password, and send us their business details for Clara and texting.
       </p>
       <form onSubmit={submit}>
         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
@@ -86,10 +86,10 @@ export default function NewSubscriber({ onDone }) {
         </div>
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '12px 0', fontSize: 14 }}>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.lift_cap} onChange={set('lift_cap')} /> Let them use their whole tier during the trial (otherwise trials are held to Grow features)</label>
-          {Number(plan?.setup_fee) > 0 && <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.waive_setup} onChange={set('waive_setup')} /> Waive the ${Number(plan.setup_fee)} Done-For-You Setup fee</label>}
+          {Number(plan?.setup_fee) > 0 && <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.waive_setup} onChange={set('waive_setup')} /> Waive the ${Number(plan.setup_fee)} Done-For-You Setup fee if they choose yearly or the 1-Yr Commitment (month to month always pays it)</label>}
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={f.send_email} onChange={set('send_email')} /> Email the owner their setup page now</label>
         </div>
-        {plan && <div style={{ fontSize: 14, marginBottom: 10 }}>They'll pay <b>${monthly.toLocaleString('en-US', { maximumFractionDigits: 2 })}/month</b>{f.interval === 'year' ? `, billed $${(monthly * 12).toLocaleString('en-US', { maximumFractionDigits: 2 })} yearly` : ''}{Number(plan.setup_fee) > 0 ? (f.waive_setup ? `, and the $${Number(plan.setup_fee)} setup fee is waived` : `, plus $${Number(plan.setup_fee)} one-time setup on the first payment`) : ''}.</div>}
+        {plan && <div style={{ fontSize: 14, marginBottom: 10 }}>They'll pay <b>${monthly.toLocaleString('en-US', { maximumFractionDigits: 2 })}/month</b>{f.interval === 'year' ? `, billed $${(monthly * 12).toLocaleString('en-US', { maximumFractionDigits: 2 })} yearly` : ''}{Number(plan.setup_fee) > 0 ? (f.waive_setup ? `, and the $${Number(plan.setup_fee)} setup fee is waived if they choose yearly or the 1-Yr Commitment (month to month pays it)` : `, plus $${Number(plan.setup_fee)} one-time setup on the first payment`) : ''}.</div>}
         <button className="auth-button" type="submit" disabled={busy} style={{ width: 'auto', padding: '10px 24px', margin: 0 }}>{busy ? 'Setting up…' : 'Set up subscriber'}</button>
         {err && <div className="auth-error" style={{ marginTop: 10 }}>{err}</div>}
       </form>
