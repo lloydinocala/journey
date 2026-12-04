@@ -3,6 +3,7 @@ import QuincyDock from './QuincyDock'
 import FieldSuggestionCard from './FieldSuggestionCard'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import FilterOrderModal from './FilterOrderModal'
+import NextVisitTask from './NextVisitTask'
 import { isFieldAdmin } from './MobileNav'
 import { supabase } from './utils/supabase'
 import SignaturePad from './SignaturePad'
@@ -1798,6 +1799,14 @@ export default function TechJobCard({ profile }) {
             </div>
           )}
         </div>
+
+        {/* Next Visit (optional) — book the return visit or have the office call (e.g. next year's dryer vent cleaning) */}
+        {!noCharge && (
+          <div className="jc-task">
+            <TaskHead k="next_visit" title="Next Visit" icon={<IconList />} done forceColor="blue" />
+            {isOpen('next_visit') && <NextVisitTask job={job} profile={profile} isDuct={isDuct} />}
+          </div>
+        )}
 
         {/* Invoice Builder (required) — HARD-GATED: verification photos + air filters + agreement offered */}
         {!canBuildInvoice && !noCharge && <LockNote text={`Before building the invoice — ${invoiceBlockers.join('; ')}.`} />}
