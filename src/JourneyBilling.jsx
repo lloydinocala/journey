@@ -60,7 +60,7 @@ function PlanCard({ t, interval }) {
         <b>{dollars(t.annual)}</b>/month billed yearly{interval === 'year' ? ' (selected)' : ''}<br />
         Up to {t.seats} users{t.seats > t.users ? ` (${t.users} included + ${t.seats - t.users} extra)` : ''}<br />
         Clara, your AI receptionist: {Number(t.clara_minutes || 0).toLocaleString()} minutes a month, then {dollars(t.clara_overage)}/minute
-        {t.setup_list > 0 && <><br />Done-For-You Setup: {t.setup_fee > 0 ? <><b>{dollars(t.setup_fee)}</b> one time</> : <><s>{dollars(t.setup_list)}</s> <b style={{ color: '#166534' }}>waived</b></>}</>}
+        {t.setup_list > 0 && <><br />Done-For-You Setup: {t.setup_fee > 0 ? <><b>{dollars(t.setup_fee)}</b> one time{t.setup_waive_with_commit ? <span style={{ color: '#166534' }}> (waived with a yearly plan or a 1-year commitment)</span> : null}</> : <><s>{dollars(t.setup_list)}</s> <b style={{ color: '#166534' }}>waived</b>{t.setup_waive_with_commit ? ' with your commitment' : ''}</>}</>}
       </div>
     </div>
   )
@@ -229,9 +229,11 @@ function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
                   {!subscribed && (d.oneTime || []).map((l) => (
                     <tr key={l.key} style={{ borderTop: '1px solid #EEF1F5' }}><td style={{ padding: '6px 0' }}>{l.name}</td><td style={{ padding: '6px 0', textAlign: 'right' }}>{money(l.cents)}</td></tr>
                   ))}
-                  {!subscribed && d.oneTime?.length > 0 && <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Due today</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.dueTodayCents)}</td></tr>}
+                  {!subscribed && (d.oneTime?.length > 0 || d.trial_days_left > 0) && <tr><td style={{ padding: '8px 0', fontWeight: 800 }}>Due today</td><td style={{ padding: '8px 0', textAlign: 'right', fontWeight: 800 }}>{money(d.dueTodayCents)}</td></tr>}
+                  {!subscribed && d.trial_days_left > 0 && d.first_charge_at && <tr><td style={{ padding: '6px 0' }}>First {interval === 'year' ? 'yearly' : 'monthly'} charge, {new Date(d.first_charge_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</td><td style={{ padding: '6px 0', textAlign: 'right' }}>{money(d.totalCents)}</td></tr>}
                 </tbody>
               </table>
+              {!subscribed && d.trial_days_left > 0 && d.first_charge_at && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10, maxWidth: 520 }}>Free trial: your card is saved today and your plan isn't charged until {new Date(d.first_charge_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}. Cancel before then and you won't be charged for the plan.{d.oneTime?.length > 0 ? ' The Done-For-You Setup fee is charged today.' : ''} Clara is set up after your first payment; until then you can hear her on our demo line.</div>}
               {!subscribed && interval === 'commit' && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10, maxWidth: 520 }}>Billed monthly for 12 months. The subscription can't be canceled before the 12 months are up; after that it continues month to month.</div>}
               {subscribed && b.commit_until && new Date(b.commit_until) > new Date() && <div style={{ fontSize: 13, color: '#475569', marginBottom: 10 }}>1-year commitment through {new Date(b.commit_until).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</div>}
               {d.unpriced?.length > 0 && office && <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>No price set (not billed): {d.unpriced.join(', ')} — set it on the Packages tab.</div>}
@@ -239,7 +241,7 @@ function BillingPanelInner({ orgId, token, office, onChanged, onLoaded }) {
                 <div style={{ fontSize: 12.5, color: '#92400E', marginBottom: 8 }}>Stripe is charging {money(b.amount_cents)}; the plan now totals {money(d.totalCents)}.{office ? ' Click "Update Stripe" to match.' : ' The Journey office will update it.'}</div>
               )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {!subscribed && !(office && !d.agreement) && <button className="auth-button" style={btn} disabled={!!busy || !d.lines.length} onClick={() => go('checkout')}>{busy === 'checkout' ? 'Opening…' : 'Pay securely by card'}</button>}
+                {!subscribed && !(office && !d.agreement) && <button className="auth-button" style={btn} disabled={!!busy || !d.lines.length} onClick={() => go('checkout')}>{busy === 'checkout' ? 'Opening…' : d.trial_days_left > 0 ? 'Start my free trial (card required)' : 'Pay securely by card'}</button>}
                 {b.stripe_subscription_id && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('portal')}>{busy === 'portal' ? 'Opening…' : 'Manage billing / update card'}</button>}
                 {office && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('link')}>Copy setup link</button>}
                 {office && subscribed && <button className="logout-button" style={btn} disabled={!!busy} onClick={() => go('sync')}>{busy === 'sync' ? 'Updating…' : 'Update Stripe'}</button>}
