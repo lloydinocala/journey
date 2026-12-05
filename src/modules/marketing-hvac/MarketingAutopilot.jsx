@@ -21,7 +21,7 @@ const PLATFORMS = [
 const CONNECTABLE = ['youtube']
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu']
-const DEFAULTS = { enabled: false, mode: 'review', platforms: { facebook: true, instagram: false, youtube: false, tiktok: false, linkedin: false, nextdoor: false }, posts_per_week: 3, post_days: [2, 4, 6], post_time: '18:30', timezone: 'America/New_York', goal: '' }
+const DEFAULTS = { enabled: false, mode: 'review', platforms: { facebook: true, instagram: false, youtube: false, tiktok: false, linkedin: false, nextdoor: false }, posts_per_week: 3, post_days: [2, 4, 6], post_time: '18:30', timezone: 'America/New_York', goal: '', ai_disclosure: true }
 const STATUS = {
   pending_review: ['Needs your OK', '#B45309', '#FEF3C7'], scheduled: ['Scheduled', '#1D4ED8', '#DBEAFE'], approved: ['Scheduled', '#1D4ED8', '#DBEAFE'],
   processing: ['Posting…', '#6D28D9', '#EDE9FE'], posted: ['Posted', '#126B3F', '#E5F5EC'], failed: ['Failed', '#B91C1C', '#FEE2E2'],
@@ -129,7 +129,7 @@ export default function MarketingAutopilot({ profile }) {
   function set(fields) { setAp((x) => ({ ...x, ...fields })); setSaved(false) }
   async function save(next = ap) {
     const row = { org_id: orgId, enabled: next.enabled, mode: next.mode, platforms: next.platforms, posts_per_week: next.posts_per_week,
-      post_days: next.post_days, post_time: next.post_time, timezone: next.timezone, goal: next.goal?.trim() || null, updated_at: new Date().toISOString() }
+      post_days: next.post_days, post_time: next.post_time, timezone: next.timezone, goal: next.goal?.trim() || null, ai_disclosure: next.ai_disclosure !== false, updated_at: new Date().toISOString() }
     const { error } = await supabase.from('marketing_autopilot').upsert(row)
     if (error) { setMsg('Could not save: ' + error.message); return false }
     setSaved(true); setMsg('Saved.'); setTimeout(() => setMsg(''), 2500)
@@ -180,7 +180,7 @@ export default function MarketingAutopilot({ profile }) {
   if (!orgId || !ap) return <div className="mkt"><style>{CSS}</style><div className="view-head"><h2>Quincy Autopilot</h2></div><p>Loading…</p></div>
 
   const tz = ap.timezone || 'America/New_York'
-  const connected = (k) => (k === 'instagram' ? conns.instagram?.status === 'connected' || conns.facebook?.status === 'connected' : conns[k]?.status === 'connected')
+  const connected = (k) => conns[k]?.status === 'connected'
   const now = Date.now()
   const upcoming = (items || []).filter((i) => new Date(i.scheduled_for).getTime() >= now - 3600000 && !['posted', 'failed'].includes(i.status))
   const recent = (items || []).filter((i) => ['posted', 'failed'].includes(i.status) || (new Date(i.scheduled_for).getTime() < now - 3600000 && i.status !== 'scheduled')).reverse()
@@ -257,7 +257,13 @@ export default function MarketingAutopilot({ profile }) {
         <div style={{ flex: 1 }} />
         <button type="button" className="ap-btn pri" disabled={planning || !mediaCount} onClick={planNow} title={!mediaCount ? 'Add videos or pictures to the Media Library first' : ''}>{planning ? 'Planning…' : 'Plan next week now'}</button>
       </div>
-      {msg && <p style={{ fontWeight: 700, color: /fail|could not/i.test(msg) ? '#B91C1C' : '#215F9A', marginTop: -4 }}>{msg}</p>}
+      {msg && (
+        <div role="status" style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 1500, maxWidth: 'min(640px, 92vw)', display: 'flex', gap: 12, alignItems: 'center',
+          background: /fail|could not|not connected/i.test(msg) ? '#7F1D1D' : '#16283C', color: '#fff', padding: '12px 16px', borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.25)', fontWeight: 700, fontSize: 14 }}>
+          <span style={{ flex: 1 }}>{msg}</span>
+          <button type="button" onClick={() => setMsg('')} aria-label="Close" style={{ background: 'transparent', border: 0, color: '#fff', fontSize: 18, cursor: 'pointer' }}>×</button>
+        </div>
+      )}
       {!mediaCount && <p style={{ color: '#B45309' }}>Your Media Library has nothing switched to "Use in Autopilot" yet, so Quincy has nothing to post. <Link to="/marketing/media">Add videos or pictures</Link>.</p>}
 
       <div className="ap-card">
@@ -271,7 +277,7 @@ export default function MarketingAutopilot({ profile }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{p.l}</div>
                   <div style={{ fontSize: 12, color: ok ? '#126B3F' : '#92400E', fontWeight: 700 }}>
-                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : c?.status === 'expired' ? 'Needs reconnecting' : p.k === 'instagram' ? 'Needs the Facebook connection' : 'Not connected yet'}
+                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : c?.status === 'expired' ? 'Needs reconnecting' : p.k === 'instagram' ? (conns.facebook?.status === 'connected' ? 'Not linked yet: link an Instagram business account to your Facebook Page' : 'Needs the Facebook connection first') : 'Not connected yet'}
                   </div>
                   {CONNECTABLE.includes(p.k) && (
                     <button type="button" className="ap-btn sm" style={{ marginTop: 6 }} disabled={!!connecting} onClick={() => connect(p.k)}>
@@ -280,6 +286,12 @@ export default function MarketingAutopilot({ profile }) {
                   )}
                   <div style={{ fontSize: 11.5, color: 'var(--mist)', marginTop: 2, lineHeight: 1.35 }}>{p.note}</div>
                   {c?.last_error && <div style={{ fontSize: 11.5, color: '#B91C1C', marginTop: 2 }}>{c.last_error}</div>}
+                  {p.k === 'youtube' && (
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11.5, marginTop: 6, lineHeight: 1.35, cursor: 'pointer' }}>
+                      <input type="checkbox" checked={ap.ai_disclosure !== false} onChange={(e) => flip({ ai_disclosure: e.target.checked })} style={{ marginTop: 1 }} />
+                      <span>Our videos use AI voices or AI visuals (answers YouTube's "altered or synthetic content" question: Yes)</span>
+                    </label>
+                  )}
                 </div>
                 <Switch on={!!ap.platforms[p.k]} onClick={() => flip({ platforms: { ...ap.platforms, [p.k]: !ap.platforms[p.k] } })} />
               </div>
