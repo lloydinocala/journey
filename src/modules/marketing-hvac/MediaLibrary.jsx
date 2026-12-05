@@ -175,6 +175,20 @@ export default function MediaLibrary({ profile }) {
     setBusy('')
   }
 
+  // Swap in a designed cover picture (thumbnail) for a video's wide or tall version.
+  async function setCover(r, slot, file) {
+    if (!file) return
+    setErr(''); setBusy(r.id)
+    try {
+      const bk = r.bucket || BUCKET
+      const path = await upload(file, 'posters', bk)
+      const key = slot === 'tall' ? 'tall_poster_path' : 'wide_poster_path'
+      const old = r[key]
+      if (await patch(r, { [key]: path }) && old && !old.startsWith('seed/')) supabase.storage.from(bk).remove([old])
+    } catch (e) { setErr('Upload failed: ' + e.message) }
+    setBusy('')
+  }
+
   if (!orgId && isSuper) return <div className="mkt"><div className="view-head"><h2>Media Library</h2></div><p>Loading…</p></div>
 
   const shown = rows.filter((r) => tab === 'all' || (tab === 'video' && r.kind === 'video') || (tab === 'image' && r.kind === 'image') || (tab === 'web' && r.show_on_website))
@@ -227,9 +241,9 @@ export default function MediaLibrary({ profile }) {
               </div>
             )}
             <Slot label={isVid ? 'Wide (16:9)' : 'Wide picture'} width={190} ratio="16/9" kind={r.kind} bucket={r.bucket} path={r.wide_path} poster={r.wide_poster_path} dur={r.duration_sec}
-              busy={busy === r.id} onPlay={() => setPlaying({ r, path: r.wide_path, poster: r.wide_poster_path })} onFile={(f) => setVersion(r, 'wide', f)} />
+              busy={busy === r.id} onPlay={() => setPlaying({ r, path: r.wide_path, poster: r.wide_poster_path })} onFile={(f) => setVersion(r, 'wide', f)} onPoster={(f) => setCover(r, 'wide', f)} />
             <Slot label={isVid ? 'Tall (9:16)' : 'Tall picture'} width={106} ratio="9/16" kind={r.kind} bucket={r.bucket} path={r.tall_path} poster={r.tall_poster_path}
-              busy={busy === r.id} onPlay={() => setPlaying({ r, path: r.tall_path, poster: r.tall_poster_path, tall: true })} onFile={(f) => setVersion(r, 'tall', f)} />
+              busy={busy === r.id} onPlay={() => setPlaying({ r, path: r.tall_path, poster: r.tall_poster_path, tall: true })} onFile={(f) => setVersion(r, 'tall', f)} onPoster={(f) => setCover(r, 'tall', f)} />
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <Field label="Title" value={r.title} onSave={(v) => v.trim() && patch(r, { title: v.trim() })} />
               <Field label="What it shows (Quincy writes captions from this)" value={r.blurb || ''} onSave={(v) => patch(r, { blurb: v.trim() || null })} multiline />
@@ -273,8 +287,8 @@ function sorter(a, b) {
   return ao - bo || new Date(b.created_at) - new Date(a.created_at)
 }
 
-function Slot({ label, width, ratio, kind, bucket, path, poster, dur, busy, onPlay, onFile }) {
-  const fileRef = useRef(null)
+function Slot({ label, width, ratio, kind, bucket, path, poster, dur, busy, onPlay, onFile, onPoster }) {
+  const fileRef = useRef(null), picRef = useRef(null)
   const cover = kind === 'video' ? poster : path
   return (
     <div style={{ width, flex: '0 0 auto' }}>
@@ -292,7 +306,13 @@ function Slot({ label, width, ratio, kind, bucket, path, poster, dur, busy, onPl
       )}
       <input ref={fileRef} type="file" accept={kind === 'video' ? 'video/mp4,video/quicktime,video/webm' : 'image/jpeg,image/png,image/webp'} style={{ display: 'none' }}
         onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
-      {path && <button type="button" className="ml-btn ml-sm" style={{ marginTop: 6 }} disabled={busy} onClick={() => fileRef.current?.click()}>Replace</button>}
+      <input ref={picRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={(e) => { onPoster?.(e.target.files?.[0]); e.target.value = '' }} />
+      {path && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
+          <button type="button" className="ml-btn ml-sm" disabled={busy} onClick={() => fileRef.current?.click()}>Replace</button>
+          {kind === 'video' && <button type="button" className="ml-btn ml-sm" disabled={busy} onClick={() => picRef.current?.click()}>Cover picture</button>}
+        </div>
+      )}
     </div>
   )
 }
