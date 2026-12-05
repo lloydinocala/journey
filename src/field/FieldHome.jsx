@@ -7,6 +7,7 @@ import { supabase } from '../utils/supabase'
 import PushToggle from '../push/PushToggle'
 import { inboxNewCount } from './FieldInbox'
 import { isNative } from '../native/native'
+import { autopilotWaitingCount } from './FieldAutopilot'
 
 // One-person company: only one active user. Team/payroll screens step aside and the time clock is optional.
 export function useSolo(orgId) {
@@ -32,6 +33,10 @@ export default function FieldHome({ profile }) {
   const [useClock, setUseClock] = useState(() => { try { return localStorage.getItem(clockKey) === '1' } catch { return false } })
   const [newCount, setNewCount] = useState(0)
   useEffect(() => { if (orgId) inboxNewCount(orgId).then(setNewCount).catch(() => {}) }, [orgId])
+  // Quincy Autopilot: posts waiting on this person (their company, or companies whose notices they get)
+  const [mktCount, setMktCount] = useState(0)
+  const isAdmin = profile?.role === 'org_admin' || profile?.role === 'super_admin'
+  useEffect(() => { if (isAdmin) autopilotWaitingCount().then(setMktCount).catch(() => {}) }, [isAdmin])
   function toggleClock(v) { setUseClock(v); try { localStorage.setItem(clockKey, v ? '1' : '0') } catch { /* private mode */ } }
   // The Journey office (its staff, and the platform super admin) also gets its own sales work.
   const journeyStaff = profile?.role === 'super_admin' || orgId === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
@@ -46,6 +51,7 @@ export default function FieldHome({ profile }) {
     ['Money', '/tech/field/money'],
     ['Credits & Expenses', '/tech/field/expenses'],
     ...(solo ? [] : [['WorkForce', '/tech/field/workforce']]),
+    ...(isAdmin && (mktCount > 0 || profile?.marketingEntitled || profile?.role === 'super_admin') ? [['Marketing', '/tech/field/autopilot', mktCount]] : []),
     ['Admin', '/tech/field/admin'],
   ]
   const showClock = solo === false || (solo && useClock)

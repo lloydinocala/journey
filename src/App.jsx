@@ -169,6 +169,7 @@ import TechInvoiceView from './TechInvoiceView'
 import TechMessages from './TechMessages'
 import TextArchive from './TextArchive'
 import TechGate from './TechGate'
+import FieldAutopilot from './field/FieldAutopilot'
 import DeviceSessionGuard from './DeviceSessionGuard'
 import ReceiverGate from './ReceiverGate'
 import ReceiverHome from './ReceiverHome'
@@ -346,6 +347,7 @@ function AuthenticatedApp() {
         <Route path="/tech/field/call-logs" element={<FieldCallLogs profile={profile} />} />
         <Route path="/tech/field/add" element={<FieldAdd profile={profile} />} />
         <Route path="/tech/field/calendar" element={<FieldCalendar profile={profile} />} />
+        <Route path="/tech/field/autopilot" element={<FieldAutopilot profile={profile} />} />
         <Route path="/tech/field/jobs" element={<FieldJobs profile={profile} />} />
         <Route path="/tech/field/job/:jobId" element={<FieldJobData profile={profile} />} />
         <Route path="/tech/field/expenses" element={<FieldExpenses profile={profile} />} />
