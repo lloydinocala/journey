@@ -5,10 +5,14 @@ import MarketingQueue from './MarketingQueue'
 import MarketingChannels from './MarketingChannels'
 import MarketingReviews from './MarketingReviews'
 import EmailSequences from './EmailSequences'
+import MediaLibrary from './MediaLibrary'
+import MarketingAutopilot from './MarketingAutopilot'
 
 // Each entry rendered in App.jsx as <Route path element={<Component profile={profile} />} />
 export const MARKETING_ROUTES = [
   { path: '/marketing', Component: MarketingCommand },
+  { path: '/marketing/autopilot', Component: MarketingAutopilot },
+  { path: '/marketing/media', Component: MediaLibrary },
   { path: '/marketing/queue', Component: MarketingQueue },
   { path: '/marketing/channels', Component: MarketingChannels },
   { path: '/marketing/reviews', Component: MarketingReviews },
@@ -21,6 +25,8 @@ export const MARKETING_NAV = {
   label: 'Marketing Center',
   items: [
     { label: 'Marketing Center', path: '/marketing' },
+    { label: 'Quincy Autopilot', path: '/marketing/autopilot' },
+    { label: 'Media Library', path: '/marketing/media' },
     { label: 'Approval Queue', path: '/marketing/queue' },
     { label: 'Channels & Assets', path: '/marketing/channels' },
     { label: 'Reviews', path: '/marketing/reviews' },

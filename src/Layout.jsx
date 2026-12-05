@@ -30,7 +30,7 @@ const PAGE_TITLES = {
   '/train-station': 'Train Station', '/dispatch': 'Dispatch Station',
   '/call': 'Call Console', '/call-log': 'Call Log', '/known-contacts': 'Known Others', '/service-requests': 'Service Requests',
   '/calendar': 'Calendar', '/dispatch-map': 'Map View', '/filter-orders': 'Filter Orders',
-  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
+  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/marketing/autopilot': 'Quincy Autopilot', '/marketing/media': 'Media Library', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
   '/jobs-dash': 'Jobs Dashboard', '/jobs-management': 'Jobs Management', '/jobs': 'Jobs',
   '/tasks': 'Tasks', '/to-do': 'To-Do', '/customers': 'Customers', '/properties': 'Properties',
   '/system-estimates': 'System Estimates', '/estimates': 'Job Estimates', '/invoices': 'Invoices', '/projects': 'Projects',
@@ -293,6 +293,8 @@ export function buildSections(profile) {
   // Marketing Center = the Marketing module. ("Command Center" is the top-bar Home tab.)
   const commandCenterItems = [
     { label: 'Marketing Center', icon: 'marketing', path: '/marketing' },
+    { label: 'Quincy Autopilot', icon: 'marketing', path: '/marketing/autopilot' },
+    { label: 'Media Library', icon: 'channels', path: '/marketing/media' },
     { label: 'Approval Queue', icon: 'approval', path: '/marketing/queue' },
     { label: 'Channels & Assets', icon: 'channels', path: '/marketing/channels' },
     { label: 'Reviews', icon: 'reviews', path: '/marketing/reviews' },
