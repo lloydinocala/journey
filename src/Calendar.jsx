@@ -23,6 +23,7 @@ import {
   getMonthGridDays,
 } from './utils/dateHelpers'
 import { viewingOrg } from './utils/viewingOrg'
+import AutopilotAlert from './modules/marketing-hvac/AutopilotAlert'
 
 const TRAY_W = { '8_11': '8\u201311 AM', '10_1': '10 AM\u20131 PM', '12_3': '12\u20133 PM', '2_5': '2\u20135 PM', 'asap': 'ASAP' }
 function trayWindowLabel(job) { return TRAY_W[job.requested_window] || 'Needs scheduling' }
@@ -520,6 +521,7 @@ export default function Calendar({ profile }) {
           <button onClick={() => setBlockMsg('')} style={{ background: 'none', border: 'none', color: '#B00020', cursor: 'pointer', fontWeight: 700, fontSize: 16 }}>✕</button>
         </div>
       )}
+      <AutopilotAlert orgId={selectedOrg} profile={profile} />
       <div className="page-header-bar">
         <h2>Calendar</h2>
         {selectedOrg === JOURNEY_ORG

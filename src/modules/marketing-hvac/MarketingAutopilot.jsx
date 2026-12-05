@@ -121,7 +121,7 @@ export default function MarketingAutopilot({ profile }) {
   async function loadItems() {
     const from = new Date(Date.now() - 14 * 86400000).toISOString(), to = new Date(Date.now() + 21 * 86400000).toISOString()
     const { data } = await supabase.from('marketing_content_items')
-      .select('id, platform, format, title, body, status, scheduled_for, posted_at, error, external_url, video_url, image_url, media_id, planned_by, marketing_media(title, bucket, wide_poster_path, tall_poster_path, wide_path, tall_path, kind)')
+      .select('id, platform, format, title, body, status, scheduled_for, posted_at, error, external_url, external_post_id, related_video_id, related_video_title, related_set_at, video_url, image_url, media_id, planned_by, marketing_media(title, bucket, wide_poster_path, tall_poster_path, wide_path, tall_path, kind)')
       .eq('org_id', orgId).not('platform', 'is', null).gte('scheduled_for', from).lte('scheduled_for', to).order('scheduled_for')
     setItems(data || [])
   }
@@ -159,6 +159,10 @@ export default function MarketingAutopilot({ profile }) {
     if (error) setMsg(error.message)
     setRowBusy((b) => ({ ...b, [it.id]: false })); loadItems()
   }
+  async function relatedDone(it) {
+    const { error } = await supabase.from('marketing_content_items').update({ related_set_at: new Date().toISOString() }).eq('id', it.id)
+    if (error) setMsg(error.message); else setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, related_set_at: new Date().toISOString() } : x)))
+  }
   async function saveText(it) {
     const body = drafts[it.id]; if (body == null || body === it.body) return
     const { error } = await supabase.from('marketing_content_items').update({ body }).eq('id', it.id)
@@ -185,6 +189,8 @@ export default function MarketingAutopilot({ profile }) {
   const upcoming = (items || []).filter((i) => new Date(i.scheduled_for).getTime() >= now - 3600000 && !['posted', 'failed'].includes(i.status))
   const recent = (items || []).filter((i) => ['posted', 'failed'].includes(i.status) || (new Date(i.scheduled_for).getTime() < now - 3600000 && i.status !== 'scheduled')).reverse()
   const waiting = upcoming.filter((i) => i.status === 'pending_review').length
+  // YouTube Shorts posted by Journey whose "Related video" still has to be set by hand in YouTube Studio
+  const needsRelated = (items || []).filter((i) => i.platform === 'youtube' && i.status === 'posted' && i.related_video_id && !i.related_set_at && i.external_post_id)
   const byDay = {}
   for (const i of upcoming) { const d = fmtDay(i.scheduled_for, tz); (byDay[d] = byDay[d] || []).push(i) }
 
@@ -265,6 +271,25 @@ export default function MarketingAutopilot({ profile }) {
         </div>
       )}
       {!mediaCount && <p style={{ color: '#B45309' }}>Your Media Library has nothing switched to "Use in Autopilot" yet, so Quincy has nothing to post. <Link to="/marketing/media">Add videos or pictures</Link>.</p>}
+
+      {(needsRelated.length > 0 || waiting > 0) && (
+        <div className="ap-card" style={{ borderColor: '#F59E0B', background: '#FFFBEB' }}>
+          <div className="ap-h" style={{ color: '#92400E' }}>Needs you</div>
+          {waiting > 0 && <p style={{ margin: '0 0 10px', fontSize: 14 }}><b>{waiting}</b> planned post{waiting === 1 ? ' is' : 's are'} waiting for your OK. Scroll down to <b>Coming up</b> to approve, edit or skip.</p>}
+          {needsRelated.map((it) => (
+            <div key={it.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid #FDE68A' }}>
+              <span className="ap-chip" style={{ background: '#FF0000', color: '#fff' }}>YouTube Short</span>
+              <div style={{ flex: '1 1 300px', minWidth: 0, fontSize: 14 }}>
+                <b>{it.title || 'Your Short'}</b> is posted. One step left: in YouTube Studio, set its <b>Related video</b> to
+                {' '}<a href={`https://youtu.be/${it.related_video_id}`} target="_blank" rel="noreferrer"><b>{it.related_video_title || 'the recommended video'}</b></a>.
+                <div style={{ fontSize: 12, color: 'var(--mist)', marginTop: 2 }}>YouTube only lets this box be set in Studio. The same video is already linked in the Short's description as "Watch next".</div>
+              </div>
+              <a className="ap-btn sm pri" href={`https://studio.youtube.com/video/${it.external_post_id}/edit`} target="_blank" rel="noreferrer">Open in YouTube Studio ↗</a>
+              <button type="button" className="ap-btn sm" onClick={() => relatedDone(it)}>Done</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="ap-card">
         <div className="ap-h">Where to post</div>
