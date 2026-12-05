@@ -17,6 +17,8 @@ const PLATFORMS = [
   { k: 'linkedin', l: 'LinkedIn', c: '#0A66C2', note: 'Company page posts: videos and pictures.' },
   { k: 'nextdoor', l: 'Nextdoor', c: '#00B246', note: 'Business page posts for your neighborhoods.' },
 ]
+// Platforms that have a Connect button (the rest connect once Journey's access to them is approved)
+const CONNECTABLE = ['youtube']
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu']
 const DEFAULTS = { enabled: false, mode: 'review', platforms: { facebook: true, instagram: false, youtube: false, tiktok: false, linkedin: false, nextdoor: false }, posts_per_week: 3, post_days: [2, 4, 6], post_time: '18:30', timezone: 'America/New_York', goal: '' }
@@ -86,6 +88,24 @@ export default function MarketingAutopilot({ profile }) {
   function changeOrg(id) { setSelOrg(id); localStorage.setItem('mkt_org', id); setAp(null); setItems(null) }
 
   useEffect(() => { if (orgId) loadAll() }, [orgId])
+  // Back from Google's "Connect YouTube" page: show the result once, then clean the address bar.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const yt = q.get('yt')
+    if (!yt) return
+    setMsg(yt === 'connected' ? `YouTube connected${q.get('ch') ? ': ' + q.get('ch') : ''}.` : 'YouTube was not connected: ' + (q.get('msg') || 'unknown problem'))
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+  const [connecting, setConnecting] = useState('')
+  async function connect(platform) {
+    setConnecting(platform); setMsg('')
+    try {
+      const { data, error } = await supabase.functions.invoke(`${platform}-connect`, { body: { org_id: orgId, return_to: window.location.origin + window.location.pathname } })
+      if (error) throw new Error(error.message)
+      if (data?.error || !data?.url) throw new Error(data?.error || 'No sign-in address came back')
+      window.location.href = data.url
+    } catch (e) { setMsg('Could not start connecting: ' + (e.message || e)); setConnecting('') }
+  }
   async function loadAll() {
     setMsg('')
     const { data: a } = await supabase.from('marketing_autopilot').select('*').eq('org_id', orgId).maybeSingle()
@@ -251,8 +271,13 @@ export default function MarketingAutopilot({ profile }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{p.l}</div>
                   <div style={{ fontSize: 12, color: ok ? '#126B3F' : '#92400E', fontWeight: 700 }}>
-                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : p.k === 'instagram' ? 'Needs the Facebook connection' : 'Not connected yet'}
+                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : c?.status === 'expired' ? 'Needs reconnecting' : p.k === 'instagram' ? 'Needs the Facebook connection' : 'Not connected yet'}
                   </div>
+                  {CONNECTABLE.includes(p.k) && (
+                    <button type="button" className="ap-btn sm" style={{ marginTop: 6 }} disabled={!!connecting} onClick={() => connect(p.k)}>
+                      {connecting === p.k ? 'Opening…' : ok ? 'Reconnect' : `Connect ${p.l}`}
+                    </button>
+                  )}
                   <div style={{ fontSize: 11.5, color: 'var(--mist)', marginTop: 2, lineHeight: 1.35 }}>{p.note}</div>
                   {c?.last_error && <div style={{ fontSize: 11.5, color: '#B91C1C', marginTop: 2 }}>{c.last_error}</div>}
                 </div>
@@ -261,7 +286,7 @@ export default function MarketingAutopilot({ profile }) {
             )
           })}
         </div>
-        <p style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 0 }}>A platform that is switched on but not connected is skipped. Facebook connects in <Link to="/marketing/queue">Approval Queue</Link>; the other platforms connect once Journey's access to them is approved.</p>
+        <p style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 0 }}>A platform that is switched on but not connected is skipped. Facebook connects in <Link to="/marketing/queue">Approval Queue</Link>. YouTube connects with its button above; the others get a button as Journey's access to them is approved.</p>
       </div>
 
       <div className="ap-card">
