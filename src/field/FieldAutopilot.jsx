@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import FieldShell from './FieldShell'
 import { supabase } from '../utils/supabase'
 
@@ -23,11 +24,15 @@ export default function FieldAutopilot({ profile }) {
     if (error) { setErr(error.message); setRows([]); return }
     setErr(''); setRows(data || [])
   }
+  // Reload every time the screen is opened, including when a notification opens it while it's already showing
+  // (location.key changes on every navigation), and whenever the app comes back to the foreground.
+  const location = useLocation()
+  useEffect(() => { load() }, [location.key])
   useEffect(() => {
-    load()
-    const onFocus = () => load()
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
+    const onShow = () => { if (document.visibilityState === 'visible') load() }
+    document.addEventListener('visibilitychange', onShow)
+    window.addEventListener('focus', onShow)
+    return () => { document.removeEventListener('visibilitychange', onShow); window.removeEventListener('focus', onShow) }
   }, [])
 
   async function act(r, action, label) {
