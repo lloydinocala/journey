@@ -8,7 +8,7 @@ import { supabase } from '../utils/supabase'
 // and anyone on a company's marketing notice list): posts to approve or skip (caption editable), YouTube Shorts
 // whose Related video still has to be set in YouTube, and posts that failed (try again / skip).
 // Reads and acts through marketing_review_list / marketing_review_act, which check permission on the server.
-const PLAT = { facebook: ['Facebook', '#1877F2'], instagram: ['Instagram', '#C13584'], youtube: ['YouTube', '#FF0000'], tiktok: ['TikTok', '#111'], linkedin: ['LinkedIn', '#0A66C2'], nextdoor: ['Nextdoor', '#00B246'] }
+const PLAT = { facebook: ['Facebook', '#1877F2'], instagram: ['Instagram', '#C13584'], youtube: ['YouTube', '#FF0000'], google: ['Google Business', '#4285F4'], tiktok: ['TikTok', '#111'], linkedin: ['LinkedIn', '#0A66C2'], nextdoor: ['Nextdoor', '#00B246'] }
 const FORMAT = { reel: 'Reel', short: 'Short', video: 'Video', photo: 'Picture', text: 'Text' }
 const when = (d) => (d ? new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
 

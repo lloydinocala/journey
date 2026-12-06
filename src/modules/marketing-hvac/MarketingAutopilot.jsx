@@ -13,17 +13,18 @@ const PLATFORMS = [
   { k: 'facebook', l: 'Facebook', c: '#1877F2', note: 'Reels from tall videos, regular video otherwise, and pictures.' },
   { k: 'instagram', l: 'Instagram', c: '#C13584', note: 'Reels and pictures. Needs an Instagram business account linked to your Facebook Page.' },
   { k: 'youtube', l: 'YouTube', c: '#FF0000', note: 'Shorts from tall videos, regular videos otherwise. Videos only.' },
+  { k: 'google', l: 'Google Business Profile', c: '#4285F4', note: 'Posts on your Google listing (Search and Maps): a picture, a short update and a Call button. Videos go as their cover picture.' },
   { k: 'tiktok', l: 'TikTok', c: '#111111', note: 'Tall videos only.' },
   { k: 'linkedin', l: 'LinkedIn', c: '#0A66C2', note: 'Company page posts: videos and pictures.' },
   { k: 'nextdoor', l: 'Nextdoor', c: '#00B246', note: 'Business page posts for your neighborhoods.' },
 ]
 // Platforms that have a Connect button (the rest connect once Journey's access to them is approved)
-const CONNECTABLE = ['facebook', 'instagram', 'youtube']
+const CONNECTABLE = ['facebook', 'instagram', 'youtube', 'google']
 // Instagram connects through the same Facebook sign-in (it rides on the Facebook Page it is linked to)
-const CONNECT_FN = { facebook: 'facebook', instagram: 'facebook', youtube: 'youtube' }
+const CONNECT_FN = { facebook: 'facebook', instagram: 'facebook', youtube: 'youtube', google: 'gbp' }
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu']
-const DEFAULTS = { enabled: false, mode: 'review', platforms: { facebook: true, instagram: false, youtube: false, tiktok: false, linkedin: false, nextdoor: false }, posts_per_week: 3, post_days: [2, 4, 6], post_time: '18:30', timezone: 'America/New_York', goal: '', ai_disclosure: true }
+const DEFAULTS = { enabled: false, mode: 'review', platforms: { facebook: true, instagram: false, youtube: false, google: false, tiktok: false, linkedin: false, nextdoor: false }, posts_per_week: 3, post_days: [2, 4, 6], post_time: '18:30', timezone: 'America/New_York', goal: '', ai_disclosure: true }
 const STATUS = {
   pending_review: ['Needs your OK', '#B45309', '#FEF3C7'], scheduled: ['Scheduled', '#1D4ED8', '#DBEAFE'], approved: ['Scheduled', '#1D4ED8', '#DBEAFE'],
   processing: ['Posting…', '#6D28D9', '#EDE9FE'], posted: ['Posted', '#126B3F', '#E5F5EC'], failed: ['Failed', '#B91C1C', '#FEE2E2'],
@@ -93,9 +94,10 @@ export default function MarketingAutopilot({ profile }) {
   // Back from Google's "Connect YouTube" page: show the result once, then clean the address bar.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
-    const yt = q.get('yt'), fb = q.get('fb')
-    if (!yt && !fb) return
-    if (yt) setMsg(yt === 'connected' ? `YouTube connected${q.get('ch') ? ': ' + q.get('ch') : ''}.` : 'YouTube was not connected: ' + (q.get('msg') || 'unknown problem'))
+    const yt = q.get('yt'), fb = q.get('fb'), gbp = q.get('gbp')
+    if (!yt && !fb && !gbp) return
+    if (gbp) setMsg(gbp === 'connected' ? `Google Business Profile connected${q.get('loc') ? ': ' + q.get('loc') : ''}.` : gbp === 'waiting' ? 'Google sign-in saved. Posting to your Google listing starts by itself once Google approves Journey\'s access.' : 'Google Business was not connected: ' + (q.get('msg') || 'unknown problem'))
+    else     if (yt) setMsg(yt === 'connected' ? `YouTube connected${q.get('ch') ? ': ' + q.get('ch') : ''}.` : 'YouTube was not connected: ' + (q.get('msg') || 'unknown problem'))
     else if (fb === 'connected') setMsg(`Facebook connected${q.get('page') ? ': ' + q.get('page') : ''}. ` + (q.get('ig') ? `Instagram connected: ${q.get('ig')}.` : 'No Instagram business account is linked to that Page yet.'))
     else setMsg('Facebook was not connected: ' + (q.get('msg') || 'unknown problem'))
     window.history.replaceState(null, '', window.location.pathname)
@@ -306,15 +308,15 @@ export default function MarketingAutopilot({ profile }) {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{p.l}</div>
                   <div style={{ fontSize: 12, color: ok ? '#126B3F' : '#92400E', fontWeight: 700 }}>
-                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : c?.status === 'expired' ? 'Needs reconnecting' : p.k === 'instagram' ? (conns.facebook?.status === 'connected' ? 'Not linked yet: link an Instagram business account to your Facebook Page' : 'Needs the Facebook connection first') : 'Not connected yet'}
+                    {ok ? `Connected${c?.account_name ? ': ' + c.account_name : ''}` : c?.status === 'expired' ? 'Needs reconnecting' : c?.status === 'waiting' ? 'Signed in: waiting for Google to approve Journey\'s access' : p.k === 'instagram' ? (conns.facebook?.status === 'connected' ? 'Not linked yet: link an Instagram business account to your Facebook Page' : 'Needs the Facebook connection first') : 'Not connected yet'}
                   </div>
                   {CONNECTABLE.includes(p.k) && (
                     <button type="button" className="ap-btn sm" style={{ marginTop: 6 }} disabled={!!connecting} onClick={() => connect(p.k)}>
-                      {connecting === p.k ? 'Opening…' : ok ? 'Reconnect' : p.k === 'instagram' ? 'Connect Instagram (through Facebook)' : `Connect ${p.l}`}
+                      {connecting === p.k ? 'Opening…' : ok || c?.status === 'waiting' ? 'Reconnect' : p.k === 'instagram' ? 'Connect Instagram (through Facebook)' : p.k === 'google' ? 'Connect Google Business' : `Connect ${p.l}`}
                     </button>
                   )}
                   <div style={{ fontSize: 11.5, color: 'var(--mist)', marginTop: 2, lineHeight: 1.35 }}>{p.note}</div>
-                  {c?.last_error && <div style={{ fontSize: 11.5, color: '#B91C1C', marginTop: 2 }}>{c.last_error}</div>}
+                  {c?.last_error && c?.status !== 'waiting' && <div style={{ fontSize: 11.5, color: '#B91C1C', marginTop: 2 }}>{c.last_error}</div>}
                   {p.k === 'youtube' && (
                     <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11.5, marginTop: 6, lineHeight: 1.35, cursor: 'pointer' }}>
                       <input type="checkbox" checked={ap.ai_disclosure !== false} onChange={(e) => flip({ ai_disclosure: e.target.checked })} style={{ marginTop: 1 }} />
@@ -327,7 +329,7 @@ export default function MarketingAutopilot({ profile }) {
             )
           })}
         </div>
-        <p style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 0 }}>A platform that is switched on but not connected is skipped. Facebook, Instagram and YouTube connect with their buttons above (Instagram rides on the Facebook Page it is linked to); the others get a button as Journey's access to them is approved.</p>
+        <p style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 0 }}>A platform that is switched on but not connected is skipped. Facebook, Instagram, YouTube and Google Business Profile connect with their buttons above (Instagram rides on the Facebook Page it is linked to); the others get a button as Journey's access to them is approved.</p>
       </div>
 
       <div className="ap-card">
