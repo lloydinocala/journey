@@ -30,7 +30,7 @@ const PAGE_TITLES = {
   '/train-station': 'Train Station', '/dispatch': 'Dispatch Station',
   '/call': 'Call Console', '/call-log': 'Call Log', '/known-contacts': 'Known Others', '/service-requests': 'Service Requests',
   '/calendar': 'Calendar', '/dispatch-map': 'Map View', '/filter-orders': 'Filter Orders',
-  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/marketing/autopilot': 'Quincy Autopilot', '/marketing/media': 'Media Library', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
+  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/website-visitors': 'Website Visitors', '/marketing/autopilot': 'Quincy Autopilot', '/marketing/media': 'Media Library', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
   '/jobs-dash': 'Jobs Dashboard', '/jobs-management': 'Jobs Management', '/jobs': 'Jobs',
   '/tasks': 'Tasks', '/to-do': 'To-Do', '/customers': 'Customers', '/properties': 'Properties',
   '/system-estimates': 'System Estimates', '/estimates': 'Job Estimates', '/invoices': 'Invoices', '/projects': 'Projects',
@@ -330,6 +330,7 @@ export function buildSections(profile) {
       { label: 'Announcements', icon: 'marketing', path: '/announcements', super: true },
       { label: 'Website Announcement', icon: 'marketing', path: '/website-announcement', super: true },
       { label: 'Website Videos', icon: 'marketing', path: '/website-videos', super: true },
+      { label: 'Website Visitors', icon: 'marketing', path: '/website-visitors', super: true },
     ],
   }
 

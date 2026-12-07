@@ -1223,6 +1223,39 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "website-visitors",
+    "title": "Website Visitors (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": ["website", "visitors", "analytics", "traffic", "bookings", "funnel", "journey-hvac.com", "campaign", "src"],
+    "purpose": "Who comes to journey-hvac.com, where they came from, what they look at, and how many book a demo or sign up. Anonymous: no names, emails or IP addresses.",
+    "sections": [
+      {
+        "h": "Reading it",
+        "items": [
+          "Pick a time range at the top. Visitors are people (each browser counts once); visits are separate trips to the site.",
+          "Booking funnel: visits, then visits that saw a booking page, picked a time, and booked. A big drop at one step tells you which page to improve.",
+          "Where visitors came from shows Google, Facebook, YouTube and so on, plus your own tagged links, with how many of each booked.",
+          "Videos watched shows plays and how far in people got. Calls and emails shows taps on the phone number or email links.",
+          "Latest visits lists each recent visit: time, source, place, device, the pages in order, and whether it ended in a booking."
+        ]
+      },
+      {
+        "h": "Tag your links",
+        "items": [
+          "Add ?src= and a short name to any link you send out, e.g. journey-hvac.com/book?src=dec-email or journey-hvac.com/?src=tradeshow-qr.",
+          "Those visits show as \"Tag: dec-email\" in Where visitors came from, so you can see which effort brings bookings."
+        ]
+      },
+      {
+        "h": "Leave your own visits out",
+        "items": [
+          "Open journey-hvac.com/?notrack=1 once on each computer and phone you use. That browser is no longer counted. ?notrack=0 turns counting back on.",
+          "Places are approximate (from the internet connection). Phones on cellular data often show a nearby big city."
+        ]
+      }
+    ]
+  },
+  {
     "id": "website-announcement",
     "title": "Website Announcement (Journey Platform)",
     "area": "Journey Platform",
@@ -1387,6 +1420,7 @@ export const ROUTE_HELP = {
   "/organizations": "organizations",
   "/subscriber-watch": "subscriber-watch",
   "/website-announcement": "website-announcement",
+  "/website-visitors": "website-visitors",
   "/training": "training-manual",
   "/entitlements": "entitlements",
   "/app-feedback": "app-feedback",
