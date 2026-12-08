@@ -171,10 +171,20 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
       }
     }
     setSaving(true)
+    // A demo booked here with nobody linked becomes a Demo Request in Sales (no reminders are sent from it).
+    let leadId = f.sales_lead_id
+    if (!leadId && f.type === 'demo' && f.status !== 'canceled') {
+      const { data: l } = await supabase.from('sales_leads').insert({
+        source: 'journey-calendar', call_id: `cal-${crypto.randomUUID()}`, kind: 'demo', status: 'demo_booked', contact_name: f.contact_name.trim() || null,
+        company_name: f.company.trim() || null, phone: f.phone.replace(/\D/g, '').slice(-10) || null, email: f.email.trim().toLowerCase() || null,
+        wants_followup: true, reminders_ok: false, owner_id: f.assigned_to || null, notes: ['Booked on the Journey Calendar.', f.notes].filter(Boolean).join('\n'),
+      }).select('id').single()
+      if (l) leadId = l.id
+    }
     const row = {
       type: f.type, starts_at: from ? from.toISOString() : null, duration_min: Number(f.duration_min), status: f.status,
       assigned_to: f.assigned_to || null, location: f.location.trim() || null, calendar: adminOk ? f.calendar : 'customer',
-      customer_id: f.customer_id, sales_lead_id: f.sales_lead_id, followup_id: f.followup_id,
+      customer_id: f.customer_id, sales_lead_id: leadId, followup_id: f.followup_id,
       contact_name: f.contact_name.trim() || null, company: f.company.trim() || null, phone: f.phone.replace(/\D/g, '').slice(-10) || null,
       email: f.email.trim().toLowerCase() || null, notes: f.notes || null, updated_at: new Date().toISOString(),
     }
@@ -189,6 +199,17 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     setSaving(false); onSaved && onSaved(); onClose()
   }
 
+  // Permanently remove this appointment (tests, mistakes). Its demo request in Sales stays unless asked.
+  async function remove() {
+    if (!window.confirm(`Delete this appointment with ${f.contact_name || f.company || 'this contact'}? It can't be undone.`)) return
+    const alsoLead = f.sales_lead_id && window.confirm('Also delete their entry in Sales (Demo Requests)?\n\nOK = delete both · Cancel = keep the Sales entry')
+    setSaving(true)
+    const { error } = await supabase.from('journey_appointments').delete().eq('id', appt.id)
+    if (!error && alsoLead) await supabase.from('sales_leads').delete().eq('id', f.sales_lead_id)
+    setSaving(false)
+    if (error) { setErr('Could not delete: ' + error.message); return }
+    onSaved && onSaved(); onClose()
+  }
   const lab = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12.5, fontWeight: 600, color: '#475569' }
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
@@ -244,6 +265,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button className="btn btn-primary" disabled={saving} onClick={() => save(false)}>{saving ? 'Saving…' : existing ? 'Save' : 'Book appointment'}</button>
           <button className="btn" onClick={onClose}>Close</button>
+          {existing && <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={saving} onClick={remove}>Delete</button>}
         </div>
       </div>
     </div>

@@ -40,8 +40,13 @@ export default function SalesLeads({ profile }) {
   const [msg, setMsg] = useState('')
 
   const load = async () => {
-    const { data } = await supabase.from('sales_leads').select('*').order('created_at', { ascending: false }).limit(1000)
-    setRows(data || [])
+    const [{ data }, { data: ap }] = await Promise.all([
+      supabase.from('sales_leads').select('*').order('created_at', { ascending: false }).limit(1000),
+      // Demos booked on the Journey Calendar keep their time on the appointment.
+      supabase.from('journey_appointments').select('sales_lead_id, starts_at, status').not('sales_lead_id', 'is', null).neq('status', 'canceled').not('starts_at', 'is', null),
+    ])
+    const when = Object.fromEntries((ap || []).map((a) => [a.sales_lead_id, a.starts_at]))
+    setRows((data || []).map((r) => (r.callback_at || !when[r.id] ? r : { ...r, cal_at: when[r.id] })))
   }
   useEffect(() => { if (canSee) load() }, [])
   if (!canSee) return <div className="page-container">Journey platform account only.</div>
@@ -162,7 +167,7 @@ export default function SalesLeads({ profile }) {
                     <td>{r.email ? <a href={`mailto:${r.email}`} onClick={(e) => e.stopPropagation()}>{r.email}</a> : ''}</td>
                     <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.special_interests || ''}>{r.special_interests || ''}</td>
                     <td>{r.plan_chosen || 'None'}</td>
-                    <td style={{ whiteSpace: 'nowrap', color: r.callback_status === 'canceled' ? '#94A3B8' : undefined, textDecoration: r.callback_status === 'canceled' ? 'line-through' : undefined }}>{fmtWhen(r.callback_at)}</td>
+                    <td style={{ whiteSpace: 'nowrap', color: r.callback_status === 'canceled' ? '#94A3B8' : undefined, textDecoration: r.callback_status === 'canceled' ? 'line-through' : undefined }}>{fmtWhen(r.callback_at || r.cal_at)}</td>
                     <td><Pill s={r.status} /></td>
                     <td style={{ fontSize: 12.5, color: '#64748B' }}>{SOURCES[r.source] || r.source || ''}</td>
                   </tr>
