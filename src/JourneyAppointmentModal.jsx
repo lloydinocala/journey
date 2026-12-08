@@ -8,12 +8,22 @@ export const JOURNEY_ORG = '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
 export const TZ = 'America/New_York'
 export const APPT_TYPES = {
   demo: { l: 'Demo', c: '#2F79C4' },
-  setup: { l: 'Setup call', c: '#0E7C66' },
-  support: { l: 'Support call', c: '#B45309' },
+  lead_follow_up: { l: 'Lead follow-up', c: '#0891B2' },
   demo_follow_up: { l: 'Demo follow-up', c: '#7C3AED' },
+  setup: { l: 'Onboarding', c: '#0E7C66' },
+  support: { l: 'Support call', c: '#B45309' },
+  vendor: { l: 'Vendor', c: '#A16207' },
+  outside: { l: 'Outside appt', c: '#4D7C0F' },
   re_engagement: { l: 'Re-engagement', c: '#DB2777' },
   other: { l: 'Other', c: '#475569' },
 }
+// The Journey team: super admins and members of the Journey (Platform) org.
+export async function loadJourneyTeam() {
+  const { data } = await supabase.from('users').select('id, full_name, calendar_color, role, org_id').eq('is_active', true)
+    .or(`role.eq.super_admin,org_id.eq.${JOURNEY_ORG}`).order('full_name')
+  return data || []
+}
+const DEF_LEN = { demo: 60, setup: 60, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
 export const isJourney = (profile) => profile?.org_id === JOURNEY_ORG
 export const canUseJourneyDesk = (profile) => profile?.role === 'super_admin' || isJourney(profile)
 export const etDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d)
@@ -76,7 +86,8 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   const start = appt?.starts_at ? new Date(appt.starts_at) : null
   const [f, setF] = useState(() => ({
     type: appt?.type || 'demo', day: appt?.day || (start ? etDate(start) : ''), time: appt?.time || (start ? etTime(start) : '09:00'),
-    duration_min: appt?.duration_min || (appt?.type === 'support' ? 30 : 60), status: appt?.status || 'booked',
+    duration_min: appt?.duration_min || DEF_LEN[appt?.type] || 60, status: appt?.status || 'booked',
+    assigned_to: appt?.assigned_to || profile?.id || null, location: appt?.location || '',
     customer_id: appt?.customer_id || null, sales_lead_id: appt?.sales_lead_id || null, followup_id: appt?.followup_id || null,
     contact_name: appt?.contact_name || '', company: appt?.company || '', phone: fmtPhone(appt?.phone), email: appt?.email || '', notes: appt?.notes || '',
   }))
@@ -84,6 +95,28 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setConflict(null) }
+  const [team, setTeam] = useState([])
+  const [busyIds, setBusyIds] = useState([])
+  useEffect(() => { loadJourneyTeam().then(setTeam) }, [])
+  // Who is already booked at the chosen time (shown next to their name).
+  useEffect(() => {
+    if (!f.day || !f.time || f.status === 'requested') { setBusyIds([]); return }
+    let live = true
+    const from = etToUtc(f.day, f.time), to = new Date(from.getTime() + Number(f.duration_min) * 60e3)
+    Promise.all([
+      supabase.from('journey_appointments').select('id, assigned_to, created_by, starts_at, duration_min').eq('status', 'booked').gt('starts_at', new Date(from.getTime() - 8 * 3600e3).toISOString()).lt('starts_at', to.toISOString()),
+      supabase.from('sales_leads').select('owner_id, callback_at').eq('callback_status', 'booked').gt('callback_at', new Date(from.getTime() - 3600e3).toISOString()).lt('callback_at', to.toISOString()),
+    ]).then(([{ data: a }, { data: s }]) => {
+      if (!live) return
+      const lloyd = team.find((t) => /lloyd/i.test(t.full_name || ''))?.id
+      const ids = [
+        ...(a || []).filter((x) => x.id !== appt?.id && new Date(x.starts_at).getTime() + x.duration_min * 60e3 > from.getTime()).map((x) => x.assigned_to || lloyd),
+        ...(s || []).filter((x) => new Date(x.callback_at).getTime() + 3600e3 > from.getTime()).map((x) => x.owner_id || lloyd),
+      ]
+      setBusyIds(ids.filter(Boolean))
+    })
+    return () => { live = false }
+  }, [f.day, f.time, f.duration_min, f.status, team])
 
   async function findConflict(from, to) {
     const [{ data: s }, { data: a }, { data: b }] = await Promise.all([
@@ -101,16 +134,27 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
 
   async function save(force) {
     setErr('')
-    if (!f.day || !f.time) { setErr('Pick a day and time.'); return }
+    const requested = f.status === 'requested'
+    if (!requested && (!f.day || !f.time)) { setErr('Pick a day and time, or choose "Not scheduled yet".'); return }
     if (!f.contact_name.trim() && !f.company.trim()) { setErr('Enter who the appointment is with.'); return }
-    const from = etToUtc(f.day, f.time), to = new Date(from.getTime() + Number(f.duration_min) * 60e3)
+    const from = requested && !f.day ? null : etToUtc(f.day, f.time), to = from ? new Date(from.getTime() + Number(f.duration_min) * 60e3) : null
     if (f.status === 'booked' && !force) {
-      const c = await findConflict(from, to)
-      if (c) { setConflict(c); return }
+      // With someone chosen, only their own calendar matters; with nobody, check everything (Lloyd's demo calendar).
+      if (f.assigned_to) {
+        if (busyIds.includes(f.assigned_to)) { setConflict(`something ${team.find((t) => t.id === f.assigned_to)?.full_name || 'they'} already has booked`); return }
+        if (/lloyd/i.test(team.find((t) => t.id === f.assigned_to)?.full_name || '')) {
+          const { data: b } = await supabase.from('sales_calendar_blocks').select('note').lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString()).limit(1)
+          if (b && b[0]) { setConflict(`blocked time (${b[0].note || 'blocked'})`); return }
+        }
+      } else {
+        const c = await findConflict(from, to)
+        if (c) { setConflict(c); return }
+      }
     }
     setSaving(true)
     const row = {
-      type: f.type, starts_at: from.toISOString(), duration_min: Number(f.duration_min), status: f.status,
+      type: f.type, starts_at: from ? from.toISOString() : null, duration_min: Number(f.duration_min), status: f.status,
+      assigned_to: f.assigned_to || null, location: f.location.trim() || null,
       customer_id: f.customer_id, sales_lead_id: f.sales_lead_id, followup_id: f.followup_id,
       contact_name: f.contact_name.trim() || null, company: f.company.trim() || null, phone: f.phone.replace(/\D/g, '').slice(-10) || null,
       email: f.email.trim().toLowerCase() || null, notes: f.notes || null, updated_at: new Date().toISOString(),
@@ -121,6 +165,8 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     if (res.error) { setSaving(false); setErr(res.error.message); return }
     // A follow-up that's now scheduled points at its appointment.
     if (f.followup_id) await supabase.from('journey_followups').update({ appointment_id: res.data.id, updated_at: new Date().toISOString() }).eq('id', f.followup_id)
+    // A demo request that's now booked moves along the pipeline.
+    if (f.sales_lead_id && f.status === 'booked' && f.type === 'demo') await supabase.from('sales_leads').update({ status: 'demo_booked', owner_id: f.assigned_to || null, updated_at: new Date().toISOString() }).eq('id', f.sales_lead_id).eq('status', 'new')
     setSaving(false); onSaved && onSaved(); onClose()
   }
 
@@ -138,7 +184,11 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
           <label style={lab}>Day<input type="date" value={f.day} onChange={(e) => set('day', e.target.value)} /></label>
           <label style={lab}>Time (Eastern)<select value={f.time} onChange={(e) => set('time', e.target.value)}>{TIMES.map((t) => <option key={t} value={t}>{label12(t)}</option>)}</select></label>
           <label style={lab}>Length<select value={f.duration_min} onChange={(e) => set('duration_min', e.target.value)}>{DURS.map((d) => <option key={d} value={d}>{d < 60 ? `${d} min` : `${d / 60} hr`}</option>)}</select></label>
-          {existing && <label style={lab}>Status<select value={f.status} onChange={(e) => set('status', e.target.value)}><option value="booked">Booked</option><option value="done">Done</option><option value="no_answer">No answer</option><option value="canceled">Canceled</option></select></label>}
+          <label style={lab}>Status<select value={f.status} onChange={(e) => set('status', e.target.value)}><option value="requested">Not scheduled yet</option><option value="booked">Booked</option>{existing && <><option value="done">Done</option><option value="no_answer">No answer</option><option value="canceled">Canceled</option></>}</select></label>
+          <label style={lab}>Who takes it<select value={f.assigned_to || ''} onChange={(e) => set('assigned_to', e.target.value || null)}>
+            <option value="">— nobody yet —</option>
+            {team.map((t) => <option key={t.id} value={t.id}>{t.full_name}{busyIds.includes(t.id) ? ' (busy then)' : ''}</option>)}
+          </select></label>
         </div>
         <div style={{ marginTop: 12 }}>
           <div style={{ ...lab, marginBottom: 4 }}>With</div>
@@ -149,9 +199,16 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
           <label style={lab}>Company<input value={f.company} onChange={(e) => set('company', e.target.value)} /></label>
           <label style={lab}>Phone<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
           <label style={lab}>Email<input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} /></label>
+          {['vendor', 'outside', 'setup', 'other'].includes(f.type) && <label style={lab}>Where<input value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="Address, Zoom, phone…" /></label>}
         </div>
         <label style={{ ...lab, marginTop: 10 }}>Notes<textarea rows={3} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></label>
         {(f.customer_id || f.sales_lead_id) && <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 6 }}>Linked to {f.customer_id ? 'their customer record' : 'their demo request'}.</div>}
+        {f.status === 'booked' && f.assigned_to && busyIds.includes(f.assigned_to) && (() => {
+          const free = team.find((t) => !busyIds.includes(t.id))
+          return free && <div style={{ background: '#EEF2FF', color: '#3730A3', borderRadius: 8, padding: '6px 12px', marginTop: 10, fontSize: 13.5 }}>
+            {team.find((t) => t.id === f.assigned_to)?.full_name} is busy then — {free.full_name} is free. <button type="button" className="btn" style={{ marginLeft: 6 }} onClick={() => set('assigned_to', free.id)}>Give it to {free.full_name}</button>
+          </div>
+        })()}
         {conflict && <div style={{ background: '#FEF3C7', color: '#92400E', borderRadius: 8, padding: '8px 12px', marginTop: 10, fontSize: 14 }}>That overlaps {conflict}. <button className="btn" style={{ marginLeft: 8 }} onClick={() => save(true)}>Book it anyway</button></div>}
         {err && <div style={{ color: '#B42318', marginTop: 8 }}>{err}</div>}
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>

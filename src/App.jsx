@@ -190,6 +190,7 @@ import { REWARDS_HR_ROUTES, REWARDS_PAYROLL_ROUTES, REWARDS_CERT_ROUTES, MyPorta
 import { MARKETING_ROUTES } from './modules/marketing-hvac'
 import ShowMode from './ShowMode'
 import SalesLeads from './SalesLeads'
+import JourneyCalendar from './JourneyCalendar'
 import TeamDesk from './teamDesk/TeamDesk'
 import JourneyFollowups from './JourneyFollowups'
 import JourneyMailTriage from './JourneyMailTriage'
@@ -597,6 +598,7 @@ function AuthenticatedApp() {
         {(profile.role === 'super_admin' || profile.org_id === '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b') && (
           <>
             <Route path="/sales-leads" element={<SalesLeads profile={profile} />} />
+            <Route path="/journey-calendar" element={<JourneyCalendar profile={profile} />} />
             <Route path="/team-desk" element={<TeamDesk profile={profile} />} />
             <Route path="/journey-followups" element={<JourneyFollowups profile={profile} />} />
             <Route path="/journey-mail" element={<JourneyMailTriage profile={profile} />} />

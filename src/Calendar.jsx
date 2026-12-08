@@ -526,6 +526,7 @@ export default function Calendar({ profile }) {
         <h2>Calendar</h2>
         {selectedOrg === JOURNEY_ORG
           ? <div style={{ display: 'flex', gap: 8 }}>
+              <button className="auth-button" style={{ width: 'auto', margin: 0, padding: '8px 16px', background: '#7C3AED' }} onClick={() => nav('/journey-calendar')}>Open Journey Calendar →</button>
               <button className="auth-button" style={{ width: 'auto', margin: 0, padding: '8px 16px' }} onClick={() => setJAppt({ day: toLocalDateStr(currentDate) })}>+ New appointment</button>
               <button className="logout-button" onClick={() => nav('/journey-followups')}>Follow-ups</button>
             </div>

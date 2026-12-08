@@ -45,7 +45,7 @@ const PAGE_TITLES = {
   '/import': 'Data Station', '/pricebook': 'Res Flat Rate Pricebook', '/pricebook-commercial': 'Comm Flat Rate Pricebook', '/pricebook-duct-cleaning': 'Duct Cleaning Pricebook', '/systems-pricebook': 'Res Systems Pricebook', '/time-and-materials': 'Time & Materials', '/filter-pricebook': 'Filter Pricebook',
   '/needs-rescheduling': 'Needs Rescheduling', '/agent-inbox': 'Agent Inbox', '/lead-board': 'Lead Board', '/analyst': 'Quincy Analyst', '/referrals': 'Referrals', '/mail': 'Inbox', '/team-communications': 'Team Communications', '/settings': 'Settings', '/team': 'Team', '/roles': 'Roles & Tags', '/time-clock': 'Time Clock',
   '/payroll': 'Payroll Capture', '/session-log': 'Sign-In Log',
-  '/organizations': 'Organizations', '/sales-leads': 'Sales', '/team-desk': 'Team Desk', '/journey-followups': 'Follow-ups', '/journey-mail': "Quincy's inbox sort", '/entitlements': 'Plans & Entitlements', '/announcements': 'Announcements', '/website-announcement': 'Website Announcement', '/my': 'My Pay & Benefits',
+  '/organizations': 'Organizations', '/sales-leads': 'Sales', '/journey-calendar': 'Journey Calendar', '/team-desk': 'Team Desk', '/journey-followups': 'Follow-ups', '/journey-mail': "Quincy's inbox sort", '/entitlements': 'Plans & Entitlements', '/announcements': 'Announcements', '/website-announcement': 'Website Announcement', '/my': 'My Pay & Benefits',
   '/features': 'Feature Directory', '/training': 'Training Manual',
 }
 export function pageTitle(pathname) {
@@ -201,9 +201,9 @@ const INSIGHTS_PAGES = [
 const JOURNEY_ORG = '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
 function journeySections() {
   return [
-    { key: 'journey-desk', label: 'Journey Desk', icon: 'start', dash: '/calendar', children: [
+    { key: 'journey-desk', label: 'Journey Desk', icon: 'start', dash: '/journey-calendar', children: [
+      { label: 'Journey Calendar', path: '/journey-calendar', highlight: true },
       { label: 'Team Desk', path: '/team-desk', highlight: true },
-      { label: 'Calendar', path: '/calendar', highlight: true },
       { label: 'Follow-ups', path: '/journey-followups', highlight: true },
       { label: 'Demo Requests & Sales', path: '/sales-leads' },
       { label: 'Customers (subscribers)', path: '/customers' },
@@ -322,6 +322,7 @@ export function buildSections(profile) {
       { label: 'Distribution & Usage', icon: 'organizations', path: '/app-usage', super: true },
       { label: 'App Feedback', icon: 'marketing', path: '/app-feedback', super: true },
       { label: 'Field App Suggestions', icon: 'marketing', path: '/field-suggestions', super: true },
+      { label: 'Journey Calendar', icon: 'marketing', path: '/journey-calendar', super: true },
       { label: 'Team Desk', icon: 'marketing', path: '/team-desk', super: true },
       { label: 'Sales', icon: 'marketing', path: '/sales-leads', super: true },
       { label: 'Journey Follow-ups', icon: 'marketing', path: '/journey-followups', super: true },
@@ -433,7 +434,7 @@ export default function Layout({ profile }) {
   // Gated the same way the sections are (Inventory/WorkForce hidden for techs).
   const sectionTabs = useMemo(() => {
     const has = (k) => sections.some((s) => s.key === k)
-    if (has('journey-desk')) return [{ key: 'journey', label: 'Journey Desk', to: '/calendar', color: '#2E6FB5' }]
+    if (has('journey-desk')) return [{ key: 'journey', label: 'Journey Desk', to: '/journey-calendar', color: '#2E6FB5' }]
     const tabs = [
       { key: 'command', label: 'Command Center', to: '/home', color: '#2E6FB5' },
       { key: 'work', label: 'Jobs & Customers', to: '/jobs-dash', color: '#0E7C66' },
