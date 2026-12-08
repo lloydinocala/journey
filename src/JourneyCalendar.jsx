@@ -22,7 +22,7 @@ const minsOf = (d) => { const [h, m] = etTime(d).split(':').map(Number); return 
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const LEAD_STATUS = { booked: { l: 'Booked', c: '#2F79C4' }, done: { l: 'Done', c: '#16A34A' }, no_answer: { l: 'No answer', c: '#D97706' }, canceled: { l: 'Canceled', c: '#94A3B8' } }
 const FU_AS = { support: 'support', vendor: 'vendor', callback: 'lead_follow_up' }
-const DEF_LEN = { demo: 40, setup: 40, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
+const DEF_LEN = { demo: 30, setup: 30, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
 
 export default function JourneyCalendar({ profile }) {
   const today = etDate(new Date())
