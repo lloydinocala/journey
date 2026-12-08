@@ -295,7 +295,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
           <button className="btn btn-primary" disabled={saving} onClick={() => save(false)}>{saving ? 'Saving…' : existing ? 'Save' : 'Book appointment'}</button>
           <button className="btn" onClick={onClose}>Close</button>
           {existing && f.email && <button className="btn" onClick={() => setMail(true)} title="Send from mail@journey-hvac.com">✉ Email {f.status === 'booked' ? 'confirmation' : 'them'}</button>}
-          {existing && <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={saving} onClick={remove}>Delete</button>}
+          {existing && <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={saving} onClick={remove}>🗑 Delete</button>}
         </div>
       </div>
     </div>

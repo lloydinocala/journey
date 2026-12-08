@@ -220,10 +220,21 @@ export default function JourneyCalendar({ profile }) {
   const scheduleFollowup = (r) => setEdit({ type: FU_AS[r.type] || 'other', followup_id: r.id,
     customer_id: r.customer_id, sales_lead_id: r.sales_lead_id, contact_name: r.contact_name || '', company: r.company || '', phone: r.phone || '', email: r.email || '',
     assigned_to: r.assigned_to || null, notes: r.title + (r.notes ? '\n' + r.notes : ''), day: r.due_date >= today ? r.due_date : addDays(today, 1), time: r.due_time ? r.due_time.slice(0, 5) : '10:00' })
-  const closeLead = async (l) => {
-    if (!window.confirm(`Take ${l.contact_name || l.company_name || 'this request'} off the list? (Marks it Lost.)`)) return
+  // ✕ on a waiting card asks: not interested (kept in Sales as Lost) or delete completely (tests, duplicates).
+  const [removing, setRemoving] = useState(null)
+  const closeLead = (l) => setRemoving(l)
+  const markLost = async (l) => {
     await supabase.from('sales_leads').update({ status: 'lost', lost_reason: 'Closed from the Journey Calendar', updated_at: new Date().toISOString() }).eq('id', l.id)
-    loadTray()
+    setRemoving(null); loadTray()
+  }
+  // Permanently remove a request: a saved-without-time appointment, or a Sales entry with every appointment booked from it.
+  const deleteRequest = async (l) => {
+    if (l.is_req) await supabase.from('journey_appointments').delete().eq('id', l.id)
+    else {
+      await supabase.from('journey_appointments').delete().eq('sales_lead_id', l.id)
+      await supabase.from('sales_leads').delete().eq('id', l.id)
+    }
+    setRemoving(null); setNote(`Deleted ${l.contact_name || l.company_name || l.company || 'it'}.`); refresh()
   }
   const closeFollowup = async (r) => {
     await supabase.from('journey_followups').update({ status: 'done', done_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', r.id)
@@ -253,7 +264,7 @@ export default function JourneyCalendar({ profile }) {
   const src = (l) => l.is_req ? 'saved, no time yet' : String(l.source || '').startsWith('website') ? 'website' : l.source === 'clara' || !l.source ? 'Clara' : l.source
   const leadCard = (l, type, color, meta, closable) => <Card key={l.id} color={color} title={l.contact_name || l.company_name || l.company || fmtPhone(l.phone) || 'Request'} sub={leadSub(l)} meta={meta}
     drag={{ row: l, type, calendar: 'customer', lead: !l.is_req }} onOpen={() => l.is_req ? setEdit(l) : scheduleLead(l, type)}
-    onClose={closable && !l.is_req ? () => closeLead(l) : null} closeLabel="Not interested — take off the list" />
+    onClose={() => closeLead(l)} closeLabel="Remove — not interested, or delete a test" />
 
   const trayList = tray ? (cal === 'customer' ? [...tray.demos, ...tray.onboarding, ...tray.leads, ...tray.followups, ...tray.other] : tray.admin) : []
   const shoulder = (
@@ -372,6 +383,18 @@ export default function JourneyCalendar({ profile }) {
       </div>
 
       {edit && <JourneyAppointmentModal appt={edit} profile={profile} onClose={() => setEdit(null)} onSaved={refresh} />}
+      {removing && (
+        <div onClick={() => setRemoving(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, padding: 20, width: 'min(440px, 92vw)', borderTop: `6px solid ${T.main}` }}>
+            <h3 style={{ marginTop: 0, color: T.text }}>Remove {removing.contact_name || removing.company_name || removing.company || 'this request'}?</h3>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {!removing.is_req && <button className="btn" onClick={() => markLost(removing)}>Not interested — keep it in Sales as Lost</button>}
+              <button className="btn" style={{ color: '#B42318', borderColor: '#FCA5A5' }} onClick={() => deleteRequest(removing)}>🗑 Delete completely (tests, duplicates) — can’t be undone</button>
+              <button className="btn" onClick={() => setRemoving(null)}>Keep it</button>
+            </div>
+          </div>
+        </div>
+      )}
       {lead && <LeadCallPanel c={lead} team={team} lloydId={lloydId} onClose={() => setLead(null)} onSaved={() => { setLead(null); refresh() }} />}
     </div>
   )
@@ -412,6 +435,13 @@ function LeadCallPanel({ c, team, lloydId, onClose, onSaved }) {
           <button className="btn" disabled={busy} onClick={() => save({ callback_status: 'no_answer' })}>No answer</button>
           <button className="btn" disabled={busy} onClick={() => window.confirm('Cancel this call? Its reminders stop, and the request goes back to "To schedule".') && save({ callback_status: 'canceled', callback_at: null, status: 'new' })}>Cancel / reschedule</button>
           <button className="btn" onClick={onClose}>Close</button>
+          <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={busy} onClick={async () => {
+            if (!window.confirm(`Delete ${c.contact_name || c.company_name || 'this booking'} completely? It comes off the calendar and out of Sales, and its reminders stop. It can't be undone.`)) return
+            setBusy(true)
+            await supabase.from('journey_appointments').delete().eq('sales_lead_id', c.id)
+            await supabase.from('sales_leads').delete().eq('id', c.id)
+            setBusy(false); onSaved()
+          }}>🗑 Delete</button>
         </div>
         {mail && <JourneyEmailComposer to={c.email} name={c.contact_name || c.company_name} salesLeadId={c.id} start="confirm" onClose={() => setMail(false)} />}
         <div style={{ fontSize: 12, color: '#64748B', marginTop: 8 }}>To move it, choose Cancel / reschedule: it goes back to "To schedule" on the left, where you drag it to the new time.</div>
