@@ -104,6 +104,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     duration_min: appt?.duration_min || DEF_LEN[appt?.type] || 60, status: appt?.status || 'booked',
     assigned_to: appt?.assigned_to || profile?.id || null, location: appt?.location || '',
     calendar: appt?.calendar || calendarFor(appt?.type || 'demo'),
+    reminders_ok: appt?.id ? appt.reminders_ok !== false : true,
     customer_id: appt?.customer_id || null, sales_lead_id: appt?.sales_lead_id || null, followup_id: appt?.followup_id || null,
     contact_name: appt?.contact_name || '', company: appt?.company || '', phone: fmtPhone(appt?.phone), email: appt?.email || '', notes: appt?.notes || '',
   }))
@@ -158,6 +159,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     const requested = f.status === 'requested'
     if (!requested && (!f.day || !f.time)) { setErr('Pick a day and time, or choose "Not scheduled yet".'); return }
     if (!f.contact_name.trim() && !f.company.trim()) { setErr('Enter who the appointment is with.'); return }
+    if (f.inPerson && !f.location.trim()) { setErr('Enter their office address for an in-person appointment, or choose On Zoom.'); return }
     const from = requested && !f.day ? null : etToUtc(f.day, f.time), to = from ? new Date(from.getTime() + Number(f.duration_min) * 60e3) : null
     if (f.status === 'booked' && !force) {
       // With someone chosen, only their own calendar matters; with nobody, check everything (Lloyd's demo calendar).
@@ -186,6 +188,9 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     const row = {
       type: f.type, starts_at: from ? from.toISOString() : null, duration_min: Number(f.duration_min), status: f.status,
       assigned_to: f.assigned_to || null, location: f.location.trim() || null, calendar: adminOk ? f.calendar : 'customer',
+      reminders_ok: f.reminders_ok,
+      // A new time means a fresh confirmation and fresh reminders.
+      ...(existing && from && appt.starts_at && new Date(appt.starts_at).getTime() !== from.getTime() ? { confirm_sent_at: null, remind_day_sent_at: null, remind_hour_sent_at: null } : {}),
       customer_id: f.customer_id, sales_lead_id: leadId, followup_id: f.followup_id,
       contact_name: f.contact_name.trim() || null, company: f.company.trim() || null, phone: f.phone.replace(/\D/g, '').slice(-10) || null,
       email: f.email.trim().toLowerCase() || null, notes: f.notes || null, updated_at: new Date().toISOString(),
@@ -252,9 +257,30 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
           <label style={lab}>Company<input value={f.company} onChange={(e) => set('company', e.target.value)} /></label>
           <label style={lab}>Phone<input type="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
           <label style={lab}>Email<input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} /></label>
-          {['vendor', 'outside', 'setup', 'other'].includes(f.type) && <label style={lab}>Where<input value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="Address, Zoom, phone…" /></label>}
+          {['vendor', 'outside', 'other'].includes(f.type) && <label style={lab}>Where<input value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="Address, Zoom, phone…" /></label>}
         </div>
         <label style={{ ...lab, marginTop: 10 }}>Notes<textarea rows={3} value={f.notes} onChange={(e) => set('notes', e.target.value)} /></label>
+        {['demo', 'setup'].includes(f.type) && (
+          <div style={{ marginTop: 10 }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>
+              <span style={{ color: '#475569', fontWeight: 600 }}>How:</span>
+              {[['zoom', '🎥 On Zoom'], ['person', '🤝 In person']].map(([k, l]) => {
+                const on = k === 'person' ? f.inPerson ?? (!!f.location && !/https?:\/\//.test(f.location)) : !(f.inPerson ?? (!!f.location && !/https?:\/\//.test(f.location)))
+                return <button key={k} type="button" onClick={() => setF((x) => ({ ...x, inPerson: k === 'person', location: k === 'person' ? (/https?:\/\//.test(x.location) ? '' : x.location) : '' }))}
+                  style={{ border: '1.5px solid #0F766E', background: on ? '#0F766E' : '#fff', color: on ? '#fff' : '#0F766E', borderRadius: 8, padding: '3px 10px', fontWeight: 700, cursor: 'pointer' }}>{l}</button>
+              })}
+            </div>
+            {(f.inPerson ?? (!!f.location && !/https?:\/\//.test(f.location))) && (
+              <label style={{ ...lab, marginTop: 6 }}>Their office address<input value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="123 Main St, Ocala, FL 34471" /></label>
+            )}
+          </div>
+        )}
+        {(adminOk ? f.calendar : 'customer') === 'customer' && f.status !== 'canceled' && (
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 13.5, background: '#F0FDFA', border: '1px solid #99F6E4', borderRadius: 8, padding: '7px 10px' }}>
+            <input type="checkbox" checked={f.reminders_ok} onChange={(e) => set('reminders_ok', e.target.checked)} />
+            <span>Automatically send them a confirmation now, plus reminders the day before and an hour before (email{f.phone ? ' and text' : ''}{['demo', 'setup'].includes(f.type) ? ((f.inPerson ?? (!!f.location && !/https?:\/\//.test(f.location))) ? ', with the address' : ', with the Zoom link') : ''}).{appt?.confirm_sent_at ? ' Confirmation already sent.' : ''}</span>
+          </label>
+        )}
         {(f.customer_id || f.sales_lead_id) && <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 6 }}>Linked to {f.customer_id ? 'their customer record' : 'their demo request'}.</div>}
         {f.status === 'booked' && f.assigned_to && busyIds.includes(f.assigned_to) && (() => {
           const free = team.find((t) => !busyIds.includes(t.id))

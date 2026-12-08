@@ -49,6 +49,17 @@ export default function JourneyCalendar({ profile }) {
   const nameOf = (id) => team.find((t) => t.id === (id || lloydId))?.full_name || 'Lloyd'
 
   useEffect(() => { loadJourneyTeam().then(setTeam); canUseAdminCal(profile).then(setAdminOk) }, [profile?.id])
+  // Journey's standing Zoom link for demos and onboarding (goes into every confirmation and reminder).
+  const [zoom, setZoom] = useState(null)
+  const [zoomEdit, setZoomEdit] = useState(false)
+  useEffect(() => { supabase.from('organizations').select('demo_meeting_url').eq('id', '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b').maybeSingle().then(({ data }) => setZoom(data?.demo_meeting_url || '')) }, [])
+  const saveZoom = async (v) => {
+    const url = v.trim()
+    if (url && !/^https:\/\/([a-z0-9-]+\.)*zoom\.us\//i.test(url)) { setNote('That doesn’t look like a Zoom link (it should start with https:// and contain zoom.us).'); return }
+    const { error } = await supabase.from('organizations').update({ demo_meeting_url: url || null }).eq('id', '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b')
+    if (error) { setNote('Couldn’t save the Zoom link: ' + error.message); return }
+    setZoom(url); setZoomEdit(false); setNote(url ? 'Zoom link saved — demos and onboarding confirmations and reminders now include it.' : 'Zoom link removed.')
+  }
 
   const load = async () => {
     const from = etToUtc(days[0], '00:00').toISOString(), to = etToUtc(addDays(days[6], 1), '00:00').toISOString()
@@ -152,7 +163,7 @@ export default function JourneyCalendar({ profile }) {
       const to = new Date(from.getTime() + a.duration_min * 60e3)
       const busy = await busyFor(a.assigned_to, from, to, a.id)
       if (busy && !window.confirm(`${nameOf(a.assigned_to)} already has ${busy} then. Move it anyway?`)) return
-      await supabase.from('journey_appointments').update({ starts_at: from.toISOString(), updated_at: nowIso }).eq('id', a.id)
+      await supabase.from('journey_appointments').update({ starts_at: from.toISOString(), updated_at: nowIso, confirm_sent_at: null, remind_day_sent_at: null, remind_hour_sent_at: null }).eq('id', a.id)
       setNote(`Moved ${a.contact_name || 'appointment'} to ${dayLabel(day)} ${label12(time)}.`); refresh(); return
     }
     // Book a waiting card right where it was dropped.
@@ -291,6 +302,16 @@ export default function JourneyCalendar({ profile }) {
           style={{ flex: 1, padding: '10px 12px', border: `2px solid ${T.main}`, background: T.tint, borderRadius: 10, fontSize: 14 }} />
         <button className="btn btn-primary" style={{ background: T.main, borderColor: T.main, color: '#fff', whiteSpace: 'nowrap' }} disabled={asking || !ask.trim()} onClick={fillIn}>{asking ? 'Working…' : '✨ Fill it in'}</button>
       </div>
+      {cal === 'customer' && zoom !== null && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13, marginBottom: 4 }}>
+          <span style={{ fontWeight: 700, color: T.text }}>🎥 Demo Zoom link:</span>
+          {zoomEdit
+            ? <><input defaultValue={zoom} id="jc-zoom" placeholder="Paste the Zoom invite link (https://…zoom.us/j/…)" style={{ flex: 1, minWidth: 260, padding: '5px 8px', border: `1.5px solid ${T.main}`, borderRadius: 6 }} />
+                <button className="btn" onClick={() => saveZoom(document.getElementById('jc-zoom').value)}>Save</button><button className="btn" onClick={() => setZoomEdit(false)}>Cancel</button></>
+            : <>{zoom ? <a href={zoom} target="_blank" rel="noreferrer" style={{ color: T.main }}>{zoom.length > 60 ? zoom.slice(0, 60) + '…' : zoom}</a> : <span style={{ color: '#B45309', fontWeight: 600 }}>not set — confirmations say you’ll call them</span>}
+                {profile?.role === 'super_admin' && <button className="btn" style={{ padding: '2px 10px' }} onClick={() => setZoomEdit(true)}>{zoom ? 'Change' : 'Add link'}</button>}</>}
+        </div>
+      )}
       <div style={{ fontSize: 13, color: T.text, minHeight: 18, marginBottom: 6, fontWeight: 600 }}>{note}</div>
 
       <div style={{ display: 'flex', flexDirection: narrow ? 'column' : 'row', gap: 12 }}>
