@@ -168,11 +168,12 @@ export function JourneyPhoneSettings() {
     <div className="section-card" style={{ padding: 16, marginTop: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => setOpen(!open)}>
         <b>☎ Journey phone line</b>
-        <span style={{ fontSize: 12.5, color: s.active ? '#1a7f37' : 'var(--mist)', fontWeight: 700 }}>{s.active ? `On — rings ${fmtPhone(s.forward_number) || '(no number set)'}` : 'Off — calls go to voicemail'}</span>
+        <span style={{ fontSize: 12.5, color: '#1a7f37', fontWeight: 700 }}>Clara answers every call — these settings aren't in use</span>
         <span style={{ marginLeft: 'auto', color: 'var(--mist)' }}>{open ? '▲' : '▼'}</span>
       </div>
       {open && (
         <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+          <div style={{ fontSize: 13, background: '#EEF7F0', border: '1px solid #CDE7D3', borderRadius: 8, padding: '8px 12px' }}>Right now (844) 625-1351 goes straight to Clara, and every call is saved in Call Log. The settings below only take effect if the line is switched off Clara.</div>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={s.active} onChange={(e) => setS({ ...s, active: e.target.checked })} /> Ring calls through (otherwise every call goes to voicemail)</label>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <span>Ring</span><input style={{ ...inp, width: 170 }} value={s.forward_number || ''} onChange={(e) => setS({ ...s, forward_number: e.target.value })} placeholder="(352) 555-0123" />

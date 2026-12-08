@@ -245,7 +245,13 @@ export default function CallConsole({ profile, field = false, onAdd, initialPhon
       {!field && <div className="page-header-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0 }}>Call Console</h2>
         <button className="logout-button" style={{ margin: 0 }} onClick={() => setTakingCall(true)} title="The caller wants a team member — follow that person's call instructions">📞 Call for a team member</button>
-        <button
+        {selectedOrg === JOURNEY_ORG ? (
+          // Journey's own line is wired straight to Clara at Twilio, not through the add-on switch.
+          <span title="Every call to (844) 625-1351 is answered by Clara and saved in Call Log"
+            style={{ border: '1px solid #2E7D32', background: '#2E7D32', color: '#fff', borderRadius: 8, padding: '9px 16px', fontSize: 13, fontWeight: 700 }}>
+            🟢 Clara answers (844) 625-1351
+          </span>
+        ) : <button
           onClick={toggleReceptionist}
           disabled={!aiRecept.opted_in || aiBusy || !selectedOrg}
           title={aiRecept.opted_in ? 'Turn the AI Receptionist on or off for incoming calls' : 'Available on the AI Receptionist add-on'}
@@ -259,7 +265,7 @@ export default function CallConsole({ profile, field = false, onAdd, initialPhon
           {aiRecept.opted_in
             ? (aiBusy ? 'Saving…' : (aiRecept.active ? '🟢 AI Receptionist: On — tap to turn off' : '⚪ AI Receptionist: Off — tap to turn on'))
             : 'AI Receptionist (add-on not enabled)'}
-        </button>
+        </button>}
       </div>}
       {!field && <p style={{ color: 'var(--mist)', fontSize: 14, marginTop: 4, marginBottom: 16, maxWidth: 640 }}>
         When a call comes in, type or paste the number to pull up the caller instantly — their history, equipment, plan, and balance — then open their record to book or answer questions.
