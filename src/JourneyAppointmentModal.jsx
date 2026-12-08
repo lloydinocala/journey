@@ -38,7 +38,7 @@ export async function canUseAdminCal(profile) {
   const { data } = await supabase.from('journey_admin_calendar_members').select('user_id').eq('user_id', profile.id).maybeSingle()
   return !!data
 }
-const DEF_LEN = { demo: 60, setup: 60, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
+const DEF_LEN = { demo: 40, setup: 40, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
 export const isJourney = (profile) => profile?.org_id === JOURNEY_ORG
 export const canUseJourneyDesk = (profile) => profile?.role === 'super_admin' || isJourney(profile)
 export const etDate = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d)
