@@ -1372,6 +1372,151 @@ export const HELP_ARTICLES = [
         ]
       }
     ]
+  },
+  {
+    "id": "journey-platform",
+    "title": "The Journey Platform menu (super admin)",
+    "area": "Journey Platform",
+    "keywords": [
+      "journey platform",
+      "run journey",
+      "platform menu",
+      "where is sales",
+      "where is team desk",
+      "subscribers",
+      "journey business"
+    ],
+    "purpose": "Everything for running Journey itself as a business, in one place. Only super admins see it; subscribers never do.",
+    "sections": [
+      {
+        "h": "Where it is",
+        "items": [
+          "Click the Journey Platform tab in the top bar, or open Journey Platform at the bottom of the left menu.",
+          "Journey Calendar is also under Dispatch Station, right below Calendar, so you can switch between the job calendar and Journey's calendar quickly."
+        ]
+      },
+      {
+        "h": "Sales & Scheduling",
+        "items": [
+          "Journey Calendar: demos, onboarding, follow-ups and private admin appointments.",
+          "Demo Requests & Sales: the pipeline of demo requests, sign-ups and Clara calls.",
+          "Team Desk: who owns which lead and how fast they were contacted.",
+          "Journey Follow-ups: call-backs, info to send, vendor and support to-dos.",
+          "Quincy's inbox sort: Quincy sorts mail@journey-hvac.com into follow-ups and drafts replies."
+        ]
+      },
+      {
+        "h": "Subscribers",
+        "items": [
+          "Organizations, Subscriber Watch, Plans & Entitlements, Distribution & Usage, and Announcements to Subscribers (the banner every subscriber sees)."
+        ]
+      },
+      {
+        "h": "Website & Marketing",
+        "items": [
+          "Website Visitors, Website Videos and Website Announcement for journey-hvac.com."
+        ]
+      },
+      {
+        "h": "Product",
+        "items": [
+          "App Feedback, Field App Suggestions and the Lender Directory subscribers choose from."
+        ]
+      },
+      {
+        "h": "Shared pages",
+        "items": [
+          "Customers, Call Console, Call Log, Text Archive, Known Others, Mail and Agent Inbox are the same pages subscribers use. Pick Journey (Platform) as the organization to see Journey's own data."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "journey-calendar",
+    "title": "Journey Calendar (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "journey calendar",
+      "demo calendar",
+      "admin calendar",
+      "customer calendar",
+      "to schedule",
+      "drag and drop",
+      "zoom link",
+      "in person demo",
+      "confirmations",
+      "reminders",
+      "just tell it",
+      "delete test demo"
+    ],
+    "purpose": "The one place Journey schedules everything: demos, onboarding, follow-ups, support, vendor and other outside appointments.",
+    "sections": [
+      {
+        "h": "Where it is",
+        "items": [
+          "Journey Platform → Sales & Scheduling → Journey Calendar, or Dispatch Station → Journey Calendar (right below Calendar)."
+        ]
+      },
+      {
+        "h": "Two calendars",
+        "items": [
+          "Customer (teal): anything with a customer or prospect — demos, onboarding, follow-ups, support. Demo calls booked by Clara or on journey-hvac.com show here too.",
+          "🔒 Admin (rose): vendor, outside and other administrative appointments. Private: only super admins and listed admin members see it.",
+          "New appointments land on the right one by type. Change it with “Goes on” in the form."
+        ]
+      },
+      {
+        "h": "To schedule (left column)",
+        "items": [
+          "Demo requests, sign-ups waiting for onboarding, leads to call back, follow-ups and anything saved as “Not scheduled yet” wait here until booked or closed.",
+          "Drag a card onto a time to book it there. If that person is busy, Journey offers whoever is free.",
+          "The ✕ on a card asks: Not interested (kept in Sales as Lost) or Delete completely (tests, duplicates)."
+        ]
+      },
+      {
+        "h": "Booking",
+        "items": [
+          "Click an empty spot, use + New, or type a sentence in “Just tell it” and press ✨ Fill it in — Claude fills in the form, you check it and press Book.",
+          "Demos and onboarding: choose 🎥 On Zoom or 🤝 In person. In person asks for their office address.",
+          "Drag a booked appointment to move it. Open it to change or 🗑 Delete it."
+        ]
+      },
+      {
+        "h": "Confirmations and reminders",
+        "items": [
+          "With the switch on (it is by default), the customer gets a confirmation as soon as it is booked, a reminder the day before and one an hour before — by email, and by text when there is a cell number.",
+          "Zoom demos carry the Journey demo Zoom link (set it on the 🎥 Demo Zoom link line). In-person ones give the address.",
+          "Nothing is ever sent from the Admin calendar."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "team-desk",
+    "title": "Team Desk (Journey Platform)",
+    "area": "Journey Platform",
+    "keywords": [
+      "team desk",
+      "assign leads",
+      "lead owner",
+      "speed to lead",
+      "reps"
+    ],
+    "purpose": "Shows every new lead, who owns it, and how long it has waited for a first contact.",
+    "sections": [
+      {
+        "h": "Where it is",
+        "items": [
+          "Journey Platform → Sales & Scheduling → Team Desk."
+        ]
+      },
+      {
+        "h": "Using it",
+        "items": [
+          "Assign a lead to a team member from its row. Leads with no owner are flagged as the minutes pass."
+        ]
+      }
+    ]
   }
 ]
 
@@ -1426,6 +1571,9 @@ export const ROUTE_HELP = {
   "/app-feedback": "app-feedback",
   "/app-usage": "app-feedback",
   "/financing-directory": "financing-directory",
+  "/journey-calendar": "journey-calendar",
+  "/team-desk": "team-desk",
+  "/website-videos": "journey-platform",
   "/pricebook-duct-cleaning": "duct-cleaning",
   "/warranty-registration-links": "warranty-registrations"
 }

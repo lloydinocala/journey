@@ -1131,7 +1131,7 @@ export const HELP_ARTICLES = [
       {
         "h": "Reviewing ideas (Journey Platform)",
         "items": [
-          "Every idea arrives in the Journey inbox and on Admin → Field App Suggestions.",
+          "Every idea arrives in the Journey inbox and on Journey Platform → Product → Field App Suggestions.",
           "Quincy reviews each new idea within a minute: whether Journey already does it (and where), whether another tech already sent it, whether it's worth building and roughly how big it is. You see Quincy's review on the idea, with a button to use its recommendation. Quincy never changes the status itself; you decide.",
           "Quincy also writes a short explanation for the tech. It's added to the text and email when you mark an idea Declined or Duplicate (for example, telling them where the feature already is). Edit it right on the page before you decide.",
           "Set each one to Accepted, Built — pay now, Paid, Declined or Duplicate. The page totals what's owed and what's been paid, and shows who to pay and how.",

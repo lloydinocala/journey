@@ -98,6 +98,9 @@ const EXTRA_FEATURES = [
   { feature: 'Phone Setup (caller ID & permissions)', heading: 'Field App', page: 'Field Management → ☰ menu → Phone Setup', path: '/tech/field/phone-setup', show: isFieldAdmin },
   // Journey Platform reps (Journey's own staff)
   { feature: 'My Day (Journey reps: call leads from your phone)', heading: 'Field App', page: 'Field Management → My Day', path: '/tech/field/my-day', show: isJourneyStaff },
+  { feature: 'Trade Show Screen (Clara calls live)', heading: 'Journey Platform', page: 'Opened by web address only: /show', path: '/show', show: (p) => p?.role === 'super_admin' },
+  { feature: 'Demo Zoom Link (sent in confirmations & reminders)', heading: 'Journey Platform', page: 'Sales & Scheduling → Journey Calendar → 🎥 Demo Zoom link', path: '/journey-calendar', show: (p) => p?.role === 'super_admin' },
+  { feature: 'Email a Prospect from Journey (confirmations, AI-written emails)', heading: 'Journey Platform', page: 'Sales & Scheduling → Demo Requests & Sales → click an email address', path: '/sales-leads', show: isJourneyStaff },
   { feature: 'My Scorecard (Journey reps)', heading: 'Field App', page: 'Field Management → Scorecard', path: '/tech/field/scorecard', show: isJourneyStaff },
 ]
 
@@ -124,6 +127,16 @@ const SEARCH_WORDS = {
   '/field-suggestions': 'field app suggestions ideas feature requests technician suggestion reward pay $50 cash app venmo zelle quincy review duplicate already in journey worth building',
   '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
   '/sales-leads': 'delete demo delete booking test demo sales leads demo requests clara texting text qr trade show lead follow up email draft quincy texting approval watch twilio 844 toll free registration',
+  '/journey-calendar': 'journey calendar demo calendar schedule demos onboarding setup call vendor appointment outside appointment admin calendar customer calendar private drag drop demo requests to schedule zoom in person reminders confirmations just tell it ai booking',
+  '/organizations': 'subscribers subscriber companies orgs organizations accounts tenants',
+  '/subscriber-watch': 'subscriber health churn activity at risk usage watch',
+  '/entitlements': 'plans tiers pricing packages features unlock entitlements subscription',
+  '/website-visitors': 'website traffic visitors analytics booking page conversions where from journey-hvac.com stats',
+  '/website-videos': 'website videos journey-hvac.com demo videos tour',
+  '/website-announcement': 'website banner announcement journey-hvac.com',
+  '/announcements': 'announce to subscribers banner message all orgs blue bar',
+  '/journey-followups': 'journey follow ups to do call back send info vendor support issues',
+  '/journey-mail': 'quincy inbox sort mail@journey-hvac.com email triage',
   '/team-desk': 'team desk lead assignment assign leads round robin speed to lead first call on shift spanish rep onboarding training go live scorecards sales team reps',
   '/team': 'temp password temporary password reset password locked out cannot sign in invite new employee force sign out',
   '/tech/settings#share': 'qr code share app download app install new hire new employee app store google play get the app link',

@@ -316,22 +316,37 @@ export function buildSections(profile) {
       { label: 'Financing Central', icon: 'financials', path: '/financing-central' },
       { label: 'Payouts', icon: 'money', path: '/payouts' },
       { label: 'Financing Options', icon: 'money', path: '/financing-options' },
-      // Platform / super-admin-only controls, tucked here so subscriber orgs never see them.
-      { label: 'Lender Directory', icon: 'directory', path: '/financing-directory', super: true },
-      { label: 'Organizations', icon: 'organizations', path: '/organizations', super: true },
-      { label: 'Subscriber Watch', icon: 'organizations', path: '/subscriber-watch', super: true },
-      { label: 'Distribution & Usage', icon: 'organizations', path: '/app-usage', super: true },
-      { label: 'App Feedback', icon: 'marketing', path: '/app-feedback', super: true },
-      { label: 'Field App Suggestions', icon: 'marketing', path: '/field-suggestions', super: true },
-      { label: 'Team Desk', icon: 'marketing', path: '/team-desk', super: true },
-      { label: 'Sales', icon: 'marketing', path: '/sales-leads', super: true },
-      { label: 'Journey Follow-ups', icon: 'marketing', path: '/journey-followups', super: true },
-      { label: "Journey inbox sort", icon: 'marketing', path: '/journey-mail', super: true },
-      { label: 'Plans & Entitlements', icon: 'financials', path: '/entitlements', super: true },
-      { label: 'Announcements', icon: 'marketing', path: '/announcements', super: true },
-      { label: 'Website Announcement', icon: 'marketing', path: '/website-announcement', super: true },
-      { label: 'Website Videos', icon: 'marketing', path: '/website-videos', super: true },
-      { label: 'Website Visitors', icon: 'marketing', path: '/website-visitors', super: true },
+    ],
+  }
+
+  // Journey Platform — running Journey itself as a business (super admins only; subscribers never see it).
+  const journeyPlatform = {
+    key: 'journey-platform', label: 'Journey Platform', icon: 'start', dash: '/journey-calendar',
+    children: [
+      { key: 'jp-sales', label: 'Sales & Scheduling', icon: 'dispatch', children: [
+        { label: 'Journey Calendar', path: '/journey-calendar', highlight: true },
+        { label: 'Demo Requests & Sales', path: '/sales-leads', highlight: true },
+        { label: 'Team Desk', path: '/team-desk' },
+        { label: 'Journey Follow-ups', path: '/journey-followups' },
+        { label: "Quincy's inbox sort", path: '/journey-mail' },
+      ] },
+      { key: 'jp-subscribers', label: 'Subscribers', icon: 'organizations', children: [
+        { label: 'Organizations', path: '/organizations' },
+        { label: 'Subscriber Watch', path: '/subscriber-watch' },
+        { label: 'Plans & Entitlements', path: '/entitlements' },
+        { label: 'Distribution & Usage', path: '/app-usage' },
+        { label: 'Announcements to Subscribers', path: '/announcements' },
+      ] },
+      { key: 'jp-website', label: 'Website & Marketing', icon: 'marketing', children: [
+        { label: 'Website Visitors', path: '/website-visitors' },
+        { label: 'Website Videos', path: '/website-videos' },
+        { label: 'Website Announcement', path: '/website-announcement' },
+      ] },
+      { key: 'jp-product', label: 'Product', icon: 'settings', children: [
+        { label: 'App Feedback', path: '/app-feedback' },
+        { label: 'Field App Suggestions', path: '/field-suggestions' },
+        { label: 'Lender Directory', path: '/financing-directory' },
+      ] },
     ],
   }
 
@@ -341,6 +356,7 @@ export function buildSections(profile) {
   if (showMarketing) sections.push(commandCenter)
   sections.push(financials)
   sections.push(admin)
+  if (profile?.role === 'super_admin') sections.push(journeyPlatform)
   sections.push({ key: 'training', label: 'Training Manual', icon: 'help', path: '/training' })
   // Subscription packages: hide what this org's subscription doesn't include.
   return pruneNav(profile, sections)
@@ -417,9 +433,15 @@ export default function Layout({ profile }) {
   const [logoutShiftId, setLogoutShiftId] = useState(null)
   const [loggingOut, setLoggingOut] = useState(false)
 
-  // Navigating (including deep-linking) opens the nav to the matching branch.
+  // Navigating (including deep-linking) opens the nav to the matching branch. A page listed in two places
+  // (Journey Calendar: Dispatch Station and Journey Platform) keeps you in the branch you clicked it from.
   useEffect(() => {
-    setOpenStack(resolveStack(location.pathname, targets))
+    setOpenStack((cur) => {
+      const node = cur.length ? nodeAt(sections, cur) : null
+      const here = (n) => n && (n.dash === location.pathname || (n.children || []).some((c) => c.path === location.pathname || c.dash === location.pathname))
+      if (here(node)) return cur
+      return resolveStack(location.pathname, targets)
+    })
   }, [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const currentNode = openStack.length ? nodeAt(sections, openStack) : null
@@ -442,6 +464,7 @@ export default function Layout({ profile }) {
     ]
     if (has('inventory-central')) tabs.push({ key: 'inventory-central', label: 'Inventory Central', to: '/inventory-central', color: '#6A54C4' })
     if (has('workforce')) tabs.push({ key: 'workforce', label: 'WorkForce', to: '/workforce', color: '#15803D' })
+    if (has('journey-platform')) tabs.push({ key: 'journey-platform', label: 'Journey Platform', to: '/journey-calendar', color: '#0F766E' })
     return tabs
   }, [sections])
   // Which hub owns the current route (so the right tab lights up). Falls back to
@@ -454,6 +477,7 @@ export default function Layout({ profile }) {
     if (openStack.includes('dispatch')) return 'dispatch'
     if (openStack.includes('inventory-central')) return 'inventory-central'
     if (openStack.includes('workforce')) return 'workforce'
+    if (openStack.includes('journey-platform')) return 'journey-platform'
     return null
   }, [location.pathname, openStack])
 
@@ -601,7 +625,7 @@ export default function Layout({ profile }) {
             <button
               key={t.key}
               type="button"
-              onClick={() => navigate(t.to)}
+              onClick={() => { navigate(t.to); if (t.key === 'journey-platform') setOpenStack(['journey-platform', 'jp-sales']) }}
               aria-current={on ? 'page' : undefined}
               style={{
                 cursor: 'pointer', fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap',
