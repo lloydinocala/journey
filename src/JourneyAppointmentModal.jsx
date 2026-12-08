@@ -23,6 +23,20 @@ export async function loadJourneyTeam() {
     .or(`role.eq.super_admin,org_id.eq.${JOURNEY_ORG}`).order('full_name')
   return data || []
 }
+// Customer calendar: anything with a customer or prospect. Admin calendar (private): everything else.
+export const CUSTOMER_TYPES = ['demo', 'lead_follow_up', 'demo_follow_up', 'setup', 'support', 're_engagement']
+export const calendarFor = (type) => (CUSTOMER_TYPES.includes(type) ? 'customer' : 'admin')
+export const CAL_THEME = {
+  customer: { l: 'Customer calendar', main: '#0F766E', soft: '#CCFBF1', tint: '#F0FDFA', line: '#99F6E4', text: '#134E4A' },
+  admin: { l: 'Admin calendar', main: '#9D174D', soft: '#FCE7F3', tint: '#FDF2F8', line: '#FBCFE8', text: '#831843' },
+}
+// Super admins and listed members see and book the private Admin calendar.
+export async function canUseAdminCal(profile) {
+  if (profile?.role === 'super_admin') return true
+  if (!profile?.id) return false
+  const { data } = await supabase.from('journey_admin_calendar_members').select('user_id').eq('user_id', profile.id).maybeSingle()
+  return !!data
+}
 const DEF_LEN = { demo: 60, setup: 60, vendor: 60, outside: 60, support: 30, lead_follow_up: 30, demo_follow_up: 30, re_engagement: 30, other: 60 }
 export const isJourney = (profile) => profile?.org_id === JOURNEY_ORG
 export const canUseJourneyDesk = (profile) => profile?.role === 'super_admin' || isJourney(profile)
@@ -88,6 +102,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     type: appt?.type || 'demo', day: appt?.day || (start ? etDate(start) : ''), time: appt?.time || (start ? etTime(start) : '09:00'),
     duration_min: appt?.duration_min || DEF_LEN[appt?.type] || 60, status: appt?.status || 'booked',
     assigned_to: appt?.assigned_to || profile?.id || null, location: appt?.location || '',
+    calendar: appt?.calendar || calendarFor(appt?.type || 'demo'),
     customer_id: appt?.customer_id || null, sales_lead_id: appt?.sales_lead_id || null, followup_id: appt?.followup_id || null,
     contact_name: appt?.contact_name || '', company: appt?.company || '', phone: fmtPhone(appt?.phone), email: appt?.email || '', notes: appt?.notes || '',
   }))
@@ -96,6 +111,10 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   const [saving, setSaving] = useState(false)
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setConflict(null) }
   const [team, setTeam] = useState([])
+  const [adminOk, setAdminOk] = useState(false)
+  const [calPicked, setCalPicked] = useState(!!appt?.id || !!appt?.calendar)
+  useEffect(() => { canUseAdminCal(profile).then(setAdminOk) }, [profile?.id])
+  const pickType = (k) => setF((x) => ({ ...x, type: k, calendar: calPicked ? x.calendar : calendarFor(k), duration_min: existing ? x.duration_min : (DEF_LEN[k] || x.duration_min) }))
   const [busyIds, setBusyIds] = useState([])
   useEffect(() => { loadJourneyTeam().then(setTeam) }, [])
   // Who is already booked at the chosen time (shown next to their name).
@@ -154,7 +173,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     setSaving(true)
     const row = {
       type: f.type, starts_at: from ? from.toISOString() : null, duration_min: Number(f.duration_min), status: f.status,
-      assigned_to: f.assigned_to || null, location: f.location.trim() || null,
+      assigned_to: f.assigned_to || null, location: f.location.trim() || null, calendar: adminOk ? f.calendar : 'customer',
       customer_id: f.customer_id, sales_lead_id: f.sales_lead_id, followup_id: f.followup_id,
       contact_name: f.contact_name.trim() || null, company: f.company.trim() || null, phone: f.phone.replace(/\D/g, '').slice(-10) || null,
       email: f.email.trim().toLowerCase() || null, notes: f.notes || null, updated_at: new Date().toISOString(),
@@ -173,13 +192,24 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   const lab = { display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12.5, fontWeight: 600, color: '#475569' }
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, padding: 20, width: 'min(620px, 94vw)', maxHeight: '92vh', overflowY: 'auto' }}>
-        <h3 style={{ marginTop: 0 }}>{existing ? 'Appointment' : 'New appointment'}</h3>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, padding: 20, width: 'min(620px, 94vw)', maxHeight: '92vh', overflowY: 'auto', borderTop: `6px solid ${CAL_THEME[adminOk ? f.calendar : 'customer'].main}` }}>
+        <h3 style={{ marginTop: 0, color: CAL_THEME[adminOk ? f.calendar : 'customer'].text }}>{existing ? 'Appointment' : 'New appointment'}{adminOk && f.calendar === 'admin' ? ' · 🔒 Admin' : ''}</h3>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
           {Object.entries(APPT_TYPES).map(([k, v]) => (
-            <button key={k} type="button" onClick={() => set('type', k)} style={{ border: `1.5px solid ${v.c}`, background: f.type === k ? v.c : '#fff', color: f.type === k ? '#fff' : v.c, borderRadius: 999, padding: '4px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{v.l}</button>
+            <button key={k} type="button" onClick={() => { pickType(k); setConflict(null) }} style={{ border: `1.5px solid ${v.c}`, background: f.type === k ? v.c : '#fff', color: f.type === k ? '#fff' : v.c, borderRadius: 999, padding: '4px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{v.l}</button>
           ))}
         </div>
+        {adminOk && (
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 12, fontSize: 13 }}>
+            <span style={{ color: '#475569', fontWeight: 600 }}>Goes on:</span>
+            {['customer', 'admin'].map((c) => (
+              <button key={c} type="button" onClick={() => { setCalPicked(true); set('calendar', c) }}
+                style={{ border: `1.5px solid ${CAL_THEME[c].main}`, background: f.calendar === c ? CAL_THEME[c].main : '#fff', color: f.calendar === c ? '#fff' : CAL_THEME[c].main, borderRadius: 8, padding: '3px 10px', fontWeight: 700, cursor: 'pointer' }}>
+                {c === 'admin' ? '🔒 Admin (private)' : 'Customer'}
+              </button>
+            ))}
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
           <label style={lab}>Day<input type="date" value={f.day} onChange={(e) => set('day', e.target.value)} /></label>
           <label style={lab}>Time (Eastern)<select value={f.time} onChange={(e) => set('time', e.target.value)}>{TIMES.map((t) => <option key={t} value={t}>{label12(t)}</option>)}</select></label>
