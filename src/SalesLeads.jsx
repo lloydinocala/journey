@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
+import JourneyEmailComposer from './JourneyEmailComposer'
 import SalesCalendar from './SalesCalendar'
 
 // Journey's own sales (Journey platform only).
@@ -38,15 +39,16 @@ export default function SalesLeads({ profile }) {
   const [edit, setEdit] = useState(null)
   const [adding, setAdding] = useState(null)
   const [msg, setMsg] = useState('')
+  const [mailTo, setMailTo] = useState(null) // lead to email from inside Journey
 
   const load = async () => {
     const [{ data }, { data: ap }] = await Promise.all([
       supabase.from('sales_leads').select('*').order('created_at', { ascending: false }).limit(1000),
       // Demos booked on the Journey Calendar keep their time on the appointment.
-      supabase.from('journey_appointments').select('sales_lead_id, starts_at, status').not('sales_lead_id', 'is', null).neq('status', 'canceled').not('starts_at', 'is', null),
+      supabase.from('journey_appointments').select('id, sales_lead_id, starts_at, status').not('sales_lead_id', 'is', null).neq('status', 'canceled').not('starts_at', 'is', null),
     ])
-    const when = Object.fromEntries((ap || []).map((a) => [a.sales_lead_id, a.starts_at]))
-    setRows((data || []).map((r) => (r.callback_at || !when[r.id] ? r : { ...r, cal_at: when[r.id] })))
+    const when = Object.fromEntries((ap || []).map((a) => [a.sales_lead_id, a]))
+    setRows((data || []).map((r) => (r.callback_at || !when[r.id] ? r : { ...r, cal_at: when[r.id].starts_at, appt_id: when[r.id].id })))
   }
   useEffect(() => { if (canSee) load() }, [])
   if (!canSee) return <div className="page-container">Journey platform account only.</div>
@@ -164,7 +166,7 @@ export default function SalesLeads({ profile }) {
                     <td>{r.title || ''}</td>
                     <td>{r.company_name || ''}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>{r.phone ? <a href={`tel:${r.phone}`} onClick={(e) => e.stopPropagation()}>{fmtPhone(r.phone)}</a> : ''}</td>
-                    <td>{r.email ? <a href={`mailto:${r.email}`} onClick={(e) => e.stopPropagation()}>{r.email}</a> : ''}</td>
+                    <td>{r.email ? <button type="button" title="Email from Journey (mail@journey-hvac.com)" onClick={(e) => { e.stopPropagation(); setMailTo(r) }} style={{ border: 'none', background: 'none', color: '#0F766E', textDecoration: 'underline', cursor: 'pointer', padding: 0, font: 'inherit' }}>✉ {r.email}</button> : ''}</td>
                     <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.special_interests || ''}>{r.special_interests || ''}</td>
                     <td>{r.plan_chosen || 'None'}</td>
                     <td style={{ whiteSpace: 'nowrap', color: r.callback_status === 'canceled' ? '#94A3B8' : undefined, textDecoration: r.callback_status === 'canceled' ? 'line-through' : undefined }}>{fmtWhen(r.callback_at || r.cal_at)}</td>
@@ -221,6 +223,8 @@ export default function SalesLeads({ profile }) {
           </table>
         </div>
       </>}
+      {mailTo && <JourneyEmailComposer to={mailTo.email} name={mailTo.contact_name || mailTo.company_name} salesLeadId={mailTo.id} appointmentId={mailTo.appt_id}
+        start={mailTo.callback_at || mailTo.cal_at ? 'confirm' : null} onClose={() => setMailTo(null)} />}
     </div>
   )
 }

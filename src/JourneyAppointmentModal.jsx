@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './utils/supabase'
+import JourneyEmailComposer from './JourneyEmailComposer'
 
 // Journey (Platform) desk: appointment types, the contact picker, and the appointment editor.
 // Demo bookings made by Clara or on journey-hvac.com live in sales_leads; everything booked here
@@ -111,6 +112,7 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   const [saving, setSaving] = useState(false)
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setConflict(null) }
   const [team, setTeam] = useState([])
+  const [mail, setMail] = useState(false)
   const [adminOk, setAdminOk] = useState(false)
   const [calPicked, setCalPicked] = useState(!!appt?.id || !!appt?.calendar)
   useEffect(() => { canUseAdminCal(profile).then(setAdminOk) }, [profile?.id])
@@ -260,11 +262,13 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
             {team.find((t) => t.id === f.assigned_to)?.full_name} is busy then — {free.full_name} is free. <button type="button" className="btn" style={{ marginLeft: 6 }} onClick={() => set('assigned_to', free.id)}>Give it to {free.full_name}</button>
           </div>
         })()}
+        {mail && <JourneyEmailComposer to={f.email} name={f.contact_name || f.company} appointmentId={appt.id} salesLeadId={f.sales_lead_id} start={f.status === 'booked' ? 'confirm' : null} onClose={() => setMail(false)} />}
         {conflict && <div style={{ background: '#FEF3C7', color: '#92400E', borderRadius: 8, padding: '8px 12px', marginTop: 10, fontSize: 14 }}>That overlaps {conflict}. <button className="btn" style={{ marginLeft: 8 }} onClick={() => save(true)}>Book it anyway</button></div>}
         {err && <div style={{ color: '#B42318', marginTop: 8 }}>{err}</div>}
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button className="btn btn-primary" disabled={saving} onClick={() => save(false)}>{saving ? 'Saving…' : existing ? 'Save' : 'Book appointment'}</button>
           <button className="btn" onClick={onClose}>Close</button>
+          {existing && f.email && <button className="btn" onClick={() => setMail(true)} title="Send from mail@journey-hvac.com">✉ Email {f.status === 'booked' ? 'confirmation' : 'them'}</button>}
           {existing && <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={saving} onClick={remove}>Delete</button>}
         </div>
       </div>

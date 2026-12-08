@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './utils/supabase'
+import JourneyEmailComposer from './JourneyEmailComposer'
 import JourneyAppointmentModal, { APPT_TYPES, CAL_THEME, TZ, canUseAdminCal, etDate, etTime, etToUtc, fmtPhone, label12, loadJourneyTeam } from './JourneyAppointmentModal'
 
 // Journey Calendar — two calendars, each with its own colors so they're never mistaken for a job calendar:
@@ -358,6 +359,7 @@ export default function JourneyCalendar({ profile }) {
 // A demo or onboarding call booked by Clara or on journey-hvac.com (lives in sales_leads, keeps its own reminders).
 function LeadCallPanel({ c, team, lloydId, onClose, onSaved }) {
   const [owner, setOwner] = useState(c.owner_id || lloydId || '')
+  const [mail, setMail] = useState(false)
   const [busy, setBusy] = useState(false)
   const save = async (patch) => {
     setBusy(true)
@@ -374,7 +376,7 @@ function LeadCallPanel({ c, team, lloydId, onClose, onSaved }) {
           <div><b>{s.toLocaleString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</b> (1 hour, Eastern)</div>
           {c.company_name && <div>Company: {c.company_name}</div>}
           {c.phone && <div>Phone: <a href={`tel:${c.phone}`}>{fmtPhone(c.phone)}</a></div>}
-          {c.email && <div>Email: <a href={`mailto:${c.email}`}>{c.email}</a></div>}
+          {c.email && <div>Email: {c.email} <button className="btn" style={{ marginLeft: 6, padding: '2px 10px' }} onClick={() => setMail(true)}>✉ Email confirmation</button></div>}
           {c.team_size && <div>Team size: {c.team_size}</div>}
           {c.language && c.language !== 'English' && <div>Language: {c.language}</div>}
           <div>Booked by: {String(c.source || '').startsWith('website') ? 'journey-hvac.com' : 'Clara'} · Status: {LEAD_STATUS[c.callback_status || 'booked']?.l}</div>
@@ -390,6 +392,7 @@ function LeadCallPanel({ c, team, lloydId, onClose, onSaved }) {
           <button className="btn" disabled={busy} onClick={() => window.confirm('Cancel this call? Its reminders stop, and the request goes back to "To schedule".') && save({ callback_status: 'canceled', callback_at: null, status: 'new' })}>Cancel / reschedule</button>
           <button className="btn" onClick={onClose}>Close</button>
         </div>
+        {mail && <JourneyEmailComposer to={c.email} name={c.contact_name || c.company_name} salesLeadId={c.id} start="confirm" onClose={() => setMail(false)} />}
         <div style={{ fontSize: 12, color: '#64748B', marginTop: 8 }}>To move it, choose Cancel / reschedule: it goes back to "To schedule" on the left, where you drag it to the new time.</div>
       </div>
     </div>
