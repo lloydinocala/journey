@@ -15,10 +15,14 @@ export default function TextingSettings({ orgId, isSuperAdmin }) {
   const [status, setStatus] = useState('platform')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [alerts, setAlerts] = useState('')
+  const [aMsg, setAMsg] = useState('')
+  const [aBusy, setABusy] = useState(false)
 
   useEffect(() => {
     if (!orgId) return
-    supabase.from('organizations').select('id, sms_from_number, sms_messaging_service_sid, sms_number_status').eq('id', orgId).maybeSingle().then(({ data }) => {
+    supabase.from('organizations').select('id, sms_from_number, sms_messaging_service_sid, sms_number_status, text_alert_phones').eq('id', orgId).maybeSingle().then(({ data }) => {
+      setAlerts((data?.text_alert_phones || []).map(pretty).join(', ')); setAMsg('')
       setOrg(data); setNum(data?.sms_from_number || ''); setMss(data?.sms_messaging_service_sid || ''); setStatus(data?.sms_number_status || 'platform'); setMsg('')
     })
   }, [orgId])
@@ -39,6 +43,25 @@ export default function TextingSettings({ orgId, isSuperAdmin }) {
     setBusy(false)
     if (error) setMsg(error.message.includes('organizations_sms_from_number_key') ? 'That number is already assigned to another company.' : error.message)
     else { setMsg('Saved'); setNum(e164 || ''); if (!e164) setStatus('platform'); else if (status === 'platform') setStatus('own_number') }
+  }
+
+  // Phones that get a copy of every incoming text, so a customer's question is seen right away.
+  async function saveAlerts(e) {
+    e.preventDefault(); setAMsg('')
+    const parts = alerts.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)
+    const list = []
+    for (const p of parts) {
+      const d = p.replace(/\D/g, '')
+      const ten = d.length === 11 && d[0] === '1' ? d.slice(1) : d
+      if (ten.length !== 10) { setAMsg(`"${p}" isn't a 10-digit US number.`); return }
+      if (!list.includes('+1' + ten)) list.push('+1' + ten)
+    }
+    if (list.length > 3) { setAMsg('Up to 3 phones.'); return }
+    setABusy(true)
+    const { error } = await supabase.from('organizations').update({ text_alert_phones: list }).eq('id', orgId)
+    setABusy(false)
+    if (error) setAMsg(error.message)
+    else { setAMsg('Saved'); setAlerts(list.map(pretty).join(', ')) }
   }
 
   if (!org) return null
@@ -79,6 +102,18 @@ export default function TextingSettings({ orgId, isSuperAdmin }) {
       ) : (
         <div style={{ fontSize: 13, color: 'var(--mist)' }}>Want your own texting number, or a change to it? Contact Journey support — we set it up for you.</div>
       )}
+      <h4 style={{ fontSize: 15, margin: '22px 0 6px' }}>Text alerts to your phone</h4>
+      <p style={{ color: 'var(--mist)', fontSize: 14, marginTop: 0, marginBottom: 10, maxWidth: 720 }}>
+        Every text that comes in on your texting number is also sent to these phones as an alert, with who sent it and what they said, so you can answer a customer right away. The text is still saved in Journey. Up to 3 phones, separated by commas. Leave blank to turn alerts off.
+      </p>
+      <form className="inline-form" onSubmit={saveAlerts} style={{ flexWrap: 'wrap' }}>
+        <div className="field">
+          <label>Alert phones</label>
+          <input value={alerts} onChange={(e) => setAlerts(e.target.value)} placeholder="(352) 555-0100, (352) 555-0101" style={{ width: 340 }} />
+        </div>
+        <button className="auth-button" type="submit" disabled={aBusy}>{aBusy ? 'Saving…' : 'Save'}</button>
+        {aMsg && <span style={{ color: aMsg === 'Saved' ? '#4CD97B' : '#B42318', fontSize: 14 }}>{aMsg}</span>}
+      </form>
     </div>
   )
 }
