@@ -151,7 +151,91 @@ function OfficeDetails({ d, who, onChanged }) {
           </tbody></table>
         </details>
       )}
+      <SetupFeeOffice d={d} who={who} onChanged={onChanged} />
       {msg && <div style={{ marginTop: 6, color: OK_MSG.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
+    </div>
+  )
+}
+
+// Office-only: the Done-For-You Setup fee and the free trial — waive the fee, skip the trial,
+// and (sparingly) charge a waived fee back when a subscriber breaks their agreement. A charge-back
+// only happens when the account owner does it or approves it; anyone else can only ask.
+function SetupFeeOffice({ d, who, onChanged }) {
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState('')
+  const [note, setNote] = useState('')
+  const [reason, setReason] = useState('')
+  const [open, setOpen] = useState('')
+  const t = d.tier, so = d.setup_office
+  if (!t || d.house) return null
+  const b = d.billing || {}
+  const card = !!b.stripe_subscription_id
+  const trialing = d.trial_days_left > 0 || b.status === 'trialing'
+  const waived = !!so?.waived
+  const list = Number(so?.waived_amount) || Number(t.setup_list) || 0
+  const recs = d.recharges || []
+  const pending = recs.find((r) => r.status === 'pending')
+  const charged = recs.find((r) => r.status === 'charged')
+  const small = { width: 'auto', padding: '4px 12px', margin: '0 8px 0 0', fontSize: 12.5 }
+  async function run(action, extra, okText) {
+    setBusy(action); setMsg('')
+    const r = await call({ action, ...who, ...extra })
+    setBusy('')
+    if (r?.error) { setMsg(r.error); return }
+    setMsg(typeof okText === 'function' ? okText(r) : okText); setOpen(''); setNote(''); setReason('')
+    onChanged?.()
+  }
+  return (
+    <div style={{ marginTop: 12, borderTop: '1px solid #EEF1F5', paddingTop: 10 }}>
+      <div style={{ fontWeight: 800, marginBottom: 6 }}>Setup fee &amp; trial</div>
+      <div>Done-For-You Setup: {list > 0 ? (waived ? <><s>{dollars(list)}</s> <b style={{ color: '#166534' }}>waived</b>{so?.waived_at ? ` on ${when(so.waived_at)}` : ''}{so?.note ? ` — ${so.note}` : ''}</> : <b>{dollars(t.setup_fee || list)}</b>) : 'none on this plan'}</div>
+      <div>Trial: {d.trial_days_left > 0 ? `${d.trial_days_left} day${d.trial_days_left === 1 ? '' : 's'} left` : b.status === 'trialing' ? 'on trial in Stripe' : 'no trial'}{card ? ' · card on file' : ' · no card yet'}</div>
+      <div style={{ marginTop: 8 }}>
+        {list > 0 && !waived && <button type="button" className="logout-button" style={small} disabled={!!busy} onClick={() => setOpen(open === 'waive' ? '' : 'waive')}>Waive setup fee</button>}
+        {trialing && <button type="button" className="logout-button" style={small} disabled={!!busy} onClick={() => setOpen(open === 'skip' ? '' : 'skip')}>Skip trial, start now</button>}
+        {waived && !charged && !pending && <button type="button" className="logout-button" style={{ ...small, color: '#B00020' }} disabled={!!busy} onClick={() => setOpen(open === 'recharge' ? '' : 'recharge')}>Charge the waived setup fee…</button>}
+      </div>
+      {open === 'waive' && (
+        <div style={{ marginTop: 8, background: '#F8FAFC', border: '1px solid #D5DAE1', borderRadius: 8, padding: 10 }}>
+          Waive the {dollars(list)} setup fee for this company{card && trialing ? ' (it comes off their first invoice in Stripe)' : ''}?
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why (for your records) — e.g. skipped the free trial" style={{ display: 'block', width: '100%', margin: '8px 0', padding: 6 }} />
+          <button type="button" className="auth-button" style={small} disabled={!!busy} onClick={() => run('waive_setup', { note }, 'Setup fee waived.')}>{busy === 'waive_setup' ? 'Waiving…' : 'Yes, waive it'}</button>
+          <button type="button" className="logout-button" style={small} onClick={() => setOpen('')}>Cancel</button>
+        </div>
+      )}
+      {open === 'skip' && (
+        <div style={{ marginTop: 8, background: '#F8FAFC', border: '1px solid #D5DAE1', borderRadius: 8, padding: 10 }}>
+          {card ? <>End their free trial now? <b>Their card is charged today</b> for the first {b.billing_interval === 'year' ? 'year' : 'month'}{!waived && list > 0 ? ` plus the ${dollars(list)} setup fee` : ''}.</> : <>End their free trial now? Their setup page will then charge the plan when they add their card. Their account stays open 3 more days for them to pay.</>}
+          <div style={{ marginTop: 8 }}>
+            <button type="button" className="auth-button" style={small} disabled={!!busy} onClick={() => run('skip_trial', {}, (r) => r.charged_now ? 'Trial ended — their card was charged.' : 'Trial ended — their setup page now charges the plan.')}>{busy === 'skip_trial' ? 'Working…' : 'Yes, end the trial'}</button>
+            <button type="button" className="logout-button" style={small} onClick={() => setOpen('')}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {open === 'recharge' && (
+        <div style={{ marginTop: 8, background: '#FBE7E7', border: '1px solid #F3C1C1', borderRadius: 8, padding: 10 }}>
+          <b>Charge the waived {dollars(list)} setup fee to their card on file.</b> Use only when they broke their agreement.{' '}
+          {d.is_billing_owner ? 'This charges them right away.' : 'This only sends a request — the account owner approves or declines it.'}
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="What they broke — e.g. canceled 3 weeks into the 1-year commitment" style={{ display: 'block', width: '100%', margin: '8px 0', padding: 6 }} />
+          <button type="button" className="auth-button" style={{ ...small, background: '#B00020' }} disabled={!!busy || reason.trim().length < 10} onClick={() => run('recharge_request', { reason, confirm: !!d.is_billing_owner }, (r) => r.pending ? 'Request sent to the account owner for approval. Nothing has been charged.' : `Charged ${money(r.charged_cents)}.`)}>{busy === 'recharge_request' ? 'Working…' : d.is_billing_owner ? `Charge ${dollars(list)} now` : 'Ask for approval'}</button>
+          <button type="button" className="logout-button" style={small} onClick={() => setOpen('')}>Cancel</button>
+        </div>
+      )}
+      {recs.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          {recs.map((r) => (
+            <div key={r.id} style={{ fontSize: 12.5, marginBottom: 4 }}>
+              {money(r.amount_cents)} charge-back · {r.status === 'pending' ? <b style={{ color: '#92400E' }}>waiting for approval</b> : r.status === 'charged' ? <b style={{ color: '#166534' }}>charged</b> : r.status === 'declined' ? 'declined' : <b style={{ color: '#B00020' }}>failed{r.error ? `: ${r.error}` : ''}</b>}
+              {' '}· asked by {r.requested_by_name || 'someone'} on {when(r.requested_at)} · “{r.reason}”
+              {r.status === 'pending' && d.is_billing_owner && <span style={{ marginLeft: 8 }}>
+                <button type="button" className="auth-button" style={{ ...small, background: '#B00020' }} disabled={!!busy} onClick={() => run('recharge_decide', { id: r.id, approve: true }, (x) => `Charged ${money(x.charged_cents)}.`)}>Approve &amp; charge</button>
+                <button type="button" className="logout-button" style={small} disabled={!!busy} onClick={() => run('recharge_decide', { id: r.id, approve: false }, 'Declined. Nothing was charged.')}>Decline</button>
+              </span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {msg && <div style={{ marginTop: 6, color: /waived|ended|charged|sent|declined/i.test(msg) && !/declined \(|failed|couldn|no card|never/i.test(msg) ? '#166534' : '#B00020' }}>{msg}</div>}
     </div>
   )
 }
