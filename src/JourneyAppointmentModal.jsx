@@ -125,15 +125,14 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     if (!f.day || !f.time || f.status === 'requested') { setBusyIds([]); return }
     let live = true
     const from = etToUtc(f.day, f.time), to = new Date(from.getTime() + Number(f.duration_min) * 60e3)
+    // Website and Clara bookings are appointments too, so this one list covers every booked call.
     Promise.all([
       supabase.from('journey_appointments').select('id, assigned_to, created_by, starts_at, duration_min').eq('status', 'booked').gt('starts_at', new Date(from.getTime() - 8 * 3600e3).toISOString()).lt('starts_at', to.toISOString()),
-      supabase.from('sales_leads').select('owner_id, callback_at').eq('callback_status', 'booked').gt('callback_at', new Date(from.getTime() - 3600e3).toISOString()).lt('callback_at', to.toISOString()),
-    ]).then(([{ data: a }, { data: s }]) => {
+    ]).then(([{ data: a }]) => {
       if (!live) return
       const lloyd = team.find((t) => /lloyd/i.test(t.full_name || ''))?.id
       const ids = [
         ...(a || []).filter((x) => x.id !== appt?.id && new Date(x.starts_at).getTime() + x.duration_min * 60e3 > from.getTime()).map((x) => x.assigned_to || lloyd),
-        ...(s || []).filter((x) => new Date(x.callback_at).getTime() + 3600e3 > from.getTime()).map((x) => x.owner_id || lloyd),
       ]
       setBusyIds(ids.filter(Boolean))
     })
@@ -141,13 +140,10 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
   }, [f.day, f.time, f.duration_min, f.status, team])
 
   async function findConflict(from, to) {
-    const [{ data: s }, { data: a }, { data: b }] = await Promise.all([
-      supabase.from('sales_leads').select('id, contact_name, callback_at').eq('callback_status', 'booked').gt('callback_at', new Date(from.getTime() - 3600e3).toISOString()).lt('callback_at', to.toISOString()),
+    const [{ data: a }, { data: b }] = await Promise.all([
       supabase.from('journey_appointments').select('id, contact_name, type, starts_at, duration_min').eq('status', 'booked').gt('starts_at', new Date(from.getTime() - 8 * 3600e3).toISOString()).lt('starts_at', to.toISOString()),
       supabase.from('sales_calendar_blocks').select('id, note, starts_at, ends_at').lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString()),
     ])
-    const hitS = (s || []).find((x) => new Date(x.callback_at).getTime() + 3600e3 > from.getTime())
-    if (hitS) return `a demo with ${hitS.contact_name || 'a caller'} at ${label12(etTime(new Date(hitS.callback_at)))}`
     const hitA = (a || []).find((x) => x.id !== appt?.id && new Date(x.starts_at).getTime() + x.duration_min * 60e3 > from.getTime())
     if (hitA) return `a ${APPT_TYPES[hitA.type]?.l.toLowerCase() || 'appointment'} with ${hitA.contact_name || 'someone'} at ${label12(etTime(new Date(hitA.starts_at)))}`
     if (b && b[0]) return `blocked time (${b[0].note || 'blocked'})`

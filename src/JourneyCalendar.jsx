@@ -63,13 +63,13 @@ export default function JourneyCalendar({ profile }) {
 
   const load = async () => {
     const from = etToUtc(days[0], '00:00').toISOString(), to = etToUtc(addDays(days[6], 1), '00:00').toISOString()
-    const [{ data: a }, { data: c }, { data: b }] = await Promise.all([
+    // Every demo / onboarding call is one appointment record — website and Clara bookings included
+    // (the database turns them into appointments the moment they're booked).
+    const [{ data: a }, { data: b }] = await Promise.all([
       supabase.from('journey_appointments').select('*').neq('status', 'canceled').not('starts_at', 'is', null).gte('starts_at', from).lt('starts_at', to),
-      supabase.from('sales_leads').select('id, kind, source, contact_name, company_name, phone, email, language, callback_at, callback_status, owner_id, notes, special_interests, team_size')
-        .not('callback_at', 'is', null).neq('callback_status', 'canceled').gte('callback_at', from).lt('callback_at', to),
       supabase.from('sales_calendar_blocks').select('*').lt('starts_at', to).gt('ends_at', from),
     ])
-    setAppts(a || []); setCalls(c || []); setBlocks(b || [])
+    setAppts(a || []); setCalls([]); setBlocks(b || [])
   }
   const loadTray = async () => {
     const [{ data: leads }, { data: req }, { data: fus }, { data: linked }] = await Promise.all([
@@ -102,7 +102,7 @@ export default function JourneyCalendar({ profile }) {
       if ((a.calendar || 'customer') !== cal) continue
       const s = new Date(a.starts_at), t = APPT_TYPES[a.type] || APPT_TYPES.other
       out.push({ key: 'a' + a.id, appt: a, day: etDate(s), start: minsOf(s), len: a.duration_min, who: a.assigned_to, color: a.status === 'done' ? '#16A34A' : t.c,
-        title: a.contact_name || a.company || t.l, sub: t.l + (a.company && a.contact_name ? ' · ' + a.company : ''), faded: a.status !== 'booked', open: () => setEdit(a) })
+        title: a.contact_name || a.company || t.l, sub: t.l + (String(a.source || '').startsWith('website') ? ' · website' : a.source === 'clara' ? ' · Clara' : '') + (a.company && a.contact_name ? ' · ' + a.company : ''), faded: a.status !== 'booked', open: () => setEdit(a) })
     }
     if (cal === 'customer') for (const c of calls) {
       const s = new Date(c.callback_at), onboarding = c.kind === 'signup'
@@ -133,18 +133,15 @@ export default function JourneyCalendar({ profile }) {
     return list
   }
 
-  // Is this person free from..to? (their appointments on either calendar, their demo calls, Lloyd's blocked time)
+  // Is this person free from..to? (their appointments on either calendar — website and Clara bookings included — and Lloyd's blocked time)
   async function busyFor(person, from, to, skipId) {
     const who = person || lloydId
-    const [{ data: a }, { data: s }, { data: b }] = await Promise.all([
+    const [{ data: a }, { data: b }] = await Promise.all([
       supabase.from('journey_appointments').select('id, assigned_to, starts_at, duration_min, contact_name').eq('status', 'booked').gt('starts_at', new Date(from.getTime() - 8 * 3600e3).toISOString()).lt('starts_at', to.toISOString()),
-      supabase.from('sales_leads').select('owner_id, callback_at, contact_name').eq('callback_status', 'booked').gt('callback_at', new Date(from.getTime() - 3600e3).toISOString()).lt('callback_at', to.toISOString()),
       who === lloydId ? supabase.from('sales_calendar_blocks').select('note').lt('starts_at', to.toISOString()).gt('ends_at', from.toISOString()).limit(1) : { data: [] },
     ])
     const hitA = (a || []).find((x) => x.id !== skipId && (x.assigned_to || lloydId) === who && new Date(x.starts_at).getTime() + x.duration_min * 60e3 > from.getTime())
     if (hitA) return hitA.contact_name || 'another appointment'
-    const hitS = (s || []).find((x) => (x.owner_id || lloydId) === who && new Date(x.callback_at).getTime() + 3600e3 > from.getTime())
-    if (hitS) return `a demo with ${hitS.contact_name || 'a caller'}`
     if (b && b[0]) return `blocked time (${b[0].note || 'blocked'})`
     return null
   }
