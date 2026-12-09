@@ -10,6 +10,7 @@ const fmt = (n) => (n ?? 0).toLocaleString()
 const day = (ts) => (ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
 const input = { padding: '7px 10px', border: '1px solid #cdd7e1', borderRadius: 8, fontSize: 13.5 }
 const PRICE = /(\$\s*\d|\d\s*(dollars|bucks)|\bprice[sd]?\b|\bpricing\b|\bcosts?\b|\bper month\b|\/\s*mo(nth)?\b|\bmonthly fee|\bdiscount|\b\d+\s*%\s*off|\bsubscription fee|\bfees?\b|\bafford)/i
+const PRESENT = /\b(my (own )?(shop|company|business|crew|techs?)|i use (it|journey)|we use (it|journey)|run(s|ning)? (his|my) (own )?(shop|company)|use(s|d)? it (every day|daily) in)\b/i
 const TABS = [['draft', 'Waiting for you'], ['approved', 'Approved (waiting to send)'], ['skipped', 'Skipped'], ['sent', 'Sent']]
 
 function Draft({ m, settings, onDone, readOnly }) {
@@ -17,9 +18,24 @@ function Draft({ m, settings, onDone, readOnly }) {
   const [body, setBody] = useState(m.body || '')
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
+  const [redo, setRedo] = useState(null)   // null = closed; string = Lloyd's note for the re-draft
   const changed = subject !== (m.subject || '') || body !== (m.body || '')
   const priceHit = PRICE.test(subject) || PRICE.test(body)
+  const presentHit = PRESENT.test(body)
   const words = body.trim() ? body.trim().split(/\s+/).length : 0
+
+  // Re-draft: the current version is kept on record (cancelled) and Quincy writes a fresh one,
+  // following Lloyd's note if he gave one.
+  async function redraft() {
+    setBusy('redraft'); setErr('')
+    const { data, error } = await supabase.rpc('marketing_outreach_decide', { p_message: m.id, p_action: 'redraft', p_note: redo || null })
+    if (error) { setBusy(''); setErr(error.message); return }
+    const { data: d, error: e2 } = await supabase.functions.invoke('outreach-draft', { body: { target_id: data?.target_id, instruction: redo || '' } })
+    setBusy('')
+    if (e2 || d?.error || d?.drafted?.[0]?.error) { setErr('The new version failed: ' + (e2?.message || d?.error || d?.drafted?.[0]?.error)); onDone(); return }
+    setRedo(null)
+    onDone()
+  }
 
   async function act(action, note) {
     setBusy(action); setErr('')
@@ -42,6 +58,33 @@ function Draft({ m, settings, onDone, readOnly }) {
         <div style={{ flex: 1 }} />
         <span className="muted" style={{ fontSize: 12 }}>To: <b>{m.to_email}</b> ({m.email_kind === 'personal' ? 'owner\'s own address' : 'shared office address'})</span>
       </div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap', paddingBottom: 10, borderBottom: '1px solid var(--line-2)' }}>
+        <span className="muted" style={{ fontSize: 12 }}>{words} words{m.edited ? ' · edited by you' : ''}</span>
+        {(priceHit || m.flags?.price) && <span style={{ color: 'var(--red)', fontSize: 12.5, fontWeight: 600 }}>Mentions price or money. Remove it before approving.</span>}
+        {presentHit && <span style={{ color: 'var(--red)', fontSize: 12.5, fontWeight: 600 }}>Says you run a company or use Journey now. Use past tense only.</span>}
+        {err && <span style={{ color: 'var(--red)', fontSize: 12.5 }}>{err}</span>}
+        <div style={{ flex: 1 }} />
+        {m.status === 'draft' && <>
+          {changed && <button className="btn" onClick={() => act('save')} disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>}
+          <button className="btn" onClick={() => setRedo(redo === null ? '' : null)} disabled={!!busy} title="Have Quincy write a new version of this email">Re-draft</button>
+          <button className="btn reject" onClick={() => { const why = window.prompt('Skip this company? Quincy won\'t draft to them again.\n\nOptional: why (for your records)', ''); if (why !== null) act('skip', why) }} disabled={!!busy}>Skip</button>
+          <button className="btn approve" onClick={() => act('approve')} disabled={!!busy || priceHit || presentHit || !subject.trim() || !body.trim()}>{busy === 'approve' ? 'Approving…' : changed ? 'Approve with my changes' : 'Approve'}</button>
+        </>}
+        {m.status === 'approved' && <>
+          <span className="muted" style={{ fontSize: 12 }}>Approved {day(m.approved_at)}</span>
+          <button className="btn ghost" onClick={() => act('unapprove')} disabled={!!busy}>Move back to waiting</button>
+        </>}
+        {m.status === 'skipped' && m.decided_note && <span className="muted" style={{ fontSize: 12 }}>Skipped: {m.decided_note}</span>}
+      </div>
+      {redo !== null && m.status === 'draft' && (
+        <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <input autoFocus style={{ ...input, flex: 1, minWidth: 280 }} value={redo} onChange={(e) => setRedo(e.target.value)}
+            placeholder="What should Quincy change? (optional), e.g. lead with their maintenance plans, shorter, friendlier opening"
+            onKeyDown={(e) => { if (e.key === 'Enter') redraft() }} />
+          <button className="btn approve" onClick={redraft} disabled={!!busy}>{busy === 'redraft' ? 'Quincy is rewriting… (about 30 seconds)' : 'Write a new version'}</button>
+          <button className="btn ghost" onClick={() => setRedo(null)} disabled={!!busy}>Cancel</button>
+        </div>
+      )}
       {m.research_basis && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Opening detail from Quincy's research: {m.research_basis}</div>}
       <div style={{ marginTop: 10 }}>
         <input style={{ ...input, width: '100%', fontWeight: 600 }} value={subject} readOnly={readOnly} onChange={(e) => setSubject(e.target.value)} />
@@ -50,22 +93,6 @@ function Draft({ m, settings, onDone, readOnly }) {
           {`${settings?.sign_name || 'Lloyd Brooks'}\n${settings?.sign_title || 'Founder, Journey-HVAC'}\n${settings?.sign_phone || '(844) 625-1351'} · journey-hvac.com\n\nJourney-HVAC (Ventex IQ Corp) · PO Box 1954, Ocala, FL 34478\nDon't want to hear from us? Reply "stop" or use the unsubscribe link.`}
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>The signature and footer above are added automatically when the email is sent.</div>
-      </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
-        <span className="muted" style={{ fontSize: 12 }}>{words} words{m.edited ? ' · edited by you' : ''}</span>
-        {(priceHit || m.flags?.price) && <span style={{ color: 'var(--red)', fontSize: 12.5, fontWeight: 600 }}>Mentions price or money. Remove it before approving.</span>}
-        {err && <span style={{ color: 'var(--red)', fontSize: 12.5 }}>{err}</span>}
-        <div style={{ flex: 1 }} />
-        {m.status === 'draft' && <>
-          {changed && <button className="btn" onClick={() => act('save')} disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>}
-          <button className="btn reject" onClick={() => { const why = window.prompt('Skip this company? Quincy won\'t draft to them again.\n\nOptional: why (for your records)', ''); if (why !== null) act('skip', why) }} disabled={!!busy}>Skip</button>
-          <button className="btn approve" onClick={() => act('approve')} disabled={!!busy || priceHit || !subject.trim() || !body.trim()}>{busy === 'approve' ? 'Approving…' : changed ? 'Approve with my changes' : 'Approve'}</button>
-        </>}
-        {m.status === 'approved' && <>
-          <span className="muted" style={{ fontSize: 12 }}>Approved {day(m.approved_at)}</span>
-          <button className="btn ghost" onClick={() => act('unapprove')} disabled={!!busy}>Move back to waiting</button>
-        </>}
-        {m.status === 'skipped' && m.decided_note && <span className="muted" style={{ fontSize: 12 }}>Skipped: {m.decided_note}</span>}
       </div>
     </div>
   )
