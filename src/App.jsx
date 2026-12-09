@@ -104,6 +104,7 @@ import FieldSuggestions from './FieldSuggestions'
 import PlatformAppUsage from './PlatformAppUsage'
 import AppCustomers from './AppCustomers'
 import SmsOptIn from './SmsOptIn'
+import OutreachOptOut from './OutreachOptOut'
 import SmsPolicy from './SmsPolicy'
 import JoinPlan from './JoinPlan'
 import PayJourney from './JourneyBilling'
@@ -633,6 +634,7 @@ export default function App() {
         <Route path="/unsubscribe/:id" element={<PublicUnsubscribe />} />
         <Route path="/sms-signup" element={<SmsOptIn />} />
         <Route path="/sms-policy" element={<SmsPolicy />} />
+        <Route path="/optout/:token" element={<OutreachOptOut />} />
         <Route path="/join-plan/:propertyId" element={<JoinPlan />} />
         <Route path="/pay/:token" element={<PayJourney />} />
         <Route path="/r/:token" element={<ServiceHub />} />

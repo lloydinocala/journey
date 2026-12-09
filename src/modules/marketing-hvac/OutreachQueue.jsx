@@ -5,13 +5,14 @@
 // that mentions price, or one addressed to someone on the Do Not Contact list.
 import { useEffect, useState } from 'react'
 import { supabase } from '../../utils/supabase'
+import OutreachSending from './OutreachSending'
 
 const fmt = (n) => (n ?? 0).toLocaleString()
 const day = (ts) => (ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
 const input = { padding: '7px 10px', border: '1px solid #cdd7e1', borderRadius: 8, fontSize: 13.5 }
 const PRICE = /(\$\s*\d|\d\s*(dollars|bucks)|\bprice[sd]?\b|\bpricing\b|\bcosts?\b|\bper month\b|\/\s*mo(nth)?\b|\bmonthly fee|\bdiscount|\b\d+\s*%\s*off|\bsubscription fee|\bfees?\b|\bafford)/i
 const PRESENT = /\b(my (own )?(shop|company|business|crew|techs?)|i use (it|journey)|we use (it|journey)|run(s|ning)? (his|my) (own )?(shop|company)|use(s|d)? it (every day|daily) in)\b/i
-const TABS = [['draft', 'Waiting for you'], ['approved', 'Approved (waiting to send)'], ['skipped', 'Skipped'], ['sent', 'Sent']]
+const TABS = [['draft', 'Waiting for you'], ['approved', 'Approved (waiting to send)'], ['skipped', 'Skipped'], ['sent', 'Sent'], ['failed', 'Failed']]
 
 function Draft({ m, settings, onDone, readOnly }) {
   const [subject, setSubject] = useState(m.subject || '')
@@ -123,10 +124,12 @@ export default function OutreachQueue({ settings, saveSetting }) {
 
   const counts = q?.counts || {}
   return (
+    <>
+    <OutreachSending />
     <div className="card mb16" id="todays-queue">
       <div className="card-head" style={{ flexWrap: 'wrap', gap: 8 }}>
         <h3>Today's Queue</h3>
-        <span className="sub">Quincy's first emails, waiting for your OK. Approving does not send: sending stays off until the outreach mailboxes are ready.</span>
+        <span className="sub">Quincy's first emails, waiting for your OK. Approved emails go out only while Sending (above) is on.</span>
         <div className="spacer" />
         <label className="muted" style={{ fontSize: 13 }}>Drafts per day&nbsp;
           <input type="number" min="0" max="200" step="5" key={settings?.draft_daily_cap ?? 20} defaultValue={settings?.draft_daily_cap ?? 20} style={{ ...input, width: 70 }}
@@ -155,5 +158,6 @@ export default function OutreachQueue({ settings, saveSetting }) {
         {(q?.rows || []).map((m) => <Draft key={m.id} m={m} settings={settings} readOnly={m.status !== 'draft'} onDone={() => load(tab)} />)}
       </div>
     </div>
+    </>
   )
 }
