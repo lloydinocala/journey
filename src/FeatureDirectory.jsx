@@ -100,6 +100,7 @@ const EXTRA_FEATURES = [
   { feature: 'My Day (Journey reps: call leads from your phone)', heading: 'Field App', page: 'Field Management → My Day', path: '/tech/field/my-day', show: isJourneyStaff },
   { feature: 'Trade Show Screen (Clara calls live)', heading: 'Journey Platform', page: 'Opened by web address only: /show', path: '/show', show: (p) => p?.role === 'super_admin' },
   { feature: 'Demo Zoom Link (sent in confirmations & reminders)', heading: 'Journey Platform', page: 'Sales & Scheduling → Journey Calendar → 🎥 Demo Zoom link', path: '/journey-calendar', show: (p) => p?.role === 'super_admin' },
+  { feature: 'Prospecting (every Florida HVAC contractor, AI outreach with approval)', heading: 'Journey Platform', page: 'Sales & Scheduling → Prospecting', path: '/marketing/prospecting', show: (p) => p?.role === 'super_admin' },
   { feature: 'Email a Prospect from Journey (confirmations, AI-written emails)', heading: 'Journey Platform', page: 'Sales & Scheduling → Demo Requests & Sales → click an email address', path: '/sales-leads', show: isJourneyStaff },
   { feature: 'My Scorecard (Journey reps)', heading: 'Field App', page: 'Field Management → Scorecard', path: '/tech/field/scorecard', show: isJourneyStaff },
 ]
@@ -126,6 +127,7 @@ const SEARCH_WORDS = {
   '/settings': 'settings collections payment reminders past due dunning business hours branding job types',
   '/field-suggestions': 'field app suggestions ideas feature requests technician suggestion reward pay $50 cash app venmo zelle quincy review duplicate already in journey worth building',
   '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
+  '/marketing/prospecting': 'prospecting prospects outbound cold email lead generation sellbird contractors dbpr license list florida hvac companies counties do not contact opt out unsubscribe pipeline',
   '/sales-leads': 'delete demo delete booking test demo sales leads demo requests clara texting text qr trade show lead follow up email draft quincy texting approval watch twilio 844 toll free registration',
   '/journey-calendar': 'journey calendar demo calendar schedule demos onboarding setup call vendor appointment outside appointment admin calendar customer calendar private drag drop demo requests to schedule zoom in person reminders confirmations just tell it ai booking',
   '/organizations': 'subscribers subscriber companies orgs organizations accounts tenants',

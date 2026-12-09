@@ -7,6 +7,7 @@ import MarketingReviews from './MarketingReviews'
 import EmailSequences from './EmailSequences'
 import MediaLibrary from './MediaLibrary'
 import MarketingAutopilot from './MarketingAutopilot'
+import Prospecting from './Prospecting'
 
 // Each entry rendered in App.jsx as <Route path element={<Component profile={profile} />} />
 export const MARKETING_ROUTES = [
@@ -17,6 +18,7 @@ export const MARKETING_ROUTES = [
   { path: '/marketing/channels', Component: MarketingChannels },
   { path: '/marketing/reviews', Component: MarketingReviews },
   { path: '/marketing/sequences', Component: EmailSequences },
+  { path: '/marketing/prospecting', Component: Prospecting }, // Journey Platform only (super admins)
 ]
 
 // Sidebar category (Layout.jsx). Shown to office roles (not techs).

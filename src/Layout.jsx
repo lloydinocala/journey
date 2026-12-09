@@ -326,6 +326,7 @@ export function buildSections(profile) {
       { key: 'jp-sales', label: 'Sales & Scheduling', icon: 'dispatch', children: [
         { label: 'Journey Calendar', path: '/journey-calendar', highlight: true },
         { label: 'Demo Requests & Sales', path: '/sales-leads', highlight: true },
+        { label: 'Prospecting', path: '/marketing/prospecting' },
         { label: 'Team Desk', path: '/team-desk' },
         { label: 'Journey Follow-ups', path: '/journey-followups' },
         { label: "Quincy's inbox sort", path: '/journey-mail' },
