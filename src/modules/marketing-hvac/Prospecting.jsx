@@ -114,7 +114,7 @@ export default function Prospecting({ profile }) {
 
   function toggleAutopilot() {
     const on = !settings?.research_autopilot
-    if (on && !window.confirm(`Turn on research autopilot?\n\nQuincy will research up to ${settings?.research_daily_cap ?? 100} companies a day in the background, at roughly 10–15 cents each (an estimate). You can turn it off at any time.`)) return
+    if (on && !window.confirm(`Turn on research autopilot?\n\nQuincy will research up to ${settings?.research_daily_cap ?? 100} companies a day in the background, at roughly 20–30 cents each (an estimate). You can turn it off at any time.`)) return
     saveSetting({ research_autopilot: on })
   }
 
@@ -268,7 +268,7 @@ export default function Prospecting({ profile }) {
         <div className="card-body">
           <p className="muted" style={{ margin: '0 0 12px' }}>
             Quincy researches companies in the background every 15 minutes until the daily number is reached: home counties first (Marion, Lake, Sumter, Citrus, Levy, Alachua), then the rest of Florida.
-            At about 10–15 cents per company (an estimate), {fmt(Number(settings?.research_daily_cap ?? 100))} a day is roughly ${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.10))}–${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.15))} a day
+            At about 20–30 cents per company (an estimate; check your Anthropic bill), {fmt(Number(settings?.research_daily_cap ?? 100))} a day is roughly ${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.20))}–${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.30))} a day
             {progress?.waiting ? `, and the remaining ${fmt(progress.waiting)} companies would take about ${fmt(Math.ceil(progress.waiting / Math.max(1, Number(settings?.research_daily_cap ?? 100))))} days` : ''}.
           </p>
           <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 13 }}>
