@@ -430,7 +430,20 @@ export default function Layout({ profile }) {
 
   // openStack = keys of the currently-drilled-into groups (empty = root menu).
   const [openStack, setOpenStack] = useState(() => resolveStack(location.pathname, targets))
-  const [navCollapsed, setNavCollapsed] = useState(false)
+  // Tablets (and narrow windows): the menu becomes a slide-over drawer, opened with the ☰ button and
+  // closed after you pick a page, so the page gets the full width. Wide screens keep the fixed menu.
+  const NARROW_Q = '(max-width: 1180px)'
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(NARROW_Q).matches)
+  useEffect(() => {
+    const mq = window.matchMedia?.(NARROW_Q)
+    if (!mq) return
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener ? mq.addEventListener('change', on) : mq.addListener(on)
+    return () => { mq.removeEventListener ? mq.removeEventListener('change', on) : mq.removeListener(on) }
+  }, [])
+  const [navCollapsed, setNavCollapsed] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1180px)').matches)
+  useEffect(() => { setNavCollapsed(narrow) }, [narrow])
+  useEffect(() => { if (narrow) setNavCollapsed(true) }, [location.pathname, narrow])
   const [logoutShiftId, setLogoutShiftId] = useState(null)
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -589,6 +602,11 @@ export default function Layout({ profile }) {
       )}
       <AnnouncementBanner profile={profile} />
       <header className="app-topbar" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {narrow && (
+          <button type="button" className="tb-menu-btn" onClick={() => setNavCollapsed((c) => !c)} aria-label={navCollapsed ? 'Open menu' : 'Close menu'} aria-expanded={!navCollapsed}>
+            {navCollapsed ? '☰' : '✕'}<span className="tb-menu-label">Menu</span>
+          </button>
+        )}
         <div className="app-topbar-brand" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src="/brand/journey-icon.png" alt="" style={{ height: 36, width: 36, borderRadius: 8, display: 'block', flex: '0 0 auto' }} />
           <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.08 }}>
@@ -610,12 +628,12 @@ export default function Layout({ profile }) {
           const href = settingsHref(sec, location.pathname + location.search, pageTitle(location.pathname))
           return (
             <Link to={href} title={`Settings for this page (${meta.label})`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.14)', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: 13, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>
-              <span aria-hidden="true">⚙</span> Page Settings
+              <span aria-hidden="true">⚙</span><span className="tb-btn-label"> Page Settings</span>
             </Link>
           )
         })()}
         <Link to="/features" title="Find any feature in the app" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.14)', color: '#fff', textDecoration: 'none', fontWeight: 700, fontSize: 13, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.28)', whiteSpace: 'nowrap' }}>
-          <span aria-hidden="true">🧭</span> Find a Feature
+          <span aria-hidden="true">🧭</span><span className="tb-btn-label"> Find a Feature</span>
         </Link>
         </div>
       </header>
@@ -645,9 +663,10 @@ export default function Layout({ profile }) {
           )
         })}
       </nav>
-      <div className="shell-body">
+      <div className={'shell-body' + (narrow ? ' shell-body--narrow' : '')}>
+        {narrow && !navCollapsed && <div className="rail-backdrop" onClick={() => setNavCollapsed(true)} aria-hidden="true" />}
         {navCollapsed ? (
-          <button className="sidebar-panel-reopen" onClick={() => setNavCollapsed(false)} title="Show menu" aria-label="Show menu">›</button>
+          narrow ? null : <button className="sidebar-panel-reopen" onClick={() => setNavCollapsed(false)} title="Show menu" aria-label="Show menu">›</button>
         ) : (
         <nav className="sidebar-rail" aria-label="Main navigation">
           {/* HOME — always pinned at the top; resets to the root menu. */}
