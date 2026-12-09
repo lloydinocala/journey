@@ -39,6 +39,9 @@ export default function Prospecting({ profile }) {
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const [form, setForm] = useState({ email: '', person: '', kind: 'personal' })
+  const [county, setCounty] = useState(null)        // { code, name }
+  const [countyRows, setCountyRows] = useState(null)
+  const [countyFilter, setCountyFilter] = useState('')
 
   async function load() {
     const [{ data: s }, { data: st }, { data: r }, { data: o }] = await Promise.all([
@@ -128,6 +131,37 @@ export default function Prospecting({ profile }) {
     saveXlsx([head, ...rows], 'Counties', 'Journey Prospecting - Florida counties.xlsx')
   }
 
+  const LIST_SELECT = 'id, name, city, zip, county_name, status, is_sole_proprietor, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id)'
+
+  async function openCounty(c) {
+    if (county?.code === c.code) { setCounty(null); setCountyRows(null); return }
+    setCounty({ code: c.code, name: c.name }); setCountyRows(null); setCountyFilter('')
+    const all = []
+    for (let from = 0; ; from += 1000) {
+      const { data } = await supabase.from('marketing_prospect_companies').select(LIST_SELECT)
+        .eq('state', 'FL').eq('county_code', c.code).eq('status', 'active').order('name').range(from, from + 999)
+      all.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
+    setCountyRows(all)
+    setTimeout(() => document.getElementById('county-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
+  function companyRows(list) {
+    return list.map((c) => {
+      const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
+      const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0] || ''
+      return [c.name, c.city, c.zip, c.county_name, c.is_sole_proprietor ? 'Yes' : '', lic.length,
+        [...new Set(lic.map((l) => l.licensee_name))].join('; '),
+        [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp]
+    })
+  }
+  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration']
+
+  function exportCounty() {
+    saveXlsx([COMPANY_HEAD, ...companyRows(countyRows || [])], county.name.slice(0, 30), `Journey Prospecting - ${county.name} County HVAC companies.xlsx`)
+  }
+
   async function exportCompanies() {
     setBusy('export')
     const all = []
@@ -138,14 +172,8 @@ export default function Prospecting({ profile }) {
       all.push(...(data || []))
       if (!data || data.length < 1000) break
     }
-    const head = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration']
-    const rows = all.map((c) => {
-      const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
-      const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0] || ''
-      return [c.name, c.city, c.zip, c.county_name, c.is_sole_proprietor ? 'Yes' : '', lic.length,
-        [...new Set(lic.map((l) => l.licensee_name))].join('; '),
-        [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp]
-    })
+    const head = COMPANY_HEAD
+    const rows = companyRows(all)
     saveXlsx([head, ...rows], 'Florida HVAC', 'Journey Prospecting - Florida HVAC companies.xlsx')
     setBusy('')
   }
@@ -195,7 +223,7 @@ export default function Prospecting({ profile }) {
       <div className="card mb16">
         <div className="card-head">
           <h3>Florida by county</h3>
-          <span className="sub">Click a county to include it in or exclude it from the first campaign</span>
+          <span className="sub">Click a county's name to see its companies</span>
           <div className="spacer" />
           <button className="btn" onClick={exportCounties} disabled={!counties.length}>Download counties (Excel)</button>
           <button className="btn" onClick={exportCompanies} disabled={busy === 'export'}>{busy === 'export' ? 'Preparing…' : 'Download all companies (Excel)'}</button>
@@ -211,7 +239,9 @@ export default function Prospecting({ profile }) {
               {summary === null && <tr><td style={td} colSpan={9}>Loading…</td></tr>}
               {counties.map((c) => (
                 <tr key={c.code} style={excluded.has(c.code) ? { color: 'var(--ink-3)' } : null}>
-                  <td style={td}>{c.name}</td>
+                  <td style={td}>
+                    <button onClick={() => openCounty(c)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--azure)', fontWeight: county?.code === c.code ? 700 : 500, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>{c.name}</button>
+                  </td>
                   <td style={num}>{fmt(c.total)}</td>
                   {STAGES.slice(1).map((s) => <td key={s[0]} style={num}>{c[s[0]] ? fmt(c[s[0]]) : ''}</td>)}
                   <td style={td}>
@@ -225,6 +255,47 @@ export default function Prospecting({ profile }) {
           </table>
         </div>
       </div>
+
+      {county && (
+        <div className="card mb16" id="county-list">
+          <div className="card-head">
+            <h3>{county.name} County</h3>
+            <span className="sub">{countyRows ? `${fmt(countyRows.length)} active HVAC companies` : 'Loading…'}</span>
+            <div className="spacer" />
+            <input style={{ ...input, width: 220, padding: '6px 10px' }} placeholder="Filter by name, city or holder" value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)} />
+            <button className="btn" onClick={exportCounty} disabled={!countyRows?.length}>Download (Excel)</button>
+            <button className="btn ghost" onClick={() => { setCounty(null); setCountyRows(null) }}>Close</button>
+          </div>
+          <div style={{ maxHeight: 520, overflow: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead style={{ position: 'sticky', top: 0, background: '#fff' }}>
+                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Expires</th><th style={th}>Stage</th></tr>
+              </thead>
+              <tbody>
+                {(countyRows || []).filter((c) => {
+                  const f = countyFilter.trim().toLowerCase()
+                  if (!f) return true
+                  return [c.name, c.city, ...(c.marketing_prospect_licenses || []).map((l) => l.licensee_name)].join(' ').toLowerCase().includes(f)
+                }).map((c) => {
+                  const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
+                  const stage = (c.marketing_outreach_targets || []).find((t) => t.org_id === JOURNEY_ORG)?.stage
+                  const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0]
+                  return (
+                    <tr key={c.id}>
+                      <td style={td}><b>{c.name}</b>{c.is_sole_proprietor && <span className="muted"> · sole proprietor</span>}</td>
+                      <td style={td}>{c.city}</td>
+                      <td style={td}>{lic.map((l) => (
+                        <div key={l.license_key}>{l.license_key}{l.license_class ? ` (Class ${l.license_class})` : ''} · {l.licensee_name}</div>))}</td>
+                      <td style={td}>{exp ? day(exp + 'T12:00:00') : '—'}</td>
+                      <td style={td}>{(STAGES.find((s) => s[0] === stage) || [stage, stage || '—'])[1]}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="card mb16">
         <div className="card-head"><h3>Find a company</h3></div>
