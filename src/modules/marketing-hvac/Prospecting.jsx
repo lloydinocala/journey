@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { supabase } from '../../utils/supabase'
+import ProspectCompanies from './ProspectCompanies'
 import './marketing.css'
 
 const JOURNEY_ORG = '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
@@ -40,10 +41,9 @@ export default function Prospecting({ profile }) {
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const [form, setForm] = useState({ email: '', person: '', kind: 'personal' })
-  const [county, setCounty] = useState(null)        // { code, name }
-  const [countyRows, setCountyRows] = useState(null)
-  const [countyFilter, setCountyFilter] = useState('')
-  const [openRow, setOpenRow] = useState(null)
+  const [county, setCounty] = useState(null)        // county code shown in the Companies list (null = all of Florida)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [pb, setPb] = useState(null)                  // playbook decisions being edited
   const [progress, setProgress] = useState(null)
 
   async function load() {
@@ -143,91 +143,44 @@ export default function Prospecting({ profile }) {
     saveXlsx([head, ...rows], 'Counties', 'Journey Prospecting - Florida counties.xlsx')
   }
 
-  const LIST_SELECT = 'id, name, trade_name, city, zip, county_name, status, is_sole_proprietor, website, business_phone, facebook_url, google_business_url, contact_form_url, listing_urls, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id, fit_score, fit_reason, research_note, research_status, research_sources, researched_at, research_pass), marketing_prospect_contacts(email, email_kind, full_name, email_source_url)'
-
-  async function openCounty(c) {
-    if (county?.code === c.code) { setCounty(null); setCountyRows(null); return }
-    setCounty({ code: c.code, name: c.name }); setCountyRows(null); setCountyFilter('')
-    await loadCounty(c, true)
+  function showCounty(code) {
+    setCounty(code)
+    setTimeout(() => document.getElementById('prospect-companies')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
+  const countyName = county == null ? 'Florida' : (counties.find((c) => c.code === county)?.name || 'this county')
 
-  async function loadCounty(c, scroll) {
-    const all = []
-    for (let from = 0; ; from += 1000) {
-      let qq = supabase.from('marketing_prospect_companies').select(LIST_SELECT).eq('state', 'FL').eq('status', 'active')
-      qq = c.code === '' ? qq.or('county_code.is.null,county_code.eq.') : qq.eq('county_code', c.code)
-      const { data } = await qq.order('name').range(from, from + 999)
-      all.push(...(data || []))
-      if (!data || data.length < 1000) break
+  async function runResearch(recheck) {
+    setBusy(recheck ? 'recheck' : 'research'); setNote('')
+    const body = recheck ? { recheck: true, limit: 5 } : { limit: 5 }
+    if (county != null) body.county_code = county
+    if (recheck) {
+      const { data: d } = await supabase.rpc('marketing_prospect_company_rows', { p_county: county, p_researched_only: true, p_search: null, p_missing: 'any', p_limit: 200, p_offset: 0 })
+      body.company_ids = (d?.rows || []).filter((c) => (c.research_pass ?? 1) < 2 && ['found', 'no_web_presence'].includes(c.research_status)).slice(0, 5).map((c) => c.id)
+      if (!body.company_ids.length) { setBusy(''); setNote(`No companies in ${countyName} are waiting for a second look.`); return }
     }
-    setCountyRows(all)
-    if (scroll) setTimeout(() => document.getElementById('county-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
-  }
-
-  async function researchBatch() {
-    setBusy('research'); setNote('')
-    const { data, error } = await supabase.functions.invoke('prospect-research', { body: { county_code: county.code, limit: 5 } })
+    const { data, error } = await supabase.functions.invoke('prospect-research', { body })
     setBusy('')
     if (error || data?.error) { setNote('Research failed: ' + (error?.message || data?.error)); return }
     const done = data?.done || []
-    setNote(done.length ? `Quincy researched ${done.length} ${county.name} companies: ` + done.map((d) => d.error ? `${d.company} (failed)` : `${d.company} (fit ${d.fit ?? '—'})`).join(', ') + '.'
-      : (data?.note || 'Nothing left to research in this county.'))
-    await loadCounty(county, false)
+    setNote(done.length ? (recheck ? 'Second look: ' : 'Researched: ') + done.map((d) => d.error ? `${d.company} (failed)` : `${d.company} (${[d.phone && 'phone', d.website && 'website', d.form && 'contact form', d.emails && `${d.emails} email${d.emails > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'nothing found'})`).join('; ') + '.'
+      : (data?.note || 'Nothing left to research here.'))
+    setReloadKey((k) => k + 1)
     load()
   }
 
-  // Researched companies in this county still missing a phone, website or email, not yet given a second look
-  const needsSecondLook = (countyRows || []).filter((c) => {
-    const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
-    const hasEmail = (c.marketing_prospect_contacts || []).some((x) => x.email)
-    return t.researched_at && (t.research_pass ?? 1) < 2 && ['found', 'no_web_presence'].includes(t.research_status) && (!c.business_phone || !c.website || !hasEmail)
-  })
-
-  async function secondLook() {
-    setBusy('recheck'); setNote('')
-    const ids = needsSecondLook.slice(0, 5).map((c) => c.id)
-    const { data, error } = await supabase.functions.invoke('prospect-research', { body: { recheck: true, company_ids: ids, limit: 5 } })
-    setBusy('')
-    if (error || data?.error) { setNote('Second look failed: ' + (error?.message || data?.error)); return }
-    const done = data?.done || []
-    setNote(done.length ? 'Second look: ' + done.map((d) => d.error ? `${d.company} (failed)` : `${d.company} (${[d.phone && 'phone', d.website && 'website', d.form && 'contact form', d.emails && `${d.emails} email${d.emails > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'nothing new'})`).join('; ') + '.' : (data?.note || 'Nothing to recheck.'))
-    await loadCounty(county, false)
-    load()
-  }
-
-  function companyRows(list) {
-    return list.map((c) => {
-      const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
-      const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0] || ''
-      const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
-      const emails = (c.marketing_prospect_contacts || []).map((x) => x.email).filter(Boolean)
-      return [c.name, c.city, c.zip, c.county_name, c.is_sole_proprietor ? 'Yes' : '', lic.length,
-        [...new Set(lic.map((l) => l.licensee_name))].join('; '),
-        [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp,
-        c.trade_name || '', c.website || '', c.business_phone ? phoneFmt(c.business_phone) : '', emails.join('; '), c.contact_form_url || '', c.facebook_url || '', c.google_business_url || '',
-        (c.listing_urls || []).map((l) => `${l.site}: ${l.url}`).join(' | '), t.research_pass >= 2 ? 'Yes' : '', t.fit_score ?? '', t.fit_reason || '', t.research_note || '']
+  function editPlaybook() {
+    setPb({
+      fit_cutoff: settings?.fit_cutoff ?? 60, sequence_emails: settings?.sequence_emails ?? 3, sign_name: settings?.sign_name || 'Lloyd Brooks',
+      sign_title: settings?.sign_title || 'Founder, Journey-HVAC', sign_phone: settings?.sign_phone || '(844) 625-1351',
+      mention_offer: settings?.mention_offer || 'call_only', playbook_notes: settings?.playbook_notes || '',
     })
   }
-  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration', 'Advertises as', 'Website', 'Business phone', 'Business email', 'Website contact form', 'Facebook page', 'Google listing', 'Other listings', 'Second look done', 'Fit (0-100)', 'Why', 'Research note']
-
-  function exportCounty() {
-    saveXlsx([COMPANY_HEAD, ...companyRows(countyRows || [])], county.name.slice(0, 30), `Journey Prospecting - ${county.name} County HVAC companies.xlsx`)
-  }
-
-  async function exportCompanies() {
-    setBusy('export')
-    const all = []
-    for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('marketing_prospect_companies')
-        .select(LIST_SELECT)
-        .eq('state', 'FL').eq('status', 'active').order('county_name').order('name').range(from, from + 999)
-      all.push(...(data || []))
-      if (!data || data.length < 1000) break
-    }
-    const head = COMPANY_HEAD
-    const rows = companyRows(all)
-    saveXlsx([head, ...rows], 'Florida HVAC', 'Journey Prospecting - Florida HVAC companies.xlsx')
-    setBusy('')
+  async function savePlaybook(approve) {
+    const patch = { ...pb, fit_cutoff: Math.max(0, Math.min(100, Number(pb.fit_cutoff) || 60)), sequence_emails: Number(pb.sequence_emails) === 2 ? 2 : 3 }
+    if (approve) { patch.playbook_approved_at = new Date().toISOString(); patch.playbook_approved_by = profile?.id }
+    await saveSetting(patch)
+    setPb(null)
+    setNote(approve ? 'Playbook approved. Quincy will draft emails this way once drafting is built.' : 'Playbook decisions saved.')
   }
 
   if (!isSuper) {
@@ -315,11 +268,61 @@ export default function Prospecting({ profile }) {
 
       <div className="card mb16">
         <div className="card-head">
+          <h3>Outreach playbook decisions</h3>
+          <span className="sub">From "Journey Outreach Playbook Draft"; how Quincy will write and who gets emailed</span>
+          <span className="tag" style={settings?.playbook_approved_at ? { background: 'var(--green-soft)', color: 'var(--green)' } : { background: 'var(--amber-soft)', color: 'var(--amber)' }}>
+            {settings?.playbook_approved_at ? `Approved ${day(settings.playbook_approved_at)}` : 'Not approved yet'}
+          </span>
+          <div className="spacer" />
+          {!pb && <button className="btn" onClick={editPlaybook}>Edit</button>}
+        </div>
+        <div className="card-body">
+          {!pb ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, fontSize: 13 }}>
+              <div><div className="muted">Who gets an email</div><b>Fit score {settings?.fit_cutoff ?? 60} or higher</b></div>
+              <div><div className="muted">Emails per company</div><b>{(settings?.sequence_emails ?? 3) === 2 ? 'First email + 1 follow-up' : 'First email + 2 follow-ups'}</b></div>
+              <div><div className="muted">Signed as</div><b>{settings?.sign_name || 'Lloyd Brooks'}, {settings?.sign_title || 'Founder, Journey-HVAC'}</b></div>
+              <div><div className="muted">Phone in signature</div><b>{settings?.sign_phone || '(844) 625-1351'}</b></div>
+              <div><div className="muted">The offer</div><b>{{ call_only: 'A 15-minute call or demo only', trial: 'Call or demo, mention the free trial', price: 'Call or demo, mention trial and price' }[settings?.mention_offer || 'call_only']}</b></div>
+              {settings?.playbook_notes && <div style={{ gridColumn: '1 / -1' }}><div className="muted">Your changes to the offer and tone</div><div style={{ whiteSpace: 'pre-wrap' }}>{settings.playbook_notes}</div></div>}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gap: 12, fontSize: 13, maxWidth: 760 }}>
+              <label>1. Changes to the offer and tone (leave empty if the draft is right)<br />
+                <textarea rows={3} style={{ ...input, width: '100%' }} value={pb.playbook_notes} onChange={(e) => setPb({ ...pb, playbook_notes: e.target.value })} /></label>
+              <label>2. Email companies with a fit score of at least&nbsp;
+                <input type="number" min="0" max="100" style={{ ...input, width: 80 }} value={pb.fit_cutoff} onChange={(e) => setPb({ ...pb, fit_cutoff: e.target.value })} /></label>
+              <label>3. Emails per company&nbsp;
+                <select style={input} value={pb.sequence_emails} onChange={(e) => setPb({ ...pb, sequence_emails: Number(e.target.value) })}>
+                  <option value={3}>First email + 2 follow-ups</option><option value={2}>First email + 1 follow-up</option>
+                </select></label>
+              <div>4. Signed as&nbsp;
+                <input style={{ ...input, width: 180 }} value={pb.sign_name} onChange={(e) => setPb({ ...pb, sign_name: e.target.value })} />&nbsp;
+                <input style={{ ...input, width: 240 }} value={pb.sign_title} onChange={(e) => setPb({ ...pb, sign_title: e.target.value })} /></div>
+              <label>5. The offer&nbsp;
+                <select style={input} value={pb.mention_offer} onChange={(e) => setPb({ ...pb, mention_offer: e.target.value })}>
+                  <option value="call_only">A 15-minute call or demo only (no price, no trial)</option>
+                  <option value="trial">Call or demo, and mention the free trial</option>
+                  <option value="price">Call or demo, and mention the trial and price</option>
+                </select></label>
+              <label>6. Phone number in the signature&nbsp;
+                <input style={{ ...input, width: 180 }} value={pb.sign_phone} onChange={(e) => setPb({ ...pb, sign_phone: e.target.value })} /></label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn approve" onClick={() => savePlaybook(true)}>Save and approve</button>
+                <button className="btn" onClick={() => savePlaybook(false)}>Save without approving</button>
+                <button className="btn ghost" onClick={() => setPb(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="card mb16">
+        <div className="card-head">
           <h3>Florida by county</h3>
-          <span className="sub">Click a county's name to see its companies</span>
+          <span className="sub">Click a county's name to see its companies below</span>
           <div className="spacer" />
           <button className="btn" onClick={exportCounties} disabled={!counties.length}>Download counties (Excel)</button>
-          <button className="btn" onClick={exportCompanies} disabled={busy === 'export'}>{busy === 'export' ? 'Preparing…' : 'Download all companies (Excel)'}</button>
         </div>
         <div style={{ maxHeight: 460, overflow: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -333,7 +336,7 @@ export default function Prospecting({ profile }) {
               {counties.map((c) => (
                 <tr key={c.code} style={excluded.has(c.code) ? { color: 'var(--ink-3)' } : null}>
                   <td style={td}>
-                    <button onClick={() => openCounty(c)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--azure)', fontWeight: county?.code === c.code ? 700 : 500, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>{c.name}</button>
+                    <button onClick={() => showCounty(c.code)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--azure)', fontWeight: county === c.code ? 700 : 500, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>{c.name}</button>
                   </td>
                   <td style={num}>{fmt(c.total)}</td>
                   {STAGES.slice(1).map((s) => <td key={s[0]} style={num}>{c[s[0]] ? fmt(c[s[0]]) : ''}</td>)}
@@ -349,81 +352,11 @@ export default function Prospecting({ profile }) {
         </div>
       </div>
 
-      {county && (
-        <div className="card mb16" id="county-list">
-          <div className="card-head">
-            <h3>{county.name} County</h3>
-            <span className="sub">{countyRows ? `${fmt(countyRows.length)} active HVAC companies · ${fmt(countyRows.filter((c) => (c.marketing_outreach_targets || []).some((t) => t.org_id === JOURNEY_ORG && t.researched_at)).length)} researched · click a researched company for details` : 'Loading…'}</span>
-            <div className="spacer" />
-            <input style={{ ...input, width: 220, padding: '6px 10px' }} placeholder="Filter by name, city or holder" value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)} />
-            <button className="btn approve" onClick={researchBatch} disabled={busy === 'research' || !countyRows}>{busy === 'research' ? 'Quincy is researching… (about a minute)' : 'Research next 5'}</button>
-            {needsSecondLook.length > 0 && <button className="btn" onClick={secondLook} disabled={busy === 'recheck'} title="A deeper search for companies still missing a phone, website or email">{busy === 'recheck' ? 'Quincy is looking again… (about 2 minutes)' : `Second look (${Math.min(5, needsSecondLook.length)} of ${needsSecondLook.length})`}</button>}
-            <button className="btn" onClick={exportCounty} disabled={!countyRows?.length}>Download (Excel)</button>
-            <button className="btn ghost" onClick={() => { setCounty(null); setCountyRows(null) }}>Close</button>
-          </div>
-          <div style={{ maxHeight: 520, overflow: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead style={{ position: 'sticky', top: 0, background: '#fff' }}>
-                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Phone</th><th style={th}>Email</th><th style={th}>Online</th><th style={{ ...th, textAlign: 'right' }}>Fit</th><th style={th}>Stage</th></tr>
-              </thead>
-              <tbody>
-                {(countyRows || []).filter((c) => {
-                  const f = countyFilter.trim().toLowerCase()
-                  if (!f) return true
-                  return [c.name, c.city, ...(c.marketing_prospect_licenses || []).map((l) => l.licensee_name)].join(' ').toLowerCase().includes(f)
-                }).map((c) => {
-                  const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
-                  const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
-                  const emails = (c.marketing_prospect_contacts || []).filter((x) => x.email)
-                  const open = openRow === c.id
-                  const fitColor = t.fit_score >= 70 ? 'var(--green)' : t.fit_score >= 40 ? 'var(--amber)' : 'var(--ink-3)'
-                  return (
-                    <Fragment key={c.id}>
-                      <tr onClick={() => t.researched_at && setOpenRow(open ? null : c.id)} style={{ cursor: t.researched_at ? 'pointer' : 'default', background: open ? 'var(--azure-soft)' : undefined }}>
-                        <td style={td}><b>{c.name}</b>{c.is_sole_proprietor && <span className="muted"> · sole proprietor</span>}{t.researched_at && <span className="muted"> {open ? '▾' : '▸'}</span>}</td>
-                        <td style={td}>{c.city}</td>
-                        <td style={td}>{lic.map((l) => (
-                          <div key={l.license_key}>{l.license_key}{l.license_class ? ` (Class ${l.license_class})` : ''} · {l.licensee_name}</div>))}</td>
-                        <td style={{ ...td, whiteSpace: 'nowrap' }}>{c.business_phone ? phoneFmt(c.business_phone) : ''}</td>
-                        <td style={td}>{emails.map((x) => <div key={x.email}>{x.email}</div>)}</td>
-                        <td style={{ ...td, whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                          {c.website && <a href={c.website} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Site</a>}
-                          {c.contact_form_url && <a href={c.contact_form_url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Form</a>}
-                          {c.facebook_url && <a href={c.facebook_url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Facebook</a>}
-                          {c.google_business_url && <a href={c.google_business_url} target="_blank" rel="noreferrer">Google</a>}
-                        </td>
-                        <td style={{ ...num, color: fitColor, fontWeight: 600 }}>{t.fit_score ?? ''}</td>
-                        <td style={td}>{(STAGES.find((s) => s[0] === t.stage) || [t.stage, t.stage === 'archived' ? 'Set aside' : (t.stage || '—')])[1]}</td>
-                      </tr>
-                      {open && (
-                        <tr><td colSpan={8} style={{ ...td, background: 'var(--azure-soft)', padding: '10px 14px 14px' }}>
-                          <div style={{ fontSize: 13, lineHeight: 1.55 }}>
-                            <div><b>Why this fit:</b> {t.fit_reason}</div>
-                            <div style={{ marginTop: 6 }}><b>Quincy's research:</b> {t.research_note}</div>
-                            {c.trade_name && <div style={{ marginTop: 6 }}><b>Advertises as:</b> {c.trade_name}</div>}
-                            {c.website && <div style={{ marginTop: 6 }}><b>Website:</b> <a href={c.website} target="_blank" rel="noreferrer">{c.website}</a></div>}
-                            {c.contact_form_url && <div style={{ marginTop: 6 }}><b>Website contact form:</b> <a href={c.contact_form_url} target="_blank" rel="noreferrer">{c.contact_form_url}</a></div>}
-                            {c.facebook_url && <div style={{ marginTop: 6 }}><b>Facebook:</b> <a href={c.facebook_url} target="_blank" rel="noreferrer">{c.facebook_url}</a></div>}
-                            {c.google_business_url && <div style={{ marginTop: 6 }}><b>Google listing:</b> <a href={c.google_business_url} target="_blank" rel="noreferrer">open</a></div>}
-                            {(c.listing_urls || []).length > 0 && (
-                              <div style={{ marginTop: 6 }}><b>Other listings:</b> {(c.listing_urls || []).map((l, i) => <a key={i} href={l.url} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{l.site || 'link'}</a>)}</div>
-                            )}
-                            {(t.research_sources || []).length > 0 && (
-                              <div style={{ marginTop: 6 }}><b>Sources:</b> {(t.research_sources || []).map((u, i) => (
-                                <a key={i} href={u} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{(() => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'link' } })()}</a>))}</div>
-                            )}
-                            <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>Researched {day(t.researched_at)}{t.research_pass >= 2 ? ' (with a second look)' : ''} from public web pages. Check anything important before relying on it.</div>
-                          </div>
-                        </td></tr>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <ProspectCompanies counties={counties} county={county} setCounty={setCounty} onChanged={load} reloadKey={reloadKey}
+        actions={<>
+          <button className="btn approve" onClick={() => runResearch(false)} disabled={!!busy} title={`Research the next 5 not-yet-researched companies in ${countyName}`}>{busy === 'research' ? 'Researching… (about a minute)' : 'Research next 5'}</button>
+          <button className="btn" onClick={() => runResearch(true)} disabled={!!busy} title={`A deeper search for companies in ${countyName} still missing a phone, website or email`}>{busy === 'recheck' ? 'Looking again… (about 2 minutes)' : 'Second look (5)'}</button>
+        </>} />
 
       <div className="card mb16">
         <div className="card-head"><h3>Find a company</h3></div>
