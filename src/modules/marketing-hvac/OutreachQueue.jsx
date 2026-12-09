@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../utils/supabase'
 import OutreachSending from './OutreachSending'
+import OutreachReplies from './OutreachReplies'
 
 const fmt = (n) => (n ?? 0).toLocaleString()
 const day = (ts) => (ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
@@ -126,6 +127,7 @@ export default function OutreachQueue({ settings, saveSetting }) {
   return (
     <>
     <OutreachSending />
+    <OutreachReplies />
     <div className="card mb16" id="todays-queue">
       <div className="card-head" style={{ flexWrap: 'wrap', gap: 8 }}>
         <h3>Today's Queue</h3>
