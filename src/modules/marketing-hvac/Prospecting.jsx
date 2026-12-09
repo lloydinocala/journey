@@ -72,7 +72,7 @@ export default function Prospecting({ profile }) {
       m[k][r.stage] = (m[k][r.stage] || 0) + Number(r.companies)
       m[k].total += Number(r.companies)
     }
-    return Object.values(m).sort((a, b) => b.total - a.total)
+    return Object.values(m).sort((a, b) => String(a.name).localeCompare(String(b.name)))
   }, [summary])
   const excluded = new Set(settings?.exclude_counties || [])
   const inPipeline = counties.reduce((t, c) => t + c.total, 0)
