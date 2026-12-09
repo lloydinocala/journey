@@ -74,12 +74,14 @@ export default function Prospecting({ profile }) {
   const counties = useMemo(() => {
     const m = {}
     for (const r of summary || []) {
-      const k = r.county_code || '?'
+      const k = r.county_code ?? ''
       m[k] = m[k] || { code: k, name: r.county_name, total: 0 }
       m[k][r.stage] = (m[k][r.stage] || 0) + Number(r.companies)
       m[k].total += Number(r.companies)
     }
-    return Object.values(m).sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    // Florida counties A-Z, then companies with no address, then out-of-state companies A-Z
+    const rank = (c) => (String(c.name).startsWith('Out of state') ? 2 : (c.code === '' || c.code === '99') ? 1 : 0)
+    return Object.values(m).sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
   }, [summary])
   const excluded = new Set(settings?.exclude_counties || [])
   const inPipeline = counties.reduce((t, c) => t + c.total, 0)
@@ -141,7 +143,7 @@ export default function Prospecting({ profile }) {
     saveXlsx([head, ...rows], 'Counties', 'Journey Prospecting - Florida counties.xlsx')
   }
 
-  const LIST_SELECT = 'id, name, city, zip, county_name, status, is_sole_proprietor, website, business_phone, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id, fit_score, fit_reason, research_note, research_status, research_sources, researched_at), marketing_prospect_contacts(email, email_kind, full_name, email_source_url)'
+  const LIST_SELECT = 'id, name, trade_name, city, zip, county_name, status, is_sole_proprietor, website, business_phone, facebook_url, google_business_url, contact_form_url, listing_urls, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id, fit_score, fit_reason, research_note, research_status, research_sources, researched_at, research_pass), marketing_prospect_contacts(email, email_kind, full_name, email_source_url)'
 
   async function openCounty(c) {
     if (county?.code === c.code) { setCounty(null); setCountyRows(null); return }
@@ -152,8 +154,9 @@ export default function Prospecting({ profile }) {
   async function loadCounty(c, scroll) {
     const all = []
     for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('marketing_prospect_companies').select(LIST_SELECT)
-        .eq('state', 'FL').eq('county_code', c.code).eq('status', 'active').order('name').range(from, from + 999)
+      let qq = supabase.from('marketing_prospect_companies').select(LIST_SELECT).eq('state', 'FL').eq('status', 'active')
+      qq = c.code === '' ? qq.or('county_code.is.null,county_code.eq.') : qq.eq('county_code', c.code)
+      const { data } = await qq.order('name').range(from, from + 999)
       all.push(...(data || []))
       if (!data || data.length < 1000) break
     }
@@ -173,6 +176,25 @@ export default function Prospecting({ profile }) {
     load()
   }
 
+  // Researched companies in this county still missing a phone, website or email, not yet given a second look
+  const needsSecondLook = (countyRows || []).filter((c) => {
+    const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
+    const hasEmail = (c.marketing_prospect_contacts || []).some((x) => x.email)
+    return t.researched_at && (t.research_pass ?? 1) < 2 && ['found', 'no_web_presence'].includes(t.research_status) && (!c.business_phone || !c.website || !hasEmail)
+  })
+
+  async function secondLook() {
+    setBusy('recheck'); setNote('')
+    const ids = needsSecondLook.slice(0, 5).map((c) => c.id)
+    const { data, error } = await supabase.functions.invoke('prospect-research', { body: { recheck: true, company_ids: ids, limit: 5 } })
+    setBusy('')
+    if (error || data?.error) { setNote('Second look failed: ' + (error?.message || data?.error)); return }
+    const done = data?.done || []
+    setNote(done.length ? 'Second look: ' + done.map((d) => d.error ? `${d.company} (failed)` : `${d.company} (${[d.phone && 'phone', d.website && 'website', d.form && 'contact form', d.emails && `${d.emails} email${d.emails > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'nothing new'})`).join('; ') + '.' : (data?.note || 'Nothing to recheck.'))
+    await loadCounty(county, false)
+    load()
+  }
+
   function companyRows(list) {
     return list.map((c) => {
       const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
@@ -182,10 +204,11 @@ export default function Prospecting({ profile }) {
       return [c.name, c.city, c.zip, c.county_name, c.is_sole_proprietor ? 'Yes' : '', lic.length,
         [...new Set(lic.map((l) => l.licensee_name))].join('; '),
         [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp,
-        c.website || '', c.business_phone ? phoneFmt(c.business_phone) : '', emails.join('; '), t.fit_score ?? '', t.fit_reason || '', t.research_note || '']
+        c.trade_name || '', c.website || '', c.business_phone ? phoneFmt(c.business_phone) : '', emails.join('; '), c.contact_form_url || '', c.facebook_url || '', c.google_business_url || '',
+        (c.listing_urls || []).map((l) => `${l.site}: ${l.url}`).join(' | '), t.research_pass >= 2 ? 'Yes' : '', t.fit_score ?? '', t.fit_reason || '', t.research_note || '']
     })
   }
-  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration', 'Website', 'Business phone', 'Business email', 'Fit (0-100)', 'Why', 'Research note']
+  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration', 'Advertises as', 'Website', 'Business phone', 'Business email', 'Website contact form', 'Facebook page', 'Google listing', 'Other listings', 'Second look done', 'Fit (0-100)', 'Why', 'Research note']
 
   function exportCounty() {
     saveXlsx([COMPANY_HEAD, ...companyRows(countyRows || [])], county.name.slice(0, 30), `Journey Prospecting - ${county.name} County HVAC companies.xlsx`)
@@ -268,14 +291,22 @@ export default function Prospecting({ profile }) {
         <div className="card-body">
           <p className="muted" style={{ margin: '0 0 12px' }}>
             Quincy researches companies in the background every 15 minutes until the daily number is reached: home counties first (Marion, Lake, Sumter, Citrus, Levy, Alachua), then the rest of Florida.
+            In each county it first researches every company, then gives a deeper second look to any still missing a phone, website or email.
             At about 20–30 cents per company (an estimate; check your Anthropic bill), {fmt(Number(settings?.research_daily_cap ?? 100))} a day is roughly ${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.20))}–${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.30))} a day
             {progress?.waiting ? `, and the remaining ${fmt(progress.waiting)} companies would take about ${fmt(Math.ceil(progress.waiting / Math.max(1, Number(settings?.research_daily_cap ?? 100))))} days` : ''}.
           </p>
           <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 13 }}>
             <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.today)}</b><div className="muted">researched today</div></div>
             <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.researched)}</b><div className="muted">researched in all</div></div>
-            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_phone)}</b><div className="muted">with a business phone</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.operating)}</b><div className="muted">operating HVAC companies</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.operating_with_phone)}</b><div className="muted">of those with a business phone</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_website)}</b><div className="muted">with a website</div></div>
             <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_email)}</b><div className="muted">with a published email</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_form)}</b><div className="muted">with a website contact form</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_facebook)}</b><div className="muted">with a Facebook page</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.no_presence)}</b><div className="muted">no web presence found</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.set_aside)}</b><div className="muted">closed or not HVAC</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.second_look_waiting)}</b><div className="muted">waiting for a second look</div></div>
             <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.waiting)}</b><div className="muted">still waiting</div></div>
             {progress?.errors > 0 && <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18, color: 'var(--red)' }}>{fmt(progress.errors)}</b><div className="muted">couldn't be researched</div></div>}
           </div>
@@ -326,13 +357,14 @@ export default function Prospecting({ profile }) {
             <div className="spacer" />
             <input style={{ ...input, width: 220, padding: '6px 10px' }} placeholder="Filter by name, city or holder" value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)} />
             <button className="btn approve" onClick={researchBatch} disabled={busy === 'research' || !countyRows}>{busy === 'research' ? 'Quincy is researching… (about a minute)' : 'Research next 5'}</button>
+            {needsSecondLook.length > 0 && <button className="btn" onClick={secondLook} disabled={busy === 'recheck'} title="A deeper search for companies still missing a phone, website or email">{busy === 'recheck' ? 'Quincy is looking again… (about 2 minutes)' : `Second look (${Math.min(5, needsSecondLook.length)} of ${needsSecondLook.length})`}</button>}
             <button className="btn" onClick={exportCounty} disabled={!countyRows?.length}>Download (Excel)</button>
             <button className="btn ghost" onClick={() => { setCounty(null); setCountyRows(null) }}>Close</button>
           </div>
           <div style={{ maxHeight: 520, overflow: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ position: 'sticky', top: 0, background: '#fff' }}>
-                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Phone</th><th style={th}>Email</th><th style={{ ...th, textAlign: 'right' }}>Fit</th><th style={th}>Stage</th></tr>
+                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Phone</th><th style={th}>Email</th><th style={th}>Online</th><th style={{ ...th, textAlign: 'right' }}>Fit</th><th style={th}>Stage</th></tr>
               </thead>
               <tbody>
                 {(countyRows || []).filter((c) => {
@@ -354,20 +386,33 @@ export default function Prospecting({ profile }) {
                           <div key={l.license_key}>{l.license_key}{l.license_class ? ` (Class ${l.license_class})` : ''} · {l.licensee_name}</div>))}</td>
                         <td style={{ ...td, whiteSpace: 'nowrap' }}>{c.business_phone ? phoneFmt(c.business_phone) : ''}</td>
                         <td style={td}>{emails.map((x) => <div key={x.email}>{x.email}</div>)}</td>
+                        <td style={{ ...td, whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                          {c.website && <a href={c.website} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Site</a>}
+                          {c.contact_form_url && <a href={c.contact_form_url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Form</a>}
+                          {c.facebook_url && <a href={c.facebook_url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>Facebook</a>}
+                          {c.google_business_url && <a href={c.google_business_url} target="_blank" rel="noreferrer">Google</a>}
+                        </td>
                         <td style={{ ...num, color: fitColor, fontWeight: 600 }}>{t.fit_score ?? ''}</td>
                         <td style={td}>{(STAGES.find((s) => s[0] === t.stage) || [t.stage, t.stage === 'archived' ? 'Set aside' : (t.stage || '—')])[1]}</td>
                       </tr>
                       {open && (
-                        <tr><td colSpan={7} style={{ ...td, background: 'var(--azure-soft)', padding: '10px 14px 14px' }}>
+                        <tr><td colSpan={8} style={{ ...td, background: 'var(--azure-soft)', padding: '10px 14px 14px' }}>
                           <div style={{ fontSize: 13, lineHeight: 1.55 }}>
                             <div><b>Why this fit:</b> {t.fit_reason}</div>
                             <div style={{ marginTop: 6 }}><b>Quincy's research:</b> {t.research_note}</div>
+                            {c.trade_name && <div style={{ marginTop: 6 }}><b>Advertises as:</b> {c.trade_name}</div>}
                             {c.website && <div style={{ marginTop: 6 }}><b>Website:</b> <a href={c.website} target="_blank" rel="noreferrer">{c.website}</a></div>}
+                            {c.contact_form_url && <div style={{ marginTop: 6 }}><b>Website contact form:</b> <a href={c.contact_form_url} target="_blank" rel="noreferrer">{c.contact_form_url}</a></div>}
+                            {c.facebook_url && <div style={{ marginTop: 6 }}><b>Facebook:</b> <a href={c.facebook_url} target="_blank" rel="noreferrer">{c.facebook_url}</a></div>}
+                            {c.google_business_url && <div style={{ marginTop: 6 }}><b>Google listing:</b> <a href={c.google_business_url} target="_blank" rel="noreferrer">open</a></div>}
+                            {(c.listing_urls || []).length > 0 && (
+                              <div style={{ marginTop: 6 }}><b>Other listings:</b> {(c.listing_urls || []).map((l, i) => <a key={i} href={l.url} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{l.site || 'link'}</a>)}</div>
+                            )}
                             {(t.research_sources || []).length > 0 && (
                               <div style={{ marginTop: 6 }}><b>Sources:</b> {(t.research_sources || []).map((u, i) => (
                                 <a key={i} href={u} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{(() => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'link' } })()}</a>))}</div>
                             )}
-                            <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>Researched {day(t.researched_at)} from public web pages. Check anything important before relying on it.</div>
+                            <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>Researched {day(t.researched_at)}{t.research_pass >= 2 ? ' (with a second look)' : ''} from public web pages. Check anything important before relying on it.</div>
                           </div>
                         </td></tr>
                       )}
