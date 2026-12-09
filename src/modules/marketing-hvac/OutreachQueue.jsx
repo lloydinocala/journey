@@ -32,7 +32,7 @@ function Draft({ m, settings, onDone, readOnly }) {
     setBusy('redraft'); setErr('')
     const { data, error } = await supabase.rpc('marketing_outreach_decide', { p_message: m.id, p_action: 'redraft', p_note: redo || null })
     if (error) { setBusy(''); setErr(error.message); return }
-    const { data: d, error: e2 } = await supabase.functions.invoke('outreach-draft', { body: { target_id: data?.target_id, instruction: redo || '' } })
+    const { data: d, error: e2 } = await supabase.functions.invoke('outreach-draft', { body: { target_id: data?.target_id, step: m.step, instruction: redo || '' } })
     setBusy('')
     if (e2 || d?.error || d?.drafted?.[0]?.error) { setErr('The new version failed: ' + (e2?.message || d?.error || d?.drafted?.[0]?.error)); onDone(); return }
     setRedo(null)
@@ -54,6 +54,7 @@ function Draft({ m, settings, onDone, readOnly }) {
     <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14, marginBottom: 12, background: '#fff' }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 15 }}>{m.trade_name || m.company}</b>
+        {m.step > 1 && <span style={{ fontSize: 12, fontWeight: 600, color: '#5925dc', background: '#f4f3ff', borderRadius: 6, padding: '2px 8px' }}>Follow-up #{m.step} · same thread, no reply yet</span>}
         <span className="muted">{m.city}{m.county_name ? ` · ${m.county_name}` : ''}</span>
         <span style={{ color: fitColor, fontWeight: 600, fontFamily: 'var(--mono)' }}>fit {m.fit ?? '—'}</span>
         {m.website && <a href={m.website} target="_blank" rel="noreferrer">website</a>}
@@ -92,7 +93,7 @@ function Draft({ m, settings, onDone, readOnly }) {
         <input style={{ ...input, width: '100%', fontWeight: 600 }} value={subject} readOnly={readOnly} onChange={(e) => setSubject(e.target.value)} />
         <textarea style={{ ...input, width: '100%', marginTop: 6, minHeight: 190, fontFamily: 'inherit', lineHeight: 1.5 }} value={body} readOnly={readOnly} onChange={(e) => setBody(e.target.value)} />
         <div style={{ fontSize: 12.5, color: 'var(--ink-3)', whiteSpace: 'pre-line', borderLeft: '3px solid var(--line)', paddingLeft: 10, marginTop: 4 }}>
-          {`${settings?.sign_name || 'Lloyd Brooks'}\n${settings?.sign_title || 'Founder, Journey-HVAC'}\n${settings?.sign_phone || '(844) 625-1351'} · journey-hvac.com\n\nJourney-HVAC (Ventex IQ Corp) · PO Box 1954, Ocala, FL 34478\nDon't want to hear from us? Reply "stop" or use the unsubscribe link.`}
+          {`${settings?.sign_name || 'Lloyd Brooks'}\n${settings?.sign_title || 'Founder'}, Journey-HVAC\n${settings?.sign_phone || '(844) 625-1351'}\n\n--\nJourney-HVAC · PO Box 1954, Ocala, FL 34478\nIf you'd rather not hear from me again, reply "unsubscribe" or use this link: (their own unsubscribe link)`}
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>The signature and footer above are added automatically when the email is sent.</div>
       </div>
