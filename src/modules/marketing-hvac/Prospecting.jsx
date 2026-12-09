@@ -44,6 +44,7 @@ export default function Prospecting({ profile }) {
   const [countyRows, setCountyRows] = useState(null)
   const [countyFilter, setCountyFilter] = useState('')
   const [openRow, setOpenRow] = useState(null)
+  const [progress, setProgress] = useState(null)
 
   async function load() {
     const [{ data: s }, { data: st }, { data: r }, { data: o }] = await Promise.all([
@@ -55,6 +56,7 @@ export default function Prospecting({ profile }) {
         .eq('org_id', JOURNEY_ORG).order('created_at', { ascending: false }).limit(200),
     ])
     setSummary(s || [])
+    supabase.rpc('marketing_outreach_research_progress', { p_org: JOURNEY_ORG }).then(({ data }) => setProgress(data || null))
     setSettings(st || null)
     setRuns(r || [])
     setOptouts(o || [])
@@ -108,6 +110,12 @@ export default function Prospecting({ profile }) {
     const { error } = await supabase.from('marketing_outreach_settings').update({ ...patch, updated_by: profile?.id }).eq('org_id', JOURNEY_ORG)
     if (error) { setNote(error.message); return }
     setSettings({ ...settings, ...patch })
+  }
+
+  function toggleAutopilot() {
+    const on = !settings?.research_autopilot
+    if (on && !window.confirm(`Turn on research autopilot?\n\nQuincy will research up to ${settings?.research_daily_cap ?? 100} companies a day in the background, at roughly 10–15 cents each (an estimate). You can turn it off at any time.`)) return
+    saveSetting({ research_autopilot: on })
   }
 
   function toggleCounty(code) {
@@ -238,6 +246,39 @@ export default function Prospecting({ profile }) {
           <p className="muted" style={{ margin: 0 }}>
             Sending stays paused until the outreach mailboxes are warmed and the first emails are approved. The database itself refuses to send anything while this is paused, or to any address that has opted out.
           </p>
+        </div>
+      </div>
+
+      <div className="card mb16">
+        <div className="card-head">
+          <h3>Research autopilot</h3>
+          <span className="tag" style={settings?.research_autopilot ? { background: 'var(--green-soft)', color: 'var(--green)' } : { background: 'var(--amber-soft)', color: 'var(--amber)' }}>
+            {settings?.research_autopilot ? 'On' : 'Off'}
+          </span>
+          <div className="spacer" />
+          <label className="muted" style={{ fontSize: 13 }}>Companies per day&nbsp;
+            <input type="number" min="0" max="2000" step="25" value={settings?.research_daily_cap ?? 100} style={{ ...input, width: 90 }}
+              onChange={(e) => setSettings({ ...settings, research_daily_cap: e.target.value })}
+              onBlur={(e) => saveSetting({ research_daily_cap: Math.max(0, Math.min(2000, Number(e.target.value) || 0)) })} />
+          </label>
+          <button className={'btn' + (settings?.research_autopilot ? ' reject' : ' approve')} onClick={toggleAutopilot}>
+            {settings?.research_autopilot ? 'Turn off' : 'Turn on'}
+          </button>
+        </div>
+        <div className="card-body">
+          <p className="muted" style={{ margin: '0 0 12px' }}>
+            Quincy researches companies in the background every 15 minutes until the daily number is reached: home counties first (Marion, Lake, Sumter, Citrus, Levy, Alachua), then the rest of Florida.
+            At about 10–15 cents per company (an estimate), {fmt(Number(settings?.research_daily_cap ?? 100))} a day is roughly ${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.10))}–${fmt(Math.round(Number(settings?.research_daily_cap ?? 100) * 0.15))} a day
+            {progress?.waiting ? `, and the remaining ${fmt(progress.waiting)} companies would take about ${fmt(Math.ceil(progress.waiting / Math.max(1, Number(settings?.research_daily_cap ?? 100))))} days` : ''}.
+          </p>
+          <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', fontSize: 13 }}>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.today)}</b><div className="muted">researched today</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.researched)}</b><div className="muted">researched in all</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_phone)}</b><div className="muted">with a business phone</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.with_email)}</b><div className="muted">with a published email</div></div>
+            <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18 }}>{fmt(progress?.waiting)}</b><div className="muted">still waiting</div></div>
+            {progress?.errors > 0 && <div><b style={{ fontFamily: 'var(--mono)', fontSize: 18, color: 'var(--red)' }}>{fmt(progress.errors)}</b><div className="muted">couldn't be researched</div></div>}
+          </div>
         </div>
       </div>
 
