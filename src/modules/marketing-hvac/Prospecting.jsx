@@ -2,7 +2,7 @@
 // Florida HVAC contractors come from public DBPR license records, refreshed weekly by the
 // prospect-import edge function. Nothing here is ever deleted: the database refuses deletes,
 // keeps every change of license holder, and blocks any send to an opted-out address.
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { supabase } from '../../utils/supabase'
 import './marketing.css'
@@ -13,6 +13,7 @@ const STAGES = [
   ['interested', 'Interested'], ['demo_booked', 'Demo booked'], ['subscribed', 'Subscribed'],
 ]
 const fmt = (n) => (n ?? 0).toLocaleString()
+const phoneFmt = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p }
 const day = (ts) => (ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—')
 const th = { textAlign: 'left', padding: '8px 10px', fontSize: 11.5, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: '1px solid var(--line)', whiteSpace: 'nowrap' }
 const td = { padding: '8px 10px', fontSize: 13, borderBottom: '1px solid var(--line-2)' }
@@ -42,6 +43,7 @@ export default function Prospecting({ profile }) {
   const [county, setCounty] = useState(null)        // { code, name }
   const [countyRows, setCountyRows] = useState(null)
   const [countyFilter, setCountyFilter] = useState('')
+  const [openRow, setOpenRow] = useState(null)
 
   async function load() {
     const [{ data: s }, { data: st }, { data: r }, { data: o }] = await Promise.all([
@@ -131,11 +133,15 @@ export default function Prospecting({ profile }) {
     saveXlsx([head, ...rows], 'Counties', 'Journey Prospecting - Florida counties.xlsx')
   }
 
-  const LIST_SELECT = 'id, name, city, zip, county_name, status, is_sole_proprietor, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id)'
+  const LIST_SELECT = 'id, name, city, zip, county_name, status, is_sole_proprietor, website, business_phone, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date), marketing_outreach_targets(stage, org_id, fit_score, fit_reason, research_note, research_status, research_sources, researched_at), marketing_prospect_contacts(email, email_kind, full_name, email_source_url)'
 
   async function openCounty(c) {
     if (county?.code === c.code) { setCounty(null); setCountyRows(null); return }
     setCounty({ code: c.code, name: c.name }); setCountyRows(null); setCountyFilter('')
+    await loadCounty(c, true)
+  }
+
+  async function loadCounty(c, scroll) {
     const all = []
     for (let from = 0; ; from += 1000) {
       const { data } = await supabase.from('marketing_prospect_companies').select(LIST_SELECT)
@@ -144,19 +150,34 @@ export default function Prospecting({ profile }) {
       if (!data || data.length < 1000) break
     }
     setCountyRows(all)
-    setTimeout(() => document.getElementById('county-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    if (scroll) setTimeout(() => document.getElementById('county-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
+  async function researchBatch() {
+    setBusy('research'); setNote('')
+    const { data, error } = await supabase.functions.invoke('prospect-research', { body: { county_code: county.code, limit: 5 } })
+    setBusy('')
+    if (error || data?.error) { setNote('Research failed: ' + (error?.message || data?.error)); return }
+    const done = data?.done || []
+    setNote(done.length ? `Quincy researched ${done.length} ${county.name} companies: ` + done.map((d) => d.error ? `${d.company} (failed)` : `${d.company} (fit ${d.fit ?? '—'})`).join(', ') + '.'
+      : (data?.note || 'Nothing left to research in this county.'))
+    await loadCounty(county, false)
+    load()
   }
 
   function companyRows(list) {
     return list.map((c) => {
       const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
       const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0] || ''
+      const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
+      const emails = (c.marketing_prospect_contacts || []).map((x) => x.email).filter(Boolean)
       return [c.name, c.city, c.zip, c.county_name, c.is_sole_proprietor ? 'Yes' : '', lic.length,
         [...new Set(lic.map((l) => l.licensee_name))].join('; '),
-        [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp]
+        [...new Set(lic.map((l) => `${l.occupation}${l.license_class ? ' ' + l.license_class : ''}`))].join('; '), exp,
+        c.website || '', c.business_phone ? phoneFmt(c.business_phone) : '', emails.join('; '), t.fit_score ?? '', t.fit_reason || '', t.research_note || '']
     })
   }
-  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration']
+  const COMPANY_HEAD = ['Company', 'City', 'ZIP', 'County', 'Sole proprietor', 'Active licenses', 'License holders', 'License classes', 'Earliest expiration', 'Website', 'Business phone', 'Business email', 'Fit (0-100)', 'Why', 'Research note']
 
   function exportCounty() {
     saveXlsx([COMPANY_HEAD, ...companyRows(countyRows || [])], county.name.slice(0, 30), `Journey Prospecting - ${county.name} County HVAC companies.xlsx`)
@@ -167,7 +188,7 @@ export default function Prospecting({ profile }) {
     const all = []
     for (let from = 0; ; from += 1000) {
       const { data } = await supabase.from('marketing_prospect_companies')
-        .select('name, city, zip, county_name, status, is_sole_proprietor, marketing_prospect_licenses(license_key, occupation, license_class, licensee_name, is_active, expiration_date)')
+        .select(LIST_SELECT)
         .eq('state', 'FL').eq('status', 'active').order('county_name').order('name').range(from, from + 999)
       all.push(...(data || []))
       if (!data || data.length < 1000) break
@@ -260,16 +281,17 @@ export default function Prospecting({ profile }) {
         <div className="card mb16" id="county-list">
           <div className="card-head">
             <h3>{county.name} County</h3>
-            <span className="sub">{countyRows ? `${fmt(countyRows.length)} active HVAC companies` : 'Loading…'}</span>
+            <span className="sub">{countyRows ? `${fmt(countyRows.length)} active HVAC companies · ${fmt(countyRows.filter((c) => (c.marketing_outreach_targets || []).some((t) => t.org_id === JOURNEY_ORG && t.researched_at)).length)} researched · click a researched company for details` : 'Loading…'}</span>
             <div className="spacer" />
             <input style={{ ...input, width: 220, padding: '6px 10px' }} placeholder="Filter by name, city or holder" value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)} />
+            <button className="btn approve" onClick={researchBatch} disabled={busy === 'research' || !countyRows}>{busy === 'research' ? 'Quincy is researching… (about a minute)' : 'Research next 5'}</button>
             <button className="btn" onClick={exportCounty} disabled={!countyRows?.length}>Download (Excel)</button>
             <button className="btn ghost" onClick={() => { setCounty(null); setCountyRows(null) }}>Close</button>
           </div>
           <div style={{ maxHeight: 520, overflow: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ position: 'sticky', top: 0, background: '#fff' }}>
-                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Expires</th><th style={th}>Stage</th></tr>
+                <tr><th style={th}>Company</th><th style={th}>City</th><th style={th}>Licenses (holder)</th><th style={th}>Phone</th><th style={th}>Email</th><th style={{ ...th, textAlign: 'right' }}>Fit</th><th style={th}>Stage</th></tr>
               </thead>
               <tbody>
                 {(countyRows || []).filter((c) => {
@@ -278,17 +300,37 @@ export default function Prospecting({ profile }) {
                   return [c.name, c.city, ...(c.marketing_prospect_licenses || []).map((l) => l.licensee_name)].join(' ').toLowerCase().includes(f)
                 }).map((c) => {
                   const lic = (c.marketing_prospect_licenses || []).filter((l) => l.is_active)
-                  const stage = (c.marketing_outreach_targets || []).find((t) => t.org_id === JOURNEY_ORG)?.stage
-                  const exp = lic.map((l) => l.expiration_date).filter(Boolean).sort()[0]
+                  const t = (c.marketing_outreach_targets || []).find((x) => x.org_id === JOURNEY_ORG) || {}
+                  const emails = (c.marketing_prospect_contacts || []).filter((x) => x.email)
+                  const open = openRow === c.id
+                  const fitColor = t.fit_score >= 70 ? 'var(--green)' : t.fit_score >= 40 ? 'var(--amber)' : 'var(--ink-3)'
                   return (
-                    <tr key={c.id}>
-                      <td style={td}><b>{c.name}</b>{c.is_sole_proprietor && <span className="muted"> · sole proprietor</span>}</td>
-                      <td style={td}>{c.city}</td>
-                      <td style={td}>{lic.map((l) => (
-                        <div key={l.license_key}>{l.license_key}{l.license_class ? ` (Class ${l.license_class})` : ''} · {l.licensee_name}</div>))}</td>
-                      <td style={td}>{exp ? day(exp + 'T12:00:00') : '—'}</td>
-                      <td style={td}>{(STAGES.find((s) => s[0] === stage) || [stage, stage || '—'])[1]}</td>
-                    </tr>
+                    <Fragment key={c.id}>
+                      <tr onClick={() => t.researched_at && setOpenRow(open ? null : c.id)} style={{ cursor: t.researched_at ? 'pointer' : 'default', background: open ? 'var(--azure-soft)' : undefined }}>
+                        <td style={td}><b>{c.name}</b>{c.is_sole_proprietor && <span className="muted"> · sole proprietor</span>}{t.researched_at && <span className="muted"> {open ? '▾' : '▸'}</span>}</td>
+                        <td style={td}>{c.city}</td>
+                        <td style={td}>{lic.map((l) => (
+                          <div key={l.license_key}>{l.license_key}{l.license_class ? ` (Class ${l.license_class})` : ''} · {l.licensee_name}</div>))}</td>
+                        <td style={{ ...td, whiteSpace: 'nowrap' }}>{c.business_phone ? phoneFmt(c.business_phone) : ''}</td>
+                        <td style={td}>{emails.map((x) => <div key={x.email}>{x.email}</div>)}</td>
+                        <td style={{ ...num, color: fitColor, fontWeight: 600 }}>{t.fit_score ?? ''}</td>
+                        <td style={td}>{(STAGES.find((s) => s[0] === t.stage) || [t.stage, t.stage === 'archived' ? 'Set aside' : (t.stage || '—')])[1]}</td>
+                      </tr>
+                      {open && (
+                        <tr><td colSpan={7} style={{ ...td, background: 'var(--azure-soft)', padding: '10px 14px 14px' }}>
+                          <div style={{ fontSize: 13, lineHeight: 1.55 }}>
+                            <div><b>Why this fit:</b> {t.fit_reason}</div>
+                            <div style={{ marginTop: 6 }}><b>Quincy's research:</b> {t.research_note}</div>
+                            {c.website && <div style={{ marginTop: 6 }}><b>Website:</b> <a href={c.website} target="_blank" rel="noreferrer">{c.website}</a></div>}
+                            {(t.research_sources || []).length > 0 && (
+                              <div style={{ marginTop: 6 }}><b>Sources:</b> {(t.research_sources || []).map((u, i) => (
+                                <a key={i} href={u} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>{(() => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'link' } })()}</a>))}</div>
+                            )}
+                            <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>Researched {day(t.researched_at)} from public web pages. Check anything important before relying on it.</div>
+                          </div>
+                        </td></tr>
+                      )}
+                    </Fragment>
                   )
                 })}
               </tbody>
