@@ -172,7 +172,7 @@ export default function Prospecting({ profile }) {
     setPb({
       fit_cutoff: settings?.fit_cutoff ?? 60, sequence_emails: settings?.sequence_emails ?? 3, sign_name: settings?.sign_name || 'Lloyd Brooks',
       sign_title: settings?.sign_title || 'Founder, Journey-HVAC', sign_phone: settings?.sign_phone || '(844) 625-1351',
-      mention_offer: settings?.mention_offer || 'call_only', playbook_notes: settings?.playbook_notes || '',
+      mention_offer: 'trial', playbook_notes: settings?.playbook_notes || '',
     })
   }
   async function savePlaybook(approve) {
@@ -283,7 +283,7 @@ export default function Prospecting({ profile }) {
               <div><div className="muted">Emails per company</div><b>{(settings?.sequence_emails ?? 3) === 2 ? 'First email + 1 follow-up' : 'First email + 2 follow-ups'}</b></div>
               <div><div className="muted">Signed as</div><b>{settings?.sign_name || 'Lloyd Brooks'}, {settings?.sign_title || 'Founder, Journey-HVAC'}</b></div>
               <div><div className="muted">Phone in signature</div><b>{settings?.sign_phone || '(844) 625-1351'}</b></div>
-              <div><div className="muted">The offer</div><b>{{ call_only: 'A 15-minute call or demo only', trial: 'Call or 30-minute demo, mention the free trial', price: 'Call or demo, mention trial and price' }[settings?.mention_offer || 'call_only']}</b></div>
+              <div><div className="muted">The offer</div><b>A short demo, and mention the free trial</b><div className="muted" style={{ fontSize: 12 }}>Emails never mention price.</div></div>
               {settings?.playbook_notes && <div style={{ gridColumn: '1 / -1' }}><div className="muted">Your changes to the offer and tone</div><div style={{ whiteSpace: 'pre-wrap' }}>{settings.playbook_notes}</div></div>}
             </div>
           ) : (
@@ -299,12 +299,7 @@ export default function Prospecting({ profile }) {
               <div>4. Signed as&nbsp;
                 <input style={{ ...input, width: 180 }} value={pb.sign_name} onChange={(e) => setPb({ ...pb, sign_name: e.target.value })} />&nbsp;
                 <input style={{ ...input, width: 240 }} value={pb.sign_title} onChange={(e) => setPb({ ...pb, sign_title: e.target.value })} /></div>
-              <label>5. The offer&nbsp;
-                <select style={input} value={pb.mention_offer} onChange={(e) => setPb({ ...pb, mention_offer: e.target.value })}>
-                  <option value="call_only">A 15-minute call or demo only (no price, no trial)</option>
-                  <option value="trial">Call or 30-minute demo, and mention the free trial</option>
-                  <option value="price">Call or demo, and mention the trial and price</option>
-                </select></label>
+              <div>5. The offer: <b>A short demo, and mention the free trial.</b> <span className="muted">Emails never mention price.</span></div>
               <label>6. Phone number in the signature&nbsp;
                 <input style={{ ...input, width: 180 }} value={pb.sign_phone} onChange={(e) => setPb({ ...pb, sign_phone: e.target.value })} /></label>
               <div style={{ display: 'flex', gap: 8 }}>
