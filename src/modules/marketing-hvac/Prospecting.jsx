@@ -6,6 +6,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { supabase } from '../../utils/supabase'
 import ProspectCompanies from './ProspectCompanies'
+import OutreachQueue from './OutreachQueue'
 import './marketing.css'
 
 const JOURNEY_ORG = '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
@@ -198,12 +199,14 @@ export default function Prospecting({ profile }) {
       <div className="kpis">
         <div className="kpi"><div className="label">Active FL HVAC companies</div><div className="val">{fmt(counts.active)}</div><div className="sub">{fmt(counts.licenses)} active licenses</div></div>
         <div className="kpi"><div className="label">In Journey's pipeline</div><div className="val">{fmt(inPipeline)}</div><div className="sub">{fmt(reachable)} outside excluded counties</div></div>
-        <div className="kpi"><div className="label">Researched</div><div className="val">{fmt(counts.contacts)}</div><div className="sub">contacts found so far</div></div>
+        <div className="kpi"><div className="label">Researched</div><div className="val">{fmt(progress?.researched)}</div><div className="sub">{fmt(progress?.with_email)} with a published email</div></div>
         <div className="kpi"><div className="label">License changes logged</div><div className="val">{fmt(counts.changes)}</div><div className="sub">new holders, status, class</div></div>
         <div className="kpi"><div className="label">Do not contact</div><div className="val">{fmt(optouts.filter((o) => o.status === 'active').length)}</div><div className="sub">permanent</div></div>
       </div>
 
       {note && <div className="card mb16"><div className="card-body" style={{ padding: '12px 18px' }}>{note}</div></div>}
+
+      {settings?.playbook_approved_at && <OutreachQueue settings={settings} saveSetting={saveSetting} />}
 
       <div className="card mb16">
         <div className="card-head">
