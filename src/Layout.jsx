@@ -424,7 +424,7 @@ export default function Layout({ profile }) {
   }, [profile?.org_id, isSuperAdmin])
 
   const sections = useMemo(() => buildSections(profile), [
-    profile?.role, profile?.toolsEntitled, profile?.hrEntitled, profile?.payrollEntitled, profile?.marketingEntitled, profile?.entitlements,
+    profile?.role, profile?.toolsEntitled, profile?.hrEntitled, profile?.payrollEntitled, profile?.marketingEntitled, profile?.entitlements, profile?.hasWebsite,
   ])
   const targets = useMemo(() => collectTargets(sections, [], []), [sections])
   const activePath = useMemo(() => {
