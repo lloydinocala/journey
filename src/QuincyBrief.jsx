@@ -31,6 +31,12 @@ const KIND_SYS = {
   supplies: 'You are QuincyAI, the supplies assistant for an HVAC company. Using ONLY the provided data, write a short briefing on expendable supplies (things bought regularly but not inventoried). LEAD with what is on the reorder list to buy (name the items and any quantity/vendor). Then cover open purchase orders still awaiting receipt (name the PO number and vendor), and supplies spend over the last 30 and 90 days. Do not talk about A/R, parts inventory, tools, or fleet. Be specific with the counts and dollar amounts. If the reorder list is empty, say so plainly.',
   refrigerant: 'You are QuincyAI, the refrigerant-compliance assistant for an HVAC company. Using ONLY the provided data, write a short EPA-compliance briefing. LEAD with covered systems over their leak threshold that need a repair within 30 days (name the system and location, give the leak-rate % vs. the threshold). Then flag recovered cylinders that are full and awaiting shipment to a reclaimer or disposal, then the added-vs-recovered balance over the period. Note the leak rate is a trailing-12-month estimate (refrigerant added ÷ full charge). Do not talk about A/R, sales, parts inventory, or tools. Be specific with the counts and pounds.',
   tools: 'You are QuincyAI, the tools assistant for an HVAC company. Using ONLY the provided data, write a short briefing on the tool fleet. LEAD with the time-sensitive chase-downs: tools past their anticipated return-to-service date that are still not back (name them, days late), and rentals overdue for return (name the vendor, days late). Then cover tools flagged for maintenance that must be repaired and verified before redeploying, tools in the shop for repair, card charges still awaiting a matched receipt (reconciliation), and how many tools are deployed on trucks/techs versus available in the shop. Do not talk about A/R, sales, or parts inventory. Be specific with the counts.',
+  prospecting: 'You are QuincyAI, the outbound-prospecting assistant for Journey-HVAC (software sold to HVAC contractors). The owner uses this page to find and email Florida HVAC contractors, and he wants to be sure he does not miss anything on it. Using ONLY the provided data, write a plain-language summary of the whole page in two parts. Part 1 starts with the line "Needs you:" and lists, most urgent first, every item waiting on him: emails drafted and waiting for his approval, replies from prospects not yet handled, approved emails waiting to send, the outreach playbook not yet approved, sending paused, a sending mailbox that is missing its password or failed its last test, research failures, and a state license import that failed or is more than 10 days old. Part 2 starts with the line "Running fine:" and covers the rest briefly: research autopilot on or off and how many companies a day, research done today and in all, companies still waiting for research or a second look, how many have a phone, website or email, counties excluded from the first campaign, and do-not-contact entries. If nothing is waiting on him, Part 1 says "Nothing is waiting on you." Each item on its own line starting with "- ". Use the actual counts and names. Do not invent items or advise on anything not in the data.',
+}
+
+// Some pages want a longer, structured read-out instead of the short default.
+const KIND_TAIL = {
+  prospecting: ' Keep each line short. No greeting, no sign-off.',
 }
 
 const COMMON_TAIL = ' 3 to 6 short lines, most urgent first. No greeting, no sign-off, no headers. If everything is clear or a number is zero, say so briefly rather than inventing problems.'
@@ -100,7 +106,7 @@ async function fetchSnapshot(kind, org) {
   return fetchMoneySnapshot(org) // home + financials
 }
 
-export default function QuincyBrief({ kind = 'operations', org, context, system, prompt, title = "Today's briefing", label = '✦ QuincyAI: brief me on today' }) {
+export default function QuincyBrief({ kind = 'operations', org, context, system, prompt, title = "Today's briefing", label = '✦ QuincyAI: brief me on today', textSize }) {
   const selfFetch = SELF_FETCH.has(kind) && !context
   const [snap, setSnap] = useState(context || null)
 
@@ -112,12 +118,12 @@ export default function QuincyBrief({ kind = 'operations', org, context, system,
     return () => { alive = false }
   }, [kind, org, context, selfFetch])
 
-  const sys = system || ((KIND_SYS[kind] || KIND_SYS.operations) + COMMON_TAIL)
+  const sys = system || ((KIND_SYS[kind] || KIND_SYS.operations) + (KIND_TAIL[kind] || COMMON_TAIL))
 
   return (
     <AiAssist inline title={title} label={label}
       system={sys}
       prompt={prompt || 'Using the live numbers for this page, give me a short prioritized briefing — what to tackle first and why, referencing the actual counts and dollar amounts.'}
-      context={snap || {}} />
+      context={snap || {}} textSize={textSize} />
   )
 }

@@ -26,7 +26,7 @@ const Spark = ({ size = 14 }) => (
   </svg>
 )
 
-function Panel({ title, system, prompt, context, onInsert, insertLabel, onClose, inline }) {
+function Panel({ title, system, prompt, context, onInsert, insertLabel, onClose, inline, textSize = 13.5 }) {
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -63,7 +63,7 @@ function Panel({ title, system, prompt, context, onInsert, insertLabel, onClose,
         <div style={{ color: '#B00020', fontSize: 13, background: '#FBE7E7', border: '1px solid #E3B0B0', borderRadius: 8, padding: '8px 10px' }}>{error}</div>
       ) : (
         <textarea value={text} onChange={(e) => setText(e.target.value)}
-          style={{ width: '100%', minHeight: 150, boxSizing: 'border-box', border: '1px solid #D5DAE1', borderRadius: 8, padding: 10, fontSize: 13.5, lineHeight: 1.5, fontFamily: 'inherit', color: '#1F2A37', resize: 'vertical' }} />
+          style={{ width: '100%', minHeight: textSize > 14 ? 260 : 150, boxSizing: 'border-box', border: '1px solid #D5DAE1', borderRadius: 8, padding: 10, fontSize: textSize, lineHeight: 1.55, fontFamily: 'inherit', color: '#1F2A37', resize: 'vertical' }} />
       )}
 
       <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
@@ -93,12 +93,12 @@ function Panel({ title, system, prompt, context, onInsert, insertLabel, onClose,
   )
 }
 
-export default function AiAssist({ title, system, prompt, context, onInsert, insertLabel, label = 'Ask AI', inline = false, compact = false, iconOnly = false }) {
+export default function AiAssist({ title, system, prompt, context, onInsert, insertLabel, label = 'Ask AI', inline = false, compact = false, iconOnly = false, textSize }) {
   const [open, setOpen] = useState(false)
 
   if (inline) {
     // Render as an always-present inline panel with its own trigger to (re)load.
-    return <InlineAssist title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} label={label} />
+    return <InlineAssist title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} label={label} textSize={textSize} />
   }
 
   return (
@@ -119,7 +119,7 @@ export default function AiAssist({ title, system, prompt, context, onInsert, ins
         </button>
       )}
       {open && (
-        <Panel title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} onClose={() => setOpen(false)} />
+        <Panel title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} onClose={() => setOpen(false)} textSize={textSize} />
       )}
     </>
   )
@@ -127,7 +127,7 @@ export default function AiAssist({ title, system, prompt, context, onInsert, ins
 
 // Inline variant: a card the user expands on demand (kept collapsed so it costs
 // nothing until asked for).
-function InlineAssist({ title, system, prompt, context, onInsert, insertLabel, label }) {
+function InlineAssist({ title, system, prompt, context, onInsert, insertLabel, label, textSize }) {
   const [open, setOpen] = useState(false)
   const [nonce, setNonce] = useState(0)
   if (!open) {
@@ -141,7 +141,7 @@ function InlineAssist({ title, system, prompt, context, onInsert, insertLabel, l
   }
   return (
     <div style={{ marginTop: 8 }}>
-      <Panel key={nonce} title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} onClose={() => setOpen(false)} inline />
+      <Panel key={nonce} title={title} system={system} prompt={prompt} context={context} onInsert={onInsert} insertLabel={insertLabel} onClose={() => setOpen(false)} inline textSize={textSize} />
     </div>
   )
 }

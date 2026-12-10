@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx'
 import { supabase } from '../../utils/supabase'
 import ProspectCompanies from './ProspectCompanies'
 import OutreachQueue from './OutreachQueue'
+import QuincyBrief from '../../QuincyBrief'
 import './marketing.css'
 
 const JOURNEY_ORG = '5bb0e0a2-9a0a-4f45-96b9-69e7fe31ba8b'
@@ -46,6 +47,7 @@ export default function Prospecting({ profile }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [pb, setPb] = useState(null)                  // playbook decisions being edited
   const [progress, setProgress] = useState(null)
+  const [waiting, setWaiting] = useState(null)       // drafts, replies and sending status for Quincy's summary
 
   async function load() {
     const [{ data: s }, { data: st }, { data: r }, { data: o }] = await Promise.all([
@@ -58,6 +60,16 @@ export default function Prospecting({ profile }) {
     ])
     setSummary(s || [])
     supabase.rpc('marketing_outreach_research_progress', { p_org: JOURNEY_ORG }).then(({ data }) => setProgress(data || null))
+    Promise.all([
+      supabase.rpc('marketing_outreach_queue', { p_status: 'draft', p_limit: 1 }),
+      supabase.rpc('marketing_outreach_replies_list', { p_open_only: true, p_limit: 1 }),
+      supabase.rpc('marketing_outreach_sending_status'),
+    ]).then(([qq, rr, ss]) => setWaiting({
+      emails: qq.data?.counts || {}, candidates: qq.data?.candidates ?? null,
+      openReplies: rr.data?.open ?? null,
+      sending: ss.data ? { paused: ss.data.paused, window: ss.data.window, approvedWaiting: ss.data.approved_waiting,
+        mailboxes: (ss.data.mailboxes || []).map((m) => ({ address: m.address, active: m.active, warmup: m.warmup_status, sentToday: m.sent_today, limitToday: m.cap_today, passwordSaved: m.has_password, lastTest: m.last_test_result || null })) } : null,
+    }))
     setSettings(st || null)
     setRuns(r || [])
     setOptouts(o || [])
@@ -189,6 +201,20 @@ export default function Prospecting({ profile }) {
   }
 
   const last = runs.find((r) => r.status === 'imported')
+  const lastRun = runs[0]
+  const quincyContext = {
+    floridaCompaniesActive: counts.active, activeLicenses: counts.licenses, inPipeline, outsideExcludedCounties: reachable,
+    excludedCounties: counties.filter((c) => excluded.has(c.code)).map((c) => c.name),
+    doNotContact: optouts.filter((o) => o.status === 'active').length,
+    playbook: settings?.playbook_approved_at ? `approved ${day(settings.playbook_approved_at)}` : 'not approved yet',
+    sendingPaused: !!settings?.sending_paused, dailySendLimit: settings?.daily_cap ?? 20,
+    researchAutopilot: settings?.research_autopilot ? 'on' : 'off', researchPerDay: settings?.research_daily_cap ?? 100,
+    research: progress || {},
+    emailsByStatus: waiting?.emails || {}, companiesReadyForAFirstEmail: waiting?.candidates,
+    prospectRepliesNotHandled: waiting?.openReplies, sending: waiting?.sending,
+    stateData: { lastSuccessfulImport: last ? day(last.finished_at) : 'none yet', lastCheck: lastRun ? { started: day(lastRun.started_at), result: lastRun.status, error: lastRun.error || null } : null },
+    today: day(new Date()),
+  }
   return (
     <div className="mkt">
       <div className="view-head">
@@ -202,6 +228,10 @@ export default function Prospecting({ profile }) {
         <div className="kpi"><div className="label">Researched</div><div className="val">{fmt(progress?.researched)}</div><div className="sub">{fmt(progress?.with_email)} with a published email</div></div>
         <div className="kpi"><div className="label">License changes logged</div><div className="val">{fmt(counts.changes)}</div><div className="sub">new holders, status, class</div></div>
         <div className="kpi"><div className="label">Do not contact</div><div className="val">{fmt(optouts.filter((o) => o.status === 'active').length)}</div><div className="sub">permanent</div></div>
+      </div>
+
+      <div className="mb16">
+        <QuincyBrief kind="prospecting" context={quincyContext} title="Quincy's summary of this page" label="✦ Quincy: summarize this page for me" textSize={17} />
       </div>
 
       {note && <div className="card mb16"><div className="card-body" style={{ padding: '12px 18px' }}>{note}</div></div>}
