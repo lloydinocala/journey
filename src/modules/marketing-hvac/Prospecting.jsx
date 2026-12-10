@@ -16,6 +16,8 @@ const STAGES = [
   ['interested', 'Interested'], ['demo_booked', 'Demo booked'], ['subscribed', 'Subscribed'],
 ]
 const fmt = (n) => (n ?? 0).toLocaleString()
+const money = (n) => (n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+const per100 = (cost, count) => (count ? money((Number(cost) / count) * 100) : '—')
 const phoneFmt = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p }
 const day = (ts) => (ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—')
 const th = { textAlign: 'left', padding: '8px 10px', fontSize: 11.5, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '.02em', borderBottom: '1px solid var(--line)', whiteSpace: 'nowrap' }
@@ -47,6 +49,7 @@ export default function Prospecting({ profile }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [pb, setPb] = useState(null)                  // playbook decisions being edited
   const [progress, setProgress] = useState(null)
+  const [costs, setCosts] = useState(null)         // month-to-date AI costs for research and email
   const [waiting, setWaiting] = useState(null)       // drafts, replies and sending status for Quincy's summary
 
   async function load() {
@@ -60,6 +63,7 @@ export default function Prospecting({ profile }) {
     ])
     setSummary(s || [])
     supabase.rpc('marketing_outreach_research_progress', { p_org: JOURNEY_ORG }).then(({ data }) => setProgress(data || null))
+    supabase.rpc('marketing_prospecting_costs').then(({ data }) => setCosts(data || null))
     Promise.all([
       supabase.rpc('marketing_outreach_queue', { p_status: 'draft', p_limit: 1 }),
       supabase.rpc('marketing_outreach_replies_list', { p_open_only: true, p_limit: 1 }),
@@ -203,18 +207,23 @@ export default function Prospecting({ profile }) {
   const last = runs.find((r) => r.status === 'imported')
   const lastRun = runs[0]
   const quincyContext = {
-    floridaCompaniesActive: counts.active, activeLicenses: counts.licenses, inPipeline, outsideExcludedCounties: reachable,
-    excludedCounties: counties.filter((c) => excluded.has(c.code)).map((c) => c.name),
+    floridaCompaniesActive: counts.active, activeLicenses: counts.licenses, companiesInPipeline: inPipeline,
+    companiesInIncludedCounties: reachable, companiesInExcludedCounties: inPipeline - reachable,
+    numberOfExcludedCounties: excluded.size, excludedCountyNames: counties.filter((c) => excluded.has(c.code)).map((c) => c.name),
     doNotContact: optouts.filter((o) => o.status === 'active').length,
     playbook: settings?.playbook_approved_at ? `approved ${day(settings.playbook_approved_at)}` : 'not approved yet',
     sendingPaused: !!settings?.sending_paused, dailySendLimit: settings?.daily_cap ?? 20,
     researchAutopilot: settings?.research_autopilot ? 'on' : 'off', researchPerDay: settings?.research_daily_cap ?? 100,
     research: progress || {},
-    emailsByStatus: waiting?.emails || {}, companiesReadyForAFirstEmail: waiting?.candidates,
+    emailsByStatus: waiting?.emails || {}, companiesReadyForAFirstEmail: waiting?.candidates == null ? null : (waiting.candidates >= 20 ? '20 or more (counting stops at 20)' : waiting.candidates),
     prospectRepliesNotHandled: waiting?.openReplies, sending: waiting?.sending,
     stateData: { lastSuccessfulImport: last ? day(last.finished_at) : 'none yet', lastCheck: lastRun ? { started: day(lastRun.started_at), result: lastRun.status, error: lastRun.error || null } : null },
     today: day(new Date()),
+    costsThisMonth: costs ? { companiesResearched: costs.research_count, researchCost: money(costs.research_cost), researchCostPer100: per100(costs.research_cost, costs.research_count),
+      emailsDrafted: costs.emails_drafted, emailCost: money(costs.email_cost), emailCostPer100: per100(costs.email_cost, costs.emails_drafted) } : null,
   }
+  const monthName = new Date().toLocaleDateString('en-US', { month: 'long' })
+  const est = (v) => (Number(v) > 0 ? `includes ${money(v)} estimated for days before cost tracking began (Dec 10)` : null)
   return (
     <div className="mkt">
       <div className="view-head">
@@ -228,6 +237,15 @@ export default function Prospecting({ profile }) {
         <div className="kpi"><div className="label">Researched</div><div className="val">{fmt(progress?.researched)}</div><div className="sub">{fmt(progress?.with_email)} with a published email</div></div>
         <div className="kpi"><div className="label">License changes logged</div><div className="val">{fmt(counts.changes)}</div><div className="sub">new holders, status, class</div></div>
         <div className="kpi"><div className="label">Do not contact</div><div className="val">{fmt(optouts.filter((o) => o.status === 'active').length)}</div><div className="sub">permanent</div></div>
+      </div>
+
+      <div className="kpis kpis--costs">
+        <div className="kpi"><div className="label">Companies researched · {monthName}</div><div className="val">{fmt(costs?.research_count)}</div><div className="sub">{costs?.research_second_looks ? `incl. ${fmt(costs.research_second_looks)} second looks` : 'research by Quincy'}</div></div>
+        <div className="kpi"><div className="label">Research cost per 100 companies</div><div className="val">{costs ? per100(costs.research_cost, costs.research_count) : '—'}</div><div className="sub">AI + web searches</div></div>
+        <div className="kpi" title={est(costs?.research_estimated_cost) || ''}><div className="label">Research cost · month to date</div><div className="val">{money(costs?.research_cost)}</div><div className="sub">{Number(costs?.research_estimated_cost) > 0 ? `${money(costs.research_estimated_cost)} of it estimated (before Dec 10)` : 'from each AI call'}</div></div>
+        <div className="kpi"><div className="label">Emails drafted · {monthName}</div><div className="val">{fmt(costs?.emails_drafted)}</div><div className="sub">first emails + follow-ups</div></div>
+        <div className="kpi"><div className="label">Email cost per 100 emails</div><div className="val">{costs ? per100(costs.email_cost, costs.emails_drafted) : '—'}</div><div className="sub">drafting + reply sorting</div></div>
+        <div className="kpi" title={est(costs?.email_estimated_cost) || ''}><div className="label">Email cost · month to date</div><div className="val">{money(costs?.email_cost)}</div><div className="sub">{Number(costs?.email_estimated_cost) > 0 ? `${money(costs.email_estimated_cost)} of it estimated (before Dec 10)` : 'sending itself is free'}</div></div>
       </div>
 
       <div className="mb16">
