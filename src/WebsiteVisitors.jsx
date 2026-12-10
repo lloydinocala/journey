@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './utils/supabase'
+import QuincyBrief from './QuincyBrief'
 
 // Website Visitors (Journey Platform, super admin only) — who comes to journey-hvac.com and what they do:
 // visits by day and hour, where they came from (Google, Facebook, tagged links like ?src=dec-email),
@@ -91,6 +92,20 @@ export default function WebsiteVisitors({ profile }) {
   const byHour = Array.from({ length: 24 }, (_, h) => (d?.by_hour || []).find((x) => x.hr === h) || { hr: h, visits: 0 })
   const calls = (d?.clicks || []).filter((c) => /^(Call|Email):/.test(c.label))
   const otherClicks = (d?.clicks || []).filter((c) => !/^(Call|Email):/.test(c.label))
+  // What Quincy reads for the page summary: the same numbers shown on the page, trimmed to the useful parts.
+  const top = (rows, k = 8) => (rows || []).slice(0, k)
+  const quincyContext = d ? {
+    period: days === 1 ? 'last 24 hours' : `last ${days} days`, countingStarted: 'Dec 7, 2026',
+    totals: { visitors: t.visitors, visits: t.visits, pagesViewed: t.views, cameBackMoreThanOnce: t.returning, averageVisit: dur(t.avg_secs), visitsThatTappedCall: t.called },
+    bookingFunnel: { allVisits: t.visits, sawABookingPage: t.saw_book, pickedATime: t.picked, booked: t.booked },
+    signupFunnel: { sawPlansAndPricing: t.saw_signup, sentTheSignupForm: t.signed },
+    fromTheBookingSystem_includesBrowsersThatBlockCounting: { demoBookings: sys.demo, signups: sys.signups, setupCalls: sys.onboarding },
+    sources: top(d.sources), pages: top(d.pages, 10).map((r) => ({ page: pageName(r.path), views: r.views, visitors: r.visitors, avgTime: dur(r.avg_secs), readDownTo: r.avg_scroll })),
+    firstPageOfVisit: top(d.landing).map((r) => ({ page: pageName(r.path), visits: r.visits, booked: r.booked })),
+    videos: top(d.videos), callAndEmailTaps: calls, otherClicks: top(otherClicks), devices: d.devices, states: top(d.states), cities: top(d.cities),
+    visitorsByDay: byDay.filter((x) => x.visits).map((x) => ({ day: x.d, visitors: x.visitors, booked: x.booked })),
+    today: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }),
+  } : null
 
   return (
     <div>
@@ -107,6 +122,10 @@ export default function WebsiteVisitors({ profile }) {
         </label>
         <button type="button" className="btn" onClick={load}>Refresh</button>
       </div>
+
+      {d && <div style={{ marginBottom: 16 }}>
+        <QuincyBrief key={days} kind="website" context={quincyContext} title="Quincy's summary of these numbers" label="✦ Quincy: explain these numbers for me" textSize={17} />
+      </div>}
 
       {err && <p style={{ color: '#B42318' }}>{err}</p>}
       {loading && !d ? <p>Loading…</p> : d && (<>
