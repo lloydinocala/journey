@@ -302,6 +302,9 @@ export function buildSections(profile) {
     { label: 'Email Sequences', icon: 'marketing', path: '/marketing/sequences' },
     { label: 'Customer App Messages', icon: 'marketing', path: '/customer-app-messages' },
   ]
+  // A company whose website Journey counts visits for (org_websites) gets Website Visitors: in Marketing Center, or in Admin without it.
+  const siteVisitors = profile?.hasWebsite && profile?.role === 'org_admin' ? { label: 'Website Visitors', icon: 'marketing', path: '/website-visitors' } : null
+  if (siteVisitors && showMarketing) commandCenterItems.push(siteVisitors)
   const commandCenter = { key: 'command-center', label: 'Marketing Center', icon: 'marketing', dash: '/marketing', children: commandCenterItems }
 
   const financials = { key: 'financials', label: 'Financials', icon: 'financials', path: '/financials' }
@@ -316,6 +319,7 @@ export function buildSections(profile) {
       { label: 'Financing Central', icon: 'financials', path: '/financing-central' },
       { label: 'Payouts', icon: 'money', path: '/payouts' },
       { label: 'Financing Options', icon: 'money', path: '/financing-options' },
+      ...(siteVisitors && !showMarketing ? [siteVisitors] : []),
     ],
   }
 

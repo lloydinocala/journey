@@ -323,6 +323,11 @@ function AuthenticatedApp() {
           toolsEntitled: ents.includes('inventory_fleet'),
           entitlements: ents,                            // unified feature keys for hasFeature(profile, key)
         })
+        // Does this company have a website Journey counts visits for? Shows "Website Visitors" in its menu.
+        if (userRes.data.org_id) {
+          supabase.from('org_websites').select('id', { count: 'exact', head: true }).eq('org_id', userRes.data.org_id).eq('active', true)
+            .then(({ count }) => { if (count > 0) setProfile((p) => (p ? { ...p, hasWebsite: true } : p)) })
+        }
       })
   }, [session])
 

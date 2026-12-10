@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from './utils/supabase'
 import QuincyBrief from './QuincyBrief'
 
-// Website Visitors (Journey Platform, super admin only) — who comes to journey-hvac.com and what they do:
+// Website Visitors — who comes to a website and what they do. Journey Platform (super admin) sees journey-hvac.com
+// and every subscriber site; a subscriber's org admins see their own website(s) (org_websites) once Journey builds one:
 // visits by day and hour, where they came from (Google, Facebook, tagged links like ?src=dec-email),
 // the booking funnel, videos watched, buttons tapped, devices and places, and the latest visits.
 // Anonymous by design: no names, emails or IP addresses. Data: site_hits via site_stats(); bookings
@@ -14,7 +15,7 @@ const pct = (a, b) => (b > 0 ? `${Math.round((a / b) * 1000) / 10}%` : '—')
 const dur = (s) => { s = Math.round(Number(s || 0)); if (!s) return '—'; const m = Math.floor(s / 60); return m ? `${m}m ${s % 60}s` : `${s}s` }
 const hr12 = (h) => `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`
 const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
-const PAGE = { '/': 'Home', '/book': 'Book a demo', '/start': 'Start', '/demo': 'Watch the demo', '/signup': 'Plans & pricing / sign-up', '/features': 'Features', '/why': 'Why Journey', '/watch': 'Videos', '/support': 'Support', '/privacy': 'Privacy', '/terms': 'Terms' }
+const PAGE = { '/services': 'Services', '/club': 'Club', '/about': 'About', '/contact': 'Contact', '/aire-azul': 'Spanish home page', '/': 'Home', '/book': 'Book a demo', '/start': 'Start', '/demo': 'Watch the demo', '/signup': 'Plans & pricing / sign-up', '/features': 'Features', '/why': 'Why Journey', '/watch': 'Videos', '/support': 'Support', '/privacy': 'Privacy', '/terms': 'Terms' }
 const pageName = (p) => PAGE[p] || p
 const BLUE = '#215F9A'
 
@@ -66,16 +67,32 @@ export default function WebsiteVisitors({ profile }) {
   const [d, setD] = useState(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
+  const isSuper = profile?.role === 'super_admin'
+  const [sites, setSites] = useState(null)        // websites this user may see
+  const [siteId, setSiteId] = useState(undefined) // null = journey-hvac.com (Journey Platform)
 
-  useEffect(() => { load() }, [days])
+  useEffect(() => {
+    if (!isSuper && profile?.role !== 'org_admin') return
+    supabase.from('org_websites').select('id, name, domain, org_id').eq('active', true).order('name').then(({ data }) => {
+      const own = data || []
+      const list = isSuper ? [{ id: null, name: 'journey-hvac.com (Journey)', domain: 'journey-hvac.com' }, ...own] : own
+      setSites(list); setSiteId(list.length ? list[0].id : undefined)
+      if (!list.length) setLoading(false)
+    })
+  }, [isSuper, profile?.role])
+  useEffect(() => { if (siteId !== undefined) load() }, [days, siteId])
   async function load() {
     setLoading(true); setErr('')
-    const { data, error } = await supabase.rpc('site_stats', { p_days: days })
+    const { data, error } = await supabase.rpc('site_stats', { p_days: days, p_site: siteId })
     if (error) setErr(error.message); else setD(data)
     setLoading(false)
   }
 
-  if (profile?.role !== 'super_admin') return <div><div className="page-title">Website Visitors</div><p>This page is for Journey Platform only.</p></div>
+  if (!isSuper && profile?.role !== 'org_admin') return <div><div className="page-title">Website Visitors</div><p>Ask your company's admin to see website visitors.</p></div>
+  if (sites && !sites.length) return <div><div className="page-title">Website Visitors</div><p>No website is connected yet. When Journey builds your website, its visitors show up here: who came, what they looked at, and who called, texted or asked for service.</p></div>
+  const site = (sites || []).find((x) => x.id === siteId)
+  const sub = !!siteId   // a subscriber's website: goals are calls, texts and service requests instead of demo bookings
+  const domain = site?.domain || 'journey-hvac.com'
 
   const t = d?.totals || {}
   const sys = d?.bookings_system || {}
@@ -96,10 +113,12 @@ export default function WebsiteVisitors({ profile }) {
   const top = (rows, k = 8) => (rows || []).slice(0, k)
   const quincyContext = d ? {
     period: days === 1 ? 'last 24 hours' : `last ${days} days`, countingStarted: 'Dec 7, 2026',
+    website: domain, ...(sub ? { contactGoals: { visitsThatTappedCall: t.called, visitsThatTappedText: t.texted, visitsThatTappedEmail: t.emailed, serviceOrCallbackRequestsSent: t.booked, visitsThatOpenedTheEstimateApp: t.estimate, visitsThatContactedTheCompanyAnyWay: t.contacted } } : {}),
+    likelyAutomatedVisitsLeftOut: d.automated?.visits || 0,
     totals: { visitors: t.visitors, visits: t.visits, pagesViewed: t.views, cameBackMoreThanOnce: t.returning, averageVisit: dur(t.avg_secs), visitsThatTappedCall: t.called },
-    bookingFunnel: { allVisits: t.visits, sawABookingPage: t.saw_book, pickedATime: t.picked, booked: t.booked },
-    signupFunnel: { sawPlansAndPricing: t.saw_signup, sentTheSignupForm: t.signed },
-    fromTheBookingSystem_includesBrowsersThatBlockCounting: { demoBookings: sys.demo, signups: sys.signups, setupCalls: sys.onboarding },
+    ...(sub ? {} : { bookingFunnel: { allVisits: t.visits, sawABookingPage: t.saw_book, pickedATime: t.picked, booked: t.booked },
+      signupFunnel: { sawPlansAndPricing: t.saw_signup, sentTheSignupForm: t.signed },
+      fromTheBookingSystem_includesBrowsersThatBlockCounting: { demoBookings: sys.demo, signups: sys.signups, setupCalls: sys.onboarding } }),
     sources: top(d.sources), pages: top(d.pages, 10).map((r) => ({ page: pageName(r.path), views: r.views, visitors: r.visitors, avgTime: dur(r.avg_secs), readDownTo: r.avg_scroll })),
     firstPageOfVisit: top(d.landing).map((r) => ({ page: pageName(r.path), visits: r.visits, booked: r.booked })),
     videos: top(d.videos), callAndEmailTaps: calls, otherClicks: top(otherClicks), devices: d.devices, states: top(d.states), cities: top(d.cities),
@@ -111,10 +130,17 @@ export default function WebsiteVisitors({ profile }) {
     <div>
       <div className="page-title">Website Visitors</div>
       <p style={{ color: 'var(--mist)', fontSize: 14, marginTop: 0 }}>
-        Visits to journey-hvac.com: how many, when, from where, what they looked at, and how many booked. Anonymous: no names or email addresses.
-        Counting started Dec 7, 2026. To keep your own visits out, open <b>journey-hvac.com/?notrack=1</b> once on each computer and phone you use.
+        Visits to {domain}: how many, when, from where, what they looked at, and how many {sub ? 'called, texted or asked for service' : 'booked'}. Anonymous: no names or email addresses. Email link scanners and bots are left out of the numbers.
+        To keep your own visits out, open <b>{domain}/?notrack=1</b> once on each computer and phone you use.
       </p>
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14, fontSize: 14 }}>
+        {sites && sites.length > 1 && (
+          <label>Website&nbsp;
+            <select value={siteId ?? ''} onChange={(e) => setSiteId(e.target.value || null)} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)' }}>
+              {sites.map((x) => <option key={x.id ?? 'journey'} value={x.id ?? ''}>{x.name}</option>)}
+            </select>
+          </label>
+        )}
         <label>Last&nbsp;
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)' }}>
             {[1, 7, 30, 90, 365].map((x) => <option key={x} value={x}>{x === 1 ? '24 hours' : `${x} days`}</option>)}
@@ -124,19 +150,43 @@ export default function WebsiteVisitors({ profile }) {
       </div>
 
       {d && <div style={{ marginBottom: 16 }}>
-        <QuincyBrief key={days} kind="website" context={quincyContext} title="Quincy's summary of these numbers" label="✦ Quincy: explain these numbers for me" textSize={17} />
+        <QuincyBrief key={`${days}-${siteId}`} kind={sub ? 'website_sub' : 'website'} context={quincyContext} title="Quincy's summary of these numbers" label="✦ Quincy: explain these numbers for me" textSize={17} />
       </div>}
 
       {err && <p style={{ color: '#B42318' }}>{err}</p>}
       {loading && !d ? <p>Loading…</p> : d && (<>
         <div className="section-card" style={card}>
           <div style={{ display: 'flex', gap: 26, flexWrap: 'wrap' }}>
-            {[[t.visitors, 'visitors'], [t.visits, 'visits'], [t.views, 'pages viewed'], [t.returning, 'came back more than once'], [dur(t.avg_secs), 'average visit'], [t.called, 'visits that tapped Call']].map(([v, l]) => (
+            {[[t.visitors, 'visitors'], [t.visits, 'visits'], [t.views, 'pages viewed'], [t.returning, 'came back more than once'], [dur(t.avg_secs), 'average visit'], [t.called, 'visits that tapped Call'], ...(sub ? [[t.texted, 'visits that tapped Text'], [t.booked, 'service requests sent']] : [])].map(([v, l]) => (
               <div key={l}><div style={{ fontSize: 22, fontWeight: 800 }}>{typeof v === 'number' ? n(v) : v}</div><div style={{ fontSize: 12.5, color: 'var(--mist)' }}>{l}</div></div>
             ))}
           </div>
+          {d.automated?.visits > 0 && (
+            <div style={{ fontSize: 12.5, color: 'var(--mist)', marginTop: 10 }}>
+              Not counted: <b>{n(d.automated.visits)}</b> likely automated visit{d.automated.visits === 1 ? '' : 's'} (email link scanners and bots: one page, under 3 seconds, no scrolling or clicks)
+              {d.automated.places?.length ? <> from {d.automated.places.map((x) => `${x.place || 'unknown'} (${x.visits})`).join(', ')}</> : null}.
+            </div>
+          )}
         </div>
 
+        {sub ? (
+        <div className="section-card" style={card}>
+          <div style={h2}>Who reached out</div>
+          <div style={note}>Visits where someone called, texted, emailed, or sent a service or callback request from the website.</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+            <Step n={t.visits} label="All visits" first />
+            <Step n={t.contacted} label="Reached out (any way)" of={t.visits} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, marginTop: 8 }}>
+            <Step n={t.called} label="Tapped Call" first />
+            <Step n={t.texted} label="Tapped Text" first />
+            <Step n={t.emailed} label="Tapped Email" first />
+            <Step n={t.booked} label="Sent a service or callback request" first />
+            <Step n={t.estimate} label="Opened the estimate app" first />
+          </div>
+          <div style={{ fontSize: 13.5, marginTop: 10 }}>Overall: <b>{pct(t.contacted, t.visits)}</b> of visits reached out.</div>
+        </div>
+        ) : (
         <div className="section-card" style={card}>
           <div style={h2}>Booking funnel</div>
           <div style={note}>Visits that reached a booking page (Book a demo, Start, Watch the demo), picked a time, and booked.</div>
@@ -158,14 +208,16 @@ export default function WebsiteVisitors({ profile }) {
             From the booking system itself (counts people whose browser blocks counting, too; your own test bookings left out): {n(sys.demo)} demo booking{sys.demo === 1 ? '' : 's'}, {n(sys.signups)} sign-up{sys.signups === 1 ? '' : 's'}, {n(sys.onboarding)} setup call{sys.onboarding === 1 ? '' : 's'}.
           </div>
         </div>
+        )}
 
         <div className="section-card" style={card}>
           <div style={h2}>Where visitors came from</div>
-          <div style={note}>"Tag" rows come from links you tagged, e.g. journey-hvac.com/book?src=dec-email. Tag every link you send out to see which effort brings bookings.</div>
+          <div style={note}>"Tag" rows come from links you tagged, e.g. {domain}/?src=dec-email. Tag every link you send out to see which effort brings bookings.</div>
           <Table rows={d.sources} cols={[
             ['Source', (r) => <b>{r.source}</b>], ['Visitors', (r) => n(r.visitors), 'right'], ['Visits', (r) => n(r.visits), 'right'],
-            ['Saw booking', (r) => n(r.saw_book), 'right'], ['Booked', (r) => n(r.booked), 'right'], ['Booking rate', (r) => pct(r.booked, r.visits), 'right'],
-            ['Signed up', (r) => n(r.signed), 'right'], ['Avg visit', (r) => dur(r.avg_secs), 'right'],
+            ...(sub ? [['Reached out', (r) => n(r.contacted), 'right'], ['Rate', (r) => pct(r.contacted, r.visits), 'right']]
+              : [['Saw booking', (r) => n(r.saw_book), 'right'], ['Booked', (r) => n(r.booked), 'right'], ['Booking rate', (r) => pct(r.booked, r.visits), 'right'], ['Signed up', (r) => n(r.signed), 'right']]),
+            ['Avg visit', (r) => dur(r.avg_secs), 'right'],
           ]} />
         </div>
 
@@ -184,7 +236,7 @@ export default function WebsiteVisitors({ profile }) {
             ['Avg time', (r) => dur(r.avg_secs), 'right'], ['Read down to', (r) => (r.avg_scroll == null ? '—' : `${r.avg_scroll}%`), 'right'],
           ]} />
           <div style={{ ...h2, fontSize: 14.5, marginTop: 14 }}>First page of the visit</div>
-          <Table rows={d.landing} cols={[['Page', (r) => pageName(r.path)], ['Visits', (r) => n(r.visits), 'right'], ['Booked', (r) => n(r.booked), 'right']]} />
+          <Table rows={d.landing} cols={[['Page', (r) => pageName(r.path)], ['Visits', (r) => n(r.visits), 'right'], sub ? ['Reached out', (r) => n(r.contacted), 'right'] : ['Booked', (r) => n(r.booked), 'right']]} />
         </div>
 
         <div className="section-card" style={card}>
@@ -224,7 +276,7 @@ export default function WebsiteVisitors({ profile }) {
             ['When (ET)', (r) => when(r.started)], ['From', (r) => r.source], ['Place', (r) => r.place || '—'], ['Device', (r) => r.device || '—'],
             ['Pages', (r) => (r.pages || []).map(pageName).join(' → ')], ['Time', (r) => dur(r.secs), 'right'],
             ['Visit #', (r) => (r.visit_no > 1 ? <b>{r.visit_no}</b> : 1), 'right'],
-            ['Result', (r) => [r.booked && '✅ Booked', r.signed && '📝 Signed up', r.called && '📞 Tapped Call', !r.booked && r.picked && 'Picked a time, didn\'t book'].filter(Boolean).join(' · ') || ''],
+            ['Result', (r) => [r.booked && (sub ? '✅ Sent a request' : '✅ Booked'), r.signed && '📝 Signed up', r.called && '📞 Tapped Call', r.texted && '💬 Tapped Text', r.emailed && '✉️ Tapped Email', r.estimate && '🧮 Estimate app', !r.booked && r.picked && 'Picked a time, didn\'t book'].filter(Boolean).join(' · ') || ''],
           ]} />
         </div>
       </>)}
