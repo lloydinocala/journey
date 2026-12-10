@@ -592,7 +592,7 @@ function AuthenticatedApp() {
         {profile.role === 'super_admin' && (
           <Route path="/website-videos" element={<SiteVideos profile={profile} />} />
         )}
-        {profile.role === 'super_admin' && (
+        {(profile.role === 'super_admin' || profile.role === 'org_admin') && (
           <Route path="/website-visitors" element={<WebsiteVisitors profile={profile} />} />
         )}
         {profile.role === 'super_admin' && (
