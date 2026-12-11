@@ -84,10 +84,11 @@ export default function FleetDashboard({ profile }) {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {compliance.map((c, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Link key={i} to={c.kind === 'inspection' ? '/fleet/inspections' : '/fleet/insurance'} title="Open" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'inherit', textDecoration: 'none' }}>
                 <span style={{ width: 10, height: 10, borderRadius: 999, background: pillColor(c.color === 'red' ? 'overdue' : 'due_soon'), flex: '0 0 auto' }} />
                 <span style={{ fontSize: 14 }}>{c.label}</span>
-              </div>
+                <span style={{ fontSize: 12.5, color: '#1d4f8f', fontWeight: 600 }}>Open →</span>
+              </Link>
             ))}
           </div>
         )}

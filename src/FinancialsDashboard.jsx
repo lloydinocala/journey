@@ -148,6 +148,9 @@ export default function FinancialsDashboard({ profile, embedded }) {
           <span style={{ fontSize: 14.5, fontWeight: 600, color: (d && d.overdue > 0) ? C.amber : C.teal }}>
             {loading ? 'Pulling the numbers\u2026' : !d ? 'No data yet.' : d.overdue > 0 ? `${money(d.overdue)} is 60+ days out \u2014 worth chasing first.` : 'Receivables are current \u2014 nothing badly overdue.'}
           </span>
+          {!loading && d && d.overdue > 0 && (
+            <button onClick={() => nav('/invoices?tab=collections')} style={{ border: 'none', cursor: 'pointer', background: '#fff', color: C.amber, fontWeight: 700, fontSize: 13, padding: '5px 12px', borderRadius: 8, boxShadow: `0 0 0 1px ${C.amberLn}` }}>See who owes →</button>
+          )}
         </div>
         <QuincyBrief kind="financials" org={selectedOrg} title="Financial briefing" />
       </div>
