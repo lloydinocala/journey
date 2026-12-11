@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx'
 import { supabase } from '../../utils/supabase'
 import ProspectCompanies from './ProspectCompanies'
 import OutreachQueue from './OutreachQueue'
+import ProspectVisits from './ProspectVisits'
 import QuincyBrief from '../../QuincyBrief'
 import './marketing.css'
 
@@ -255,6 +256,8 @@ export default function Prospecting({ profile }) {
       {note && <div className="card mb16"><div className="card-body" style={{ padding: '12px 18px' }}>{note}</div></div>}
 
       {settings?.playbook_approved_at && <OutreachQueue settings={settings} saveSetting={saveSetting} />}
+
+      <ProspectVisits />
 
       <div className="card mb16">
         <div className="card-head">
