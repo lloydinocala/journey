@@ -77,7 +77,9 @@ export default function MarketingQueue({ profile }) {
 
   async function loadItems(campaignId) {
     const { data } = await supabase.from('marketing_content_items')
-      .select('*').eq('org_id', orgId).eq('campaign_id', campaignId).order('created_at', { ascending: false })
+      // This campaign's posts, plus any post still waiting for review from elsewhere, so nothing counted on
+      // the Marketing Center as "awaiting your review" is ever missing from this page.
+      .select('*').eq('org_id', orgId).or(`campaign_id.eq.${campaignId},status.eq.pending_review`).order('created_at', { ascending: false })
     const list = data || []
     setItems(list)
     loadImages(list)

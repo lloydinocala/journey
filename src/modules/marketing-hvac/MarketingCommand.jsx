@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../utils/supabase'
 import QuincyBrief from '../../QuincyBrief'
 import EstimateAppFunnel from './EstimateAppFunnel'
@@ -47,11 +48,11 @@ export default function MarketingCommand({ profile }) {
   }, [orgId])
 
   const kpis = m ? [
-    { label: 'Channels', val: m.channels, sub: 'built-in + custom' },
-    { label: 'Active campaigns', val: m.campaigns, sub: 'running now' },
-    { label: 'Drafts to review', val: m.pending, sub: 'awaiting your yes' },
-    { label: 'Leads (all time)', val: m.leads, sub: 'in Journey' },
-    { label: 'Review requests', val: m.reviews, sub: 'sent + queued' },
+    { label: 'Channels', val: m.channels, sub: 'built-in + custom', to: '/marketing/channels' },
+    { label: 'Active campaigns', val: m.campaigns, sub: 'running now', to: '/marketing/queue' },
+    { label: 'Drafts to review', val: m.pending, sub: m.pending > 0 ? 'awaiting your yes · open →' : 'awaiting your yes', to: '/marketing/queue', alert: m.pending > 0 },
+    { label: 'Leads (all time)', val: m.leads, sub: 'in Journey', to: '/lead-board' },
+    { label: 'Review requests', val: m.reviews, sub: 'sent + queued', to: '/marketing/reviews' },
   ] : []
 
   return (
@@ -79,6 +80,7 @@ export default function MarketingCommand({ profile }) {
           <span style={{ fontSize: 14.5, fontWeight: 600, color: (m && m.pending > 0) ? '#9C6A12' : '#176E7A' }}>
             {!m ? 'Loading marketing…' : m.pending > 0 ? `${m.pending} draft${m.pending === 1 ? '' : 's'} awaiting your review.` : 'Nothing waiting on you — campaigns are running.'}
           </span>
+          {m && m.pending > 0 && <Link to="/marketing/queue" className="btn approve" style={{ padding: '5px 12px', fontSize: 13, textDecoration: 'none' }}>Review now →</Link>}
         </div>
         <QuincyBrief kind="marketing" context={{
           draftsAwaitingReview: m ? m.pending : 0,
@@ -93,11 +95,11 @@ export default function MarketingCommand({ profile }) {
         <>
           <div className="kpis">
             {kpis.map((k) => (
-              <div className="kpi" key={k.label}>
+              <Link to={k.to} className="kpi" key={k.label} title={`Open ${k.label}`} style={{ textDecoration: 'none', color: 'inherit', cursor: 'pointer', ...(k.alert ? { borderColor: '#EAD3A0', background: '#FFFBF2' } : {}) }}>
                 <div className="label">{k.label}</div>
                 <div className="val">{k.val}</div>
-                <div className="sub">{k.sub}</div>
-              </div>
+                <div className="sub" style={k.alert ? { color: '#9C6A12', fontWeight: 600 } : undefined}>{k.sub}</div>
+              </Link>
             ))}
           </div>
 
