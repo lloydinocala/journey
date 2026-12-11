@@ -100,6 +100,7 @@ import CustomerFeedback from './CustomerFeedback'
 import PlatformAppFeedback from './PlatformAppFeedback'
 import SiteVideos from './SiteVideos'
 import WebsiteVisitors from './WebsiteVisitors'
+import WebsiteArticles from './WebsiteArticles'
 import FieldSuggestions from './FieldSuggestions'
 import PlatformAppUsage from './PlatformAppUsage'
 import AppCustomers from './AppCustomers'
@@ -594,6 +595,9 @@ function AuthenticatedApp() {
         )}
         {(profile.role === 'super_admin' || profile.role === 'org_admin') && (
           <Route path="/website-visitors" element={<WebsiteVisitors profile={profile} />} />
+        )}
+        {(profile.role === 'super_admin' || profile.role === 'org_admin') && (
+          <Route path="/website-articles" element={<WebsiteArticles profile={profile} />} />
         )}
         {profile.role === 'super_admin' && (
           <Route path="/field-suggestions" element={<FieldSuggestions profile={profile} />} />

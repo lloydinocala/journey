@@ -30,7 +30,7 @@ const PAGE_TITLES = {
   '/train-station': 'Train Station', '/dispatch': 'Dispatch Station',
   '/call': 'Call Console', '/call-log': 'Call Log', '/known-contacts': 'Known Others', '/service-requests': 'Service Requests',
   '/calendar': 'Calendar', '/dispatch-map': 'Map View', '/filter-orders': 'Filter Orders',
-  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/website-visitors': 'Website Visitors', '/marketing/autopilot': 'Quincy Autopilot', '/marketing/media': 'Media Library', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
+  '/text-archive': 'Text Archive', '/customer-feedback': 'Customer Feedback', '/app-feedback': 'App Feedback', '/website-videos': 'Website Videos', '/website-visitors': 'Website Visitors', '/website-articles': 'Website Articles', '/marketing/autopilot': 'Quincy Autopilot', '/marketing/media': 'Media Library', '/field-suggestions': 'Field App Suggestions', '/app-usage': 'Distribution & Usage', '/app-customers': 'App Customers', '/journey-phone': 'Journey Phone', '/on-call': 'On-Call Schedule',
   '/jobs-dash': 'Jobs Dashboard', '/jobs-management': 'Jobs Management', '/jobs': 'Jobs',
   '/tasks': 'Tasks', '/to-do': 'To-Do', '/customers': 'Customers', '/properties': 'Properties',
   '/system-estimates': 'System Estimates', '/estimates': 'Job Estimates', '/invoices': 'Invoices', '/projects': 'Projects',
@@ -304,7 +304,8 @@ export function buildSections(profile) {
   ]
   // A company whose website Journey counts visits for (org_websites) gets Website Visitors: in Marketing Center, or in Admin without it.
   const siteVisitors = profile?.hasWebsite && profile?.role === 'org_admin' ? { label: 'Website Visitors', icon: 'marketing', path: '/website-visitors' } : null
-  if (siteVisitors && showMarketing) commandCenterItems.push(siteVisitors)
+  const siteArticles = siteVisitors ? { label: 'Website Articles', icon: 'marketing', path: '/website-articles' } : null
+  if (siteVisitors && showMarketing) commandCenterItems.push(siteVisitors, siteArticles)
   const commandCenter = { key: 'command-center', label: 'Marketing Center', icon: 'marketing', dash: '/marketing', children: commandCenterItems }
 
   const financials = { key: 'financials', label: 'Financials', icon: 'financials', path: '/financials' }
@@ -319,7 +320,7 @@ export function buildSections(profile) {
       { label: 'Financing Central', icon: 'financials', path: '/financing-central' },
       { label: 'Payouts', icon: 'money', path: '/payouts' },
       { label: 'Financing Options', icon: 'money', path: '/financing-options' },
-      ...(siteVisitors && !showMarketing ? [siteVisitors] : []),
+      ...(siteVisitors && !showMarketing ? [siteVisitors, siteArticles] : []),
     ],
   }
 
@@ -344,6 +345,7 @@ export function buildSections(profile) {
       ] },
       { key: 'jp-website', label: 'Website & Marketing', icon: 'marketing', children: [
         { label: 'Website Visitors', path: '/website-visitors' },
+        { label: 'Website Articles', path: '/website-articles' },
         { label: 'Website Videos', path: '/website-videos' },
         { label: 'Website Announcement', path: '/website-announcement' },
       ] },
