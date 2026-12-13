@@ -77,8 +77,8 @@ export default function FinancialsDashboard({ profile, embedded }) {
     const estOut = inv.filter((i) => i.kind === 'estimate' && i.sent_at && (String(i.approval_status || '').toLowerCase() === 'pending' || !i.approval_status)).reduce((s, i) => s + Number(i.job_total || 0), 0)
     const estApproved = inv.filter((i) => i.kind === 'estimate' && String(i.approval_status || '').toLowerCase() === 'approved' && !i.spawned_job_id && !i.converted_to_job_id).reduce((s, i) => s + Number(i.job_total || 0), 0)
 
-    // recurring revenue (MRR) from active agreements
-    const active = agr.filter((a) => !['canceled', 'cancelled', 'expired'].includes(String(a.status || '').toLowerCase()))
+    // recurring revenue (MRR) from active agreements only (pending and lapsed plans don't bill), matching the Maintenance Dashboard
+    const active = agr.filter((a) => String(a.status || '').toLowerCase() === 'active')
     const mrr = active.reduce((s, a) => s + (String(a.billing_cycle || '').toLowerCase() === 'annual' ? Number(a.price || 0) / 12 : Number(a.price || 0)), 0)
 
     // margin MTD
