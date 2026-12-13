@@ -26,7 +26,14 @@ import { viewingOrg } from './utils/viewingOrg'
 import AutopilotAlert from './modules/marketing-hvac/AutopilotAlert'
 
 const TRAY_W = { '8_11': '8\u201311 AM', '10_1': '10 AM\u20131 PM', '12_3': '12\u20133 PM', '2_5': '2\u20135 PM', 'asap': 'ASAP' }
-function trayWindowLabel(job) { return TRAY_W[job.requested_window] || 'Needs scheduling' }
+// A visit booked at the exact time the caller asked for (AI Receptionist) shows that time, e.g. "9:30 AM";
+// otherwise the arrival window.
+function trayWindowLabel(job) {
+  if (job.start_time && String(job.service_complaint || '').includes('Customer asked for ')) {
+    return new Date(job.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  }
+  return TRAY_W[job.requested_window] || 'Needs scheduling'
+}
 function trayDayLabel(dstr) {
   if (!dstr) return 'No date'
   return new Date(dstr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
