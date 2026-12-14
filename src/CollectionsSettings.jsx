@@ -90,9 +90,9 @@ function Field({ label, value, onChange }) {
 }
 function Check({ label, checked, onChange }) {
   return (
-    <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-      <label style={{ marginBottom: 0, cursor: 'pointer' }}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginRight: 6 }} />
+    <div style={{ marginBottom: 8 }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15, color: 'var(--mist)' }}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ width: 'auto', margin: 0 }} />
         {label}
       </label>
     </div>
