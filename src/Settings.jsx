@@ -444,7 +444,7 @@ export default function Settings({ profile }) {
         <p style={{ color: 'var(--mist)', fontSize: 13.5, margin: '0 0 12px' }}>Where the app opens for you when you sign in. This applies only to you — everyone can pick their own.</p>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <select value={landing} onChange={(e) => setLanding(e.target.value)} style={{ padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, minWidth: 260 }}>
-            {LANDING_OPTIONS.map((o) => <option key={o.path} value={o.path}>{o.label}</option>)}
+            {LANDING_OPTIONS.filter((o) => !o.superOnly || profile?.role === 'super_admin').map((o) => <option key={o.path} value={o.path}>{o.label}</option>)}
           </select>
           <button className="auth-button" style={{ width: 'auto', padding: '8px 18px', margin: 0 }} disabled={savingLanding} onClick={saveLanding}>{savingLanding ? 'Saving…' : 'Save'}</button>
           {landingSaved && <span style={{ fontSize: 12, color: '#1a7f37', fontWeight: 700 }}>Saved ✓</span>}

@@ -326,8 +326,9 @@ export function buildSections(profile) {
 
   // Journey Platform — running Journey itself as a business (super admins only; subscribers never see it).
   const journeyPlatform = {
-    key: 'journey-platform', label: 'Journey Platform', icon: 'start', dash: '/journey-calendar',
+    key: 'journey-platform', label: 'Journey Platform', icon: 'start', dash: '/signal-box',
     children: [
+      { label: 'Signal Box', path: '/signal-box', highlight: true },
       { key: 'jp-sales', label: 'Sales & Scheduling', icon: 'dispatch', children: [
         { label: 'Journey Calendar', path: '/journey-calendar', highlight: true },
         { label: 'Demo Requests & Sales', path: '/sales-leads', highlight: true },

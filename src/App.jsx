@@ -32,7 +32,7 @@ import KnownContacts from './KnownContacts'
 import JobsStation from './JobsStation'
 import InventoryCentral from './InventoryCentral'
 import WorkforceLanding from './WorkforceLanding'
-import { LANDING_PATHS } from './utils/landing'
+import { LANDING_PATHS, SUPER_LANDINGS } from './utils/landing'
 import VendorDetail from './VendorDetail'
 import Properties from './Properties'
 import Jobs from './Jobs'
@@ -196,6 +196,7 @@ import JourneyCalendar from './JourneyCalendar'
 import TeamDesk from './teamDesk/TeamDesk'
 import JourneyFollowups from './JourneyFollowups'
 import JourneyMailTriage from './JourneyMailTriage'
+import SignalBox from './SignalBox'
 import GetAirCareHome, { PortalGate } from './GetAirCareHome'
 import GetJourneyApp from './GetJourneyApp'
 // import PayrollDashboard from './modules/rewards-hvac/PayrollDashboard';  // TODO: re-enable when rewards-hvac Payroll module is finished
@@ -440,7 +441,7 @@ function AuthenticatedApp() {
      // Field Supervisors on a phone land on Field Management; everyone else in the field on My Jobs.
      (deviceKind() === 'mobile' && profile.role !== 'super_admin' && isFieldAdmin(profile)) ? <Navigate to="/tech/field" replace />
        : (profile.role === 'tech' || (deviceKind() === 'mobile' && profile.role !== 'super_admin')) ? <Navigate to="/tech" replace />
-       : (profile.default_landing && LANDING_PATHS.has(profile.default_landing)) ? <Navigate to={profile.default_landing} replace />
+       : (profile.default_landing && LANDING_PATHS.has(profile.default_landing) && (!SUPER_LANDINGS.has(profile.default_landing) || profile.role === 'super_admin')) ? <Navigate to={profile.default_landing} replace />
        : <CommandCenter profile={profile} />
    } />
         <Route path="/customers" element={<Customers profile={profile} />} />
@@ -575,6 +576,9 @@ function AuthenticatedApp() {
         {(profile.role === 'super_admin' || profile.marketingEntitled) && MARKETING_ROUTES.map((r) => (
           <Route key={r.path} path={r.path} element={<r.Component profile={profile} />} />
         ))}
+        {profile.role === 'super_admin' && (
+          <Route path="/signal-box" element={<SignalBox profile={profile} />} />
+        )}
         {profile.role === 'super_admin' && (
           <Route path="/announcements" element={<Announcements />} />
         )}
