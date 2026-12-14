@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 
 // Signal Box — the Journey Platform's one-page daily command view (super admins only).
-// Layout (Lloyd's Dec 14 mockup): KPI column on the left · signal tiles in the middle with parked
-// slots for future tiles · the signal banner and Quincy's hourly briefing on the right.
+// Layout (Lloyd's Dec 14 mockup): KPI column on the left · signal tiles in the middle · the signal
+// banner and Quincy's hourly briefing on the right. A tile with nothing pending (count 0) is PARKED:
+// it shrinks to a small chip in the Parked row and comes back as a full tile when its data changes.
 // Every tile, KPI, banner and briefing line is clickable and goes straight to the page where that
 // work is done; those pages show a "Return to Signal Box" button (see utils/signalBoxLinks.js).
 // Lamps: red = act now · amber = waiting on you · green = all clear · blue = information.
@@ -15,8 +16,10 @@ const LAMP = {
   green: { c: '#2FD27A', glow: 'rgba(47,210,122,.55)', band: '#A7E8BF', edge: '#9FDDB6', ink: '#1E6B43' },
   blue: { c: '#4DA3FF', glow: 'rgba(77,163,255,.55)', band: '#7DD3F5', edge: '#7CCBEB', ink: '#1F4F86' },
 }
-const PARKED_SLOTS = 15
 
+// Short names for the Parked chips.
+const SHORT = { demos: 'Demo requests', today: "Today's schedule", followups: 'Follow-ups', replies: 'Email replies', mail: 'Unread mail', texts: 'New texts', calls: 'Calls to return',
+  watch: 'Subscriber Watch', gaps: 'Setup gaps', billing: 'Billing', onboarding: 'Onboarding', subs: 'Subscribers', feedback: 'App feedback', suggestions: 'Field suggestions', requests: 'Feature requests', web: 'Website' }
 const n = (x) => Number(x || 0)
 const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`
 const timeET = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
@@ -164,7 +167,7 @@ function KpiColumn({ d, onGo }) {
   const stlText = stl == null ? '—' : n(stl) < 60 ? `${n(stl)} min` : `${(n(stl) / 60).toFixed(1)} hr`
   return (
     <aside className="sb-kpis">
-      <div className="sb-kpis-h">Key numbers</div>
+      <h2 className="sb-kpis-h">Key numbers</h2>
       <Kpi title="Demo pipeline · 30 days" to="/sales-leads" onGo={onGo}
         foot={n(k.held_30d) ? `Close rate ${Math.round((n(k.signed_30d) / n(k.held_30d)) * 100)}% of demos held` : 'Close rate shows once demos are held'}>
         <Funnel k={k} />
@@ -235,6 +238,7 @@ export default function SignalBox() {
   const reds = all.filter((t) => t.tone === 'red' && t.count > 0)
   const ambers = all.filter((t) => t.tone === 'amber' && t.count > 0)
   const firstUp = reds[0] || ambers[0]
+  const parked = all.filter((t) => t.count === 0)
 
   return (
     <div className="sb-root">
@@ -251,16 +255,27 @@ export default function SignalBox() {
           </div>
           {err && <div className="sb-err">Couldn't load the board: {err}</div>}
           {!d && !err && <div className="sb-loading">Lighting the signals…</div>}
-          {groups.map((g) => (
-            <section key={g.title} className="sb-group">
-              <h2 className="sb-h2">{g.title}</h2>
-              <div className="sb-grid">{g.tiles.map((t) => <Tile key={t.key} t={t} onGo={nav} reduce={reduce} />)}</div>
+          {groups.map((g) => {
+            const live = g.tiles.filter((t) => t.count > 0)
+            if (!live.length) return null
+            return (
+              <section key={g.title} className="sb-group">
+                <h2 className="sb-h2">{g.title}</h2>
+                <div className="sb-grid">{live.map((t) => <Tile key={t.key} t={t} onGo={nav} reduce={reduce} />)}</div>
+              </section>
+            )
+          })}
+          {d && parked.length > 0 && (
+            <section className="sb-parked-wrap">
+              <h2 className="sb-h2">Parked <span className="sb-h2-hint">nothing pending · a tile comes back up the moment something changes</span></h2>
+              <div className="sb-parked">
+                {parked.map((t) => (
+                  <button key={t.key} type="button" className="sb-park" onClick={() => nav(t.to)} title={`${t.label}: nothing pending. Open.`}>
+                    <span className="sb-park-dot" />{SHORT[t.key] || t.label}
+                  </button>
+                ))}
+              </div>
             </section>
-          ))}
-          {d && (
-            <div className="sb-parked" aria-label="Parked slots for future tiles">
-              {Array.from({ length: PARKED_SLOTS }).map((_, i) => <span key={i} className="sb-park">Parked</span>)}
-            </div>
           )}
         </main>
 
@@ -313,12 +328,15 @@ const CSS = `
 .sb-loading{margin-top:40px;text-align:center;color:#475569;font-size:15px}
 
 /* KPI column */
-.sb-kpis{display:flex;flex-direction:column;gap:12px;background:#F3F4F6;border:2px solid #1E293B;border-radius:34px;padding:18px 14px;box-shadow:0 6px 0 #B9C6DC,0 14px 26px rgba(16,33,61,.18)}
-.sb-kpis-h{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#1B3A6B;text-align:center;margin-bottom:2px}
-.sb-kpi{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;background:#fff;border:1px solid #D7DFEA;border-radius:16px;padding:11px 12px;cursor:pointer;color:#0F1D33;
-  box-shadow:0 3px 0 #D3DCE8,0 6px 12px rgba(16,33,61,.08);transition:transform .14s,box-shadow .14s}
-.sb-kpi:hover{transform:translateY(-3px);box-shadow:0 5px 0 #C5D1E1,0 12px 20px rgba(16,33,61,.14)}
-.sb-kpi:active{transform:translateY(2px);box-shadow:0 1px 0 #D3DCE8}
+.sb-kpis{display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.sb-kpis-h{font-family:inherit;margin:4px 0 0;font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#10213D}
+.sb-kpi{--edge:#7CCBEB;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;border:1.5px solid var(--edge);border-radius:14px;padding:10px 12px;cursor:pointer;color:#0F1D33;font-family:inherit;
+  background:linear-gradient(180deg,#F3F8FE 0%,#EEF4FB 70%,#D6EEFA 100%);
+  box-shadow:0 1px 0 var(--edge),0 2px 0 var(--edge),0 3px 0 var(--edge),0 4px 0 var(--edge),0 8px 14px rgba(16,33,61,.16);
+  transition:transform .18s ease-out,box-shadow .18s ease-out}
+.sb-kpi:hover{transform:translateY(-5px);box-shadow:0 1px 0 var(--edge),0 2px 0 var(--edge),0 3px 0 var(--edge),0 4px 0 var(--edge),0 5px 0 var(--edge),0 6px 0 var(--edge),0 18px 26px rgba(16,33,61,.24)}
+.sb-kpi:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge),0 3px 8px rgba(16,33,61,.2);transition-duration:.06s}
+.sb-kpi:focus-visible{outline:3px solid #FFB020;outline-offset:3px}
 .sb-kpi-title{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1B3A6B}
 .sb-kpi-foot{font-size:11.5px;color:#64748B;line-height:1.3}
 .sb-kpi-big{font-size:30px;font-weight:900;color:#10213D;line-height:1}
@@ -363,8 +381,14 @@ const CSS = `
 .sb-mid{display:flex;align-items:baseline;gap:10px;margin-top:6px}
 .sb-count{font-size:30px;font-weight:900;line-height:1;color:var(--ink)}
 .sb-sub{font-size:11.5px;color:#475569;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.sb-parked{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px;margin-top:26px}
-.sb-park{background:#fff;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#1E293B;box-shadow:0 2px 0 #C7D3E3,0 4px 8px rgba(16,33,61,.10);opacity:.9}
+.sb-parked-wrap{margin-top:18px}
+.sb-h2-hint{font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:#64748B;margin-left:8px}
+.sb-parked{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 12px}
+.sb-park{display:flex;align-items:center;gap:8px;text-align:left;background:#fff;border:1px solid #D3DCE8;border-radius:7px;padding:7px 9px;font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:.01em;text-transform:uppercase;color:#1E293B;cursor:pointer;
+  box-shadow:0 2px 0 #C7D3E3,0 4px 8px rgba(16,33,61,.10);transition:transform .12s,box-shadow .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-park:hover{transform:translateY(-2px);box-shadow:0 3px 0 #BACADF,0 8px 14px rgba(16,33,61,.14)}
+.sb-park:active{transform:translateY(1px);box-shadow:0 1px 0 #C7D3E3}
+.sb-park-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#2FB86E;box-shadow:0 0 6px rgba(47,184,110,.7)}
 
 /* Right */
 .sb-right{display:flex;flex-direction:column;gap:14px;min-width:0}
