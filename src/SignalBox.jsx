@@ -195,6 +195,165 @@ function KpiColumn({ d, onGo }) {
   )
 }
 
+// ── Suggestion Box: Quincy drops fresh ideas in every morning at 7 AM (signal-box-ideas). ──
+function BoxArt({ count }) {
+  return (
+    <svg className="sb-sx-art" viewBox="0 0 120 110" aria-hidden="true">
+      <defs>
+        <linearGradient id="sbxFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#245E8A" /><stop offset="1" stopColor="#163E5E" /></linearGradient>
+        <linearGradient id="sbxSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#174566" /><stop offset="1" stopColor="#0E2C45" /></linearGradient>
+        <linearGradient id="sbxTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4C8DBA" /><stop offset="1" stopColor="#2F6E9B" /></linearGradient>
+        <linearGradient id="sbxBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F6D77A" /><stop offset="1" stopColor="#B98A2C" /></linearGradient>
+      </defs>
+      <ellipse cx="60" cy="101" rx="44" ry="6" fill="rgba(16,33,61,.18)" />
+      {/* box: left (front) face, right face, top */}
+      <path d="M14 44 L58 62 L58 100 L14 82 Z" fill="url(#sbxFront)" stroke="#0B2236" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M58 62 L106 42 L106 80 L58 100 Z" fill="url(#sbxSide)" stroke="#0B2236" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M14 44 L62 24 L106 42 L58 62 Z" fill="url(#sbxTop)" stroke="#0B2236" strokeWidth="1.5" strokeLinejoin="round" />
+      {/* brass slot in the lid */}
+      <path d="M44 41 L66 32 L72 34.6 L50 43.6 Z" fill="url(#sbxBrass)" stroke="#7A5A16" strokeWidth="1" />
+      <path d="M48 41 L66 33.6 L68.6 34.7 L50.6 42.1 Z" fill="#0B1424" />
+      {/* envelope going into the slot */}
+      <g className="sb-sx-env">
+        <path d="M50 41.5 L58 6 L80 14 L70 37 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d="M58 6 L69 20 L80 14" fill="none" stroke="#94A3B8" strokeWidth="1.2" strokeLinejoin="round" />
+        <circle cx="68.6" cy="19" r="3.2" fill="#E0443A" stroke="#9B2A23" strokeWidth=".8" />
+      </g>
+      {/* brass plate + bulb on the front face */}
+      <path d="M22 64 L50 75.5 L50 86 L22 74.5 Z" fill="url(#sbxBrass)" stroke="#7A5A16" strokeWidth="1" />
+      <g transform="translate(36 75) skewY(22)"><circle cx="0" cy="-6" r="4.2" fill="#FFF6C9" stroke="#7A5A16" strokeWidth="1" /><rect x="-2" y="-2.2" width="4" height="3" fill="#7A5A16" /></g>
+      {/* rivets */}
+      <circle cx="18" cy="50" r="1.3" fill="#8FB4D3" /><circle cx="54" cy="66" r="1.3" fill="#8FB4D3" /><circle cx="102" cy="47" r="1.3" fill="#5D86A8" /><circle cx="62" cy="67" r="1.3" fill="#5D86A8" />
+      {count > 0 && (
+        <g className="sb-sx-badge"><circle cx="100" cy="22" r="13" fill="#E0443A" stroke="#fff" strokeWidth="2.5" />
+          <text x="100" y="27" textAnchor="middle" fontSize="14" fontWeight="900" fill="#fff" fontFamily="inherit">{count > 9 ? '9+' : count}</text></g>
+      )}
+    </svg>
+  )
+}
+
+const CAT_LABEL = { 'signal box': 'Signal Box', sales: 'Sales', subscribers: 'Subscribers', product: 'Product', website: 'Website' }
+const dayLabel = (iso) => {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  if (iso === today) return 'Today'
+  return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+function SuggestionBox() {
+  const [ideas, setIdeas] = useState([])
+  const [open, setOpen] = useState(false)
+  const [view, setView] = useState('open') // open = new + read, kept, passed
+  const [asking, setAsking] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  const load = useCallback(async () => {
+    const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)
+    const { data } = await supabase.from('signal_box_ideas').select('*').gte('batch_date', since)
+      .order('batch_date', { ascending: false }).order('created_at', { ascending: true }).limit(200)
+    setIdeas(data || [])
+  }, [])
+  useEffect(() => { load(); const t = setInterval(load, 300000); return () => clearInterval(t) }, [load])
+
+  const fresh = ideas.filter((i) => i.status === 'new')
+  async function openBox() {
+    setOpen(true); setView('open'); setMsg('')
+    if (fresh.length) {
+      const ids = fresh.map((i) => i.id)
+      await supabase.from('signal_box_ideas').update({ status: 'read' }).in('id', ids)
+      setIdeas((xs) => xs.map((x) => (ids.includes(x.id) ? { ...x, status: 'read', _justIn: true } : x)))
+    }
+  }
+  async function decide(it, status) {
+    const next = it.status === status ? 'read' : status
+    setIdeas((xs) => xs.map((x) => (x.id === it.id ? { ...x, status: next } : x)))
+    await supabase.from('signal_box_ideas').update({ status: next, decided_at: next === 'read' ? null : new Date().toISOString() }).eq('id', it.id)
+  }
+  async function askMore() {
+    setAsking(true); setMsg('')
+    const { data, error } = await supabase.functions.invoke('signal-box-ideas', { body: {} })
+    if (error || !data?.ideas) setMsg("Quincy couldn't come up with ideas just now. Try again in a minute.")
+    else { setMsg(`Quincy added ${plural(data.ideas.length, 'idea', 'ideas')}.`); const ids = data.ideas.map((i) => i.id); await supabase.from('signal_box_ideas').update({ status: 'read' }).in('id', ids); await load(); setIdeas((xs) => xs.map((x) => (ids.includes(x.id) ? { ...x, _justIn: true } : x))); setView('open') }
+    setAsking(false)
+  }
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const lists = { open: ideas.filter((i) => i.status === 'new' || i.status === 'read'), kept: ideas.filter((i) => i.status === 'liked'), passed: ideas.filter((i) => i.status === 'passed') }
+  const shown = lists[view]
+  const byDay = shown.reduce((m, i) => { (m[i.batch_date] = m[i.batch_date] || []).push(i); return m }, {})
+  const latest = ideas[0]?.batch_date
+  const sub = fresh.length ? `${plural(fresh.length, 'new idea', 'new ideas')} from Quincy`
+    : latest ? `${plural(lists.open.length, 'idea', 'ideas')} to look over · ${lists.kept.length} kept` : 'Quincy drops fresh ideas in every morning at 7 AM'
+
+  return (
+    <>
+      <button type="button" className={`sb-sx${fresh.length ? ' sb-sx-hot' : ''}`} onClick={openBox} title="Open the Suggestion Box">
+        <BoxArt count={fresh.length} />
+        <span className="sb-sx-text">
+          <span className="sb-sx-title">Suggestion Box</span>
+          <span className="sb-sx-sub">{sub}</span>
+        </span>
+        <span className="sb-sx-go">Open →</span>
+      </button>
+
+      {open && (
+        <div className="sb-sx-veil" onClick={() => setOpen(false)}>
+          <div className="sb-sx-panel" role="dialog" aria-label="Suggestion Box" onClick={(e) => e.stopPropagation()}>
+            <div className="sb-sx-head">
+              <BoxArt count={0} />
+              <div style={{ flex: 1 }}>
+                <div className="sb-sx-ptitle">Suggestion Box</div>
+                <div className="sb-sx-pnote">Ideas from Quincy, every morning at 7 AM. Keep the ones worth building and pass on the rest; Quincy learns from both.</div>
+              </div>
+              <button type="button" className="sb-sx-x" onClick={() => setOpen(false)} aria-label="Close">✕</button>
+            </div>
+            <div className="sb-sx-bar">
+              {[['open', 'To look over'], ['kept', 'Kept'], ['passed', 'Passed']].map(([k, l]) => (
+                <button key={k} type="button" className={`sb-sx-tab${view === k ? ' on' : ''}`} onClick={() => setView(k)}>{l} <b>{lists[k].length}</b></button>
+              ))}
+              <span style={{ flex: 1 }} />
+              <button type="button" className="sb-q-btn" onClick={askMore} disabled={asking}>{asking ? 'Quincy is thinking…' : 'Ask Quincy for more'}</button>
+            </div>
+            {msg && <div className="sb-sx-msg">{msg}</div>}
+            <div className="sb-sx-body">
+              {!shown.length && <div className="sb-sx-empty">{view === 'open' ? 'Nothing waiting. The next ideas drop in at 7 AM, or ask Quincy for more now.' : view === 'kept' ? 'No kept ideas yet.' : 'Nothing passed.'}</div>}
+              {Object.entries(byDay).map(([day, list]) => (
+                <section key={day}>
+                  <h3 className="sb-sx-day">{dayLabel(day)}</h3>
+                  {list.map((it) => (
+                    <article key={it.id} className={`sb-sx-card${it._justIn ? ' just' : ''}`}>
+                      <div className="sb-sx-ctop">
+                        <span className="sb-sx-ctitle">{it.title}</span>
+                        {it._justIn && <span className="sb-q-tag">New</span>}
+                      </div>
+                      <div className="sb-sx-chips">
+                        {it.category && <span className="sb-sx-chip">{CAT_LABEL[it.category] || it.category}</span>}
+                        {it.agentic && <span className="sb-sx-chip ai">Quincy does the work</span>}
+                        {it.effort && <span className="sb-sx-chip">{it.effort} build</span>}
+                      </div>
+                      <p className="sb-sx-idea">{it.idea}</p>
+                      {it.why && <p className="sb-sx-why"><b>Why now:</b> {it.why}</p>}
+                      {it.human_step && <p className="sb-sx-why"><b>Human step:</b> {it.human_step}</p>}
+                      <div className="sb-sx-acts">
+                        <button type="button" className={`sb-sx-keep${it.status === 'liked' ? ' on' : ''}`} onClick={() => decide(it, 'liked')}>{it.status === 'liked' ? '★ Kept' : '☆ Keep'}</button>
+                        <button type="button" className={`sb-sx-pass${it.status === 'passed' ? ' on' : ''}`} onClick={() => decide(it, 'passed')}>{it.status === 'passed' ? 'Passed' : 'Pass'}</button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function SignalBox() {
   const nav = useNavigate()
   const [d, setD] = useState(null)
@@ -291,6 +450,7 @@ export default function SignalBox() {
               {firstUp && <span className="sb-banner-go">Go →</span>}
             </button>
           )}
+          <SuggestionBox />
           <section className="sb-quincy">
             <div className="sb-q-head">
               <div>
@@ -399,6 +559,51 @@ const CSS = `
 .sb-banner:disabled{cursor:default}
 .sb-banner-text{flex:1}
 .sb-banner-go{font-size:15px;font-weight:800;white-space:nowrap}
+.sb-sx{--edge:#D9B45A;display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:6px 16px 6px 8px;border-radius:16px;border:1.5px solid var(--edge);cursor:pointer;font-family:inherit;color:#10213D;
+  background:linear-gradient(180deg,#FFFDF5 0%,#FBF3DC 70%,#F3E2B0 100%);
+  box-shadow:0 1px 0 var(--edge),0 2px 0 var(--edge),0 3px 0 var(--edge),0 4px 0 var(--edge),0 8px 14px rgba(16,33,61,.16);transition:transform .18s ease-out,box-shadow .18s ease-out}
+.sb-sx:hover{transform:translateY(-5px);box-shadow:0 1px 0 var(--edge),0 2px 0 var(--edge),0 3px 0 var(--edge),0 4px 0 var(--edge),0 5px 0 var(--edge),0 6px 0 var(--edge),0 18px 26px rgba(16,33,61,.24)}
+.sb-sx:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge),0 3px 8px rgba(16,33,61,.2);transition-duration:.06s}
+.sb-sx:focus-visible{outline:3px solid #FFB020;outline-offset:3px}
+.sb-sx-art{flex:none;width:92px;height:84px;overflow:visible}
+.sb-sx-env{transition:transform .35s ease}
+.sb-sx:hover .sb-sx-env{transform:translate(-3px,9px)}
+.sb-sx-hot .sb-sx-badge{animation:sbBadge 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes sbBadge{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media (prefers-reduced-motion: reduce){.sb-sx-hot .sb-sx-badge{animation:none}.sb-sx-env{transition:none}}
+.sb-sx-text{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sb-sx-title{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#10213D}
+.sb-sx-sub{font-size:13px;color:#5B4A1E;font-weight:600}
+.sb-sx-go{font-size:14px;font-weight:800;color:#7A5A16;white-space:nowrap}
+.sb-sx-veil{position:fixed;inset:0;z-index:1000;background:rgba(10,22,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px}
+.sb-sx-panel{width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;background:#F7FAFE;border-radius:18px;border:1.5px solid #C3D3E8;box-shadow:0 8px 0 #B9C6DC,0 30px 60px rgba(10,22,40,.35);overflow:hidden}
+.sb-sx-head{display:flex;align-items:center;gap:12px;padding:12px 18px 6px 10px;background:linear-gradient(180deg,#FFFDF5,#FBF3DC);border-bottom:1px solid #EAD9A8}
+.sb-sx-head .sb-sx-art{width:70px;height:64px}
+.sb-sx-ptitle{font-size:18px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#10213D}
+.sb-sx-pnote{font-size:13px;color:#5B4A1E;margin-top:2px;line-height:1.35}
+.sb-sx-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #D3DCE8;background:#fff;cursor:pointer;font-size:15px;color:#334155}
+.sb-sx-bar{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid #E2E8F0;flex-wrap:wrap}
+.sb-sx-tab{font-family:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid #D3DCE8;background:#fff;color:#334155;cursor:pointer}
+.sb-sx-tab b{margin-left:4px;color:#64748B}
+.sb-sx-tab.on{background:#10213D;border-color:#10213D;color:#fff}.sb-sx-tab.on b{color:#CBD5E1}
+.sb-sx-msg{padding:8px 18px;font-size:13px;font-weight:600;color:#1F4F86;background:#EAF4FD}
+.sb-sx-body{overflow:auto;padding:6px 18px 18px}
+.sb-sx-empty{padding:30px 6px;text-align:center;color:#64748B;font-size:14px}
+.sb-sx-day{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:14px 0 8px}
+.sb-sx-card{background:#fff;border:1px solid #D7DFEA;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 0 #D3DCE8,0 6px 12px rgba(16,33,61,.06)}
+.sb-sx-card.just{border-color:#F2A8A2;box-shadow:0 3px 0 #F6C9C5,0 6px 12px rgba(16,33,61,.06)}
+.sb-sx-ctop{display:flex;align-items:center;gap:8px}
+.sb-sx-ctitle{font-size:15.5px;font-weight:800;color:#10213D;flex:1}
+.sb-sx-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.sb-sx-chip{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EEF2F7;color:#475569;text-transform:capitalize}
+.sb-sx-chip.ai{background:#E6F1FC;color:#1F4F86;text-transform:none}
+.sb-sx-idea{font-size:14px;color:#1E293B;line-height:1.45;margin:6px 0}
+.sb-sx-why{font-size:13px;color:#475569;line-height:1.4;margin:4px 0}
+.sb-sx-why b{color:#334155}
+.sb-sx-acts{display:flex;gap:8px;margin-top:10px}
+.sb-sx-keep,.sb-sx-pass{font-family:inherit;font-size:13px;font-weight:800;padding:6px 14px;border-radius:9px;cursor:pointer;border:1.5px solid}
+.sb-sx-keep{background:#FFF8E1;border-color:#D9B45A;color:#7A5A16}.sb-sx-keep.on{background:#F6D77A;border-color:#B98A2C;color:#4A360B}
+.sb-sx-pass{background:#fff;border-color:#D3DCE8;color:#64748B}.sb-sx-pass.on{background:#E2E8F0;color:#334155}
 .sb-quincy{flex:1;border-radius:16px;padding:14px 16px;background:#fff;border:1px solid #C3D3E8;box-shadow:0 6px 0 #B9C6DC,0 14px 24px rgba(16,33,61,.16)}
 .sb-q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .sb-q-title{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#1B3A6B}
