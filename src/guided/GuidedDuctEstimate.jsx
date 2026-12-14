@@ -62,7 +62,7 @@ export default function GuidedDuctEstimate({ mobile }) {
         supabase.from('duct_pricebook_items').select('id, category, name, price, taxable, sort_order, is_active').eq('org_id', e.org_id).eq('is_active', true).order('sort_order'),
       ])
       setProp(p || null)
-      setCat({ orgName: String(o?.name || '').replace(/\s+(LLC|Inc\.?|Corp\.?)$/i, ''), taxRate: Number(o?.sales_tax_rate) || 0, settings: o?.duct_app_settings || {}, items: (items || []).filter((i) => Number(i.price) > 0) })
+      setCat({ orgName: String(o?.name || '').replace(/\s+(LLC|Inc\.?|Corp\.?)$/i, ''), taxRate: Number(o?.sales_tax_rate) || 0, settings: o?.duct_app_settings || {}, items: (items || []).filter((i) => Number(i.price) >= 0) })  // $0 = included in a larger service, shown only when chosen
     })()
   }, [estimateId])
 
@@ -170,7 +170,7 @@ export default function GuidedDuctEstimate({ mobile }) {
           {q.lines.map((l, i) => (
             <div key={i} style={{ display: 'flex', gap: 8, padding: '6px 0', borderTop: i ? `1px solid ${C.gray}` : 'none', fontSize: 14, color: C.navy, fontWeight: 700 }}>
               <span style={{ color: C.blue }}>✓</span><span style={{ flex: 1 }}>{l.label}</span>
-              <span style={{ color: '#64748b', fontWeight: 600, whiteSpace: 'nowrap' }}>{l.qty > 1 ? `${l.qty} × ${money(l.price)}` : money(l.price)}</span>
+              <span style={{ color: '#64748b', fontWeight: 600, whiteSpace: 'nowrap' }}>{!l.price ? 'Included' : l.qty > 1 ? `${l.qty} × ${money(l.price)}` : money(l.price)}</span>
             </div>
           ))}
           {q.needsVisit && <div style={{ background: '#fefce8', border: `1.5px solid ${C.gold}`, borderRadius: 10, padding: '8px 12px', marginTop: 8, fontSize: 12.5, color: '#854d0e', fontWeight: 700 }}>Sanitizing isn&rsquo;t priced for this size home (or square feet is missing) — add it as a custom line if needed.</div>}

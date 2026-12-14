@@ -46,7 +46,7 @@ const FALLBACK_NAMES = {
   supply_ceiling: 'Residential Supply Ducts', supply_floor: 'Mobile Home Supply Ducts (in Floor)',
   return_closet: 'Closet Return', return_remote: 'Remote Returns',
   blower: 'Pull & Clean Blower Assembly', coil: 'Clean Coil in Place', uv: 'UV Light',
-  dryer_ground: 'Drier Vent Ground Floor', dryer_multi: 'Drier Vent Multi-Floor',
+  dryer_ground: 'Dryer Vent Ground Floor', dryer_multi: 'Dryer Vent Multi-Floor',
 }
 export const DUCT_ITEM_SLOTS = [
   ['supply_ceiling', 'Supply vent — ceiling, or ceiling & floor mixed'], ['supply_floor', 'Supply vent — floor vents only'],
@@ -62,7 +62,8 @@ export const DUCT_DEFAULT_SETTINGS = {
 }
 export const ductSettings = (s) => ({ ...DUCT_DEFAULT_SETTINGS, ...(s || {}), vents_per_room: { ...DUCT_DEFAULT_SETTINGS.vents_per_room, ...((s || {}).vents_per_room || {}) }, items: { ...((s || {}).items || {}) } })
 
-const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+// "Drier" is an old misspelling of "Dryer" in some pricebooks; treat them the same.
+const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/\bdrier\b/g, 'dryer')
 export function ductItem(items, settings, slot) {
   const id = settings.items?.[slot]
   return (id && items.find((i) => i.id === id && i.is_active !== false)) || items.find((i) => norm(i.name) === norm(FALLBACK_NAMES[slot])) || null
