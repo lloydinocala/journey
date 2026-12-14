@@ -224,6 +224,7 @@ export default function PublicInvoice() {
   const brand = data.org?.brand_primary_color || '#2F5DE3'
   const orgName = data.org?.name || 'us'
   const amt = Number(data.invoice.amount_due || 0).toFixed(2)
+  const pay = data.payOptions || { card: true, cardPhone: false, cash: false, check: false, financing: true }
   const lane = { width: '100%', maxWidth: 360, minHeight: 50, borderRadius: 10, fontSize: 16, fontWeight: 700, cursor: 'pointer', display: 'block', margin: '0 auto' }
 
   const paidFooter = (
@@ -235,10 +236,14 @@ export default function PublicInvoice() {
     cash: `Thanks! Please have $${amt} ready in cash — we’ll mark it paid when we collect it.`,
     check: `Thanks! Please make your check for $${amt} out to ${orgName} — we’ll mark it paid when we receive it.`,
     financing: `Great — we’ll send you financing options to apply. Your invoice stays open until financing is approved, then we’ll take care of the rest.`,
+    card_phone: `Thanks! Call us at ${callbackPhone || 'our office'} and we’ll take your card payment of $${amt} over the phone.`,
   }
   const doneFooter = (
     <div style={{ textAlign: 'center', marginTop: 28, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
       <div style={{ color: '#1F7A43', fontWeight: 700, fontSize: 15, lineHeight: 1.45 }}>{doneMsg[methodDone]}</div>
+      {methodDone === 'card_phone' && callbackPhone && (
+        <a href={`tel:${callbackPhone.replace(/[^\d+]/g, '')}`} style={{ ...lane, marginTop: 12, background: brand, color: 'white', textDecoration: 'none', lineHeight: '50px' }}>Call {callbackPhone}</a>
+      )}
       <button onClick={() => { setMethodDone(''); setMethodError('') }} style={{ marginTop: 12, background: 'none', border: 'none', color: '#64748B', fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>Choose a different way to pay</button>
     </div>
   )
@@ -247,12 +252,33 @@ export default function PublicInvoice() {
       <p style={{ color: '#152238', fontSize: 15, fontWeight: 600, marginBottom: 14 }}>How would you like to pay?</p>
       {finOpen ? financingMenu : (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-        <button onClick={handlePayNow} disabled={payingNow || !!methodBusy} style={{ ...lane, background: brand, color: 'white', border: 'none', opacity: payingNow ? 0.7 : 1 }}>
-          {payingNow ? 'Loading…' : `Pay by card — $${amt}`}
-        </button>
-        <button onClick={openFinancing} disabled={!!methodBusy || payingNow} style={{ ...lane, background: '#fff', color: brand, border: `1px solid ${brand}` }}>
-          Apply for financing
-        </button>
+        {/* Only the payment types this company has set up: online card needs a connected Stripe
+            account, financing needs an active financing option, card-by-phone needs a phone number. */}
+        {pay.card && (
+          <button onClick={handlePayNow} disabled={payingNow || !!methodBusy} style={{ ...lane, background: brand, color: 'white', border: 'none', opacity: payingNow ? 0.7 : 1 }}>
+            {payingNow ? 'Loading…' : `Pay by card — $${amt}`}
+          </button>
+        )}
+        {pay.cardPhone && (
+          <button onClick={() => recordMethod('card_phone')} disabled={!!methodBusy || payingNow} style={{ ...lane, background: pay.card ? '#fff' : brand, color: pay.card ? brand : 'white', border: `1px solid ${brand}` }}>
+            {methodBusy === 'card_phone' ? 'Saving…' : 'Pay by card over the phone'}
+          </button>
+        )}
+        {pay.check && (
+          <button onClick={() => recordMethod('check')} disabled={!!methodBusy || payingNow} style={{ ...lane, background: '#fff', color: brand, border: `1px solid ${brand}` }}>
+            {methodBusy === 'check' ? 'Saving…' : 'Pay by check'}
+          </button>
+        )}
+        {pay.cash && (
+          <button onClick={() => recordMethod('cash')} disabled={!!methodBusy || payingNow} style={{ ...lane, background: '#fff', color: brand, border: `1px solid ${brand}` }}>
+            {methodBusy === 'cash' ? 'Saving…' : 'Pay with cash'}
+          </button>
+        )}
+        {pay.financing && (
+          <button onClick={openFinancing} disabled={!!methodBusy || payingNow} style={{ ...lane, background: '#fff', color: brand, border: `1px solid ${brand}` }}>
+            Apply for financing
+          </button>
+        )}
       </div>
       )}
       {(payError || methodError) &&<p style={{ color: '#C0392B', fontSize: 14, marginTop: 12, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.4 }}>{payError || methodError}</p>}

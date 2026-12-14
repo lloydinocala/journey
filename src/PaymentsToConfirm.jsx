@@ -108,6 +108,7 @@ export default function PaymentsToConfirm({ profile, embedded = false, orgId = n
                         <option value="cash">Cash</option>
                         <option value="check">Check</option>
                         <option value="card">Card</option>
+                        <option value="card_phone">Card by phone</option>
                         <option value="financing">Financing</option>
                       </select>
                     ) : methodLabel(r.payment_method)}

@@ -6,7 +6,7 @@
 // same way ReceivePayment does; it never writes paid_at directly.
 import { supabase } from './supabase'
 
-const METHOD_LABEL = { cash: 'Cash', check: 'Check', card: 'Card', financing: 'Financing' }
+const METHOD_LABEL = { cash: 'Cash', check: 'Check', card: 'Card', card_phone: 'Card by phone', financing: 'Financing' }
 export const methodLabel = (m) => METHOD_LABEL[m] || (m ? m[0].toUpperCase() + m.slice(1) : '—')
 
 // Invoices that have a chosen payment method but aren't paid yet — the office
