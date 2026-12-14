@@ -358,7 +358,10 @@ export function buildSections(profile) {
     ],
   }
 
-  const sections = [trainStation]
+  const sections = []
+  // Signal Box — the platform owner's daily dashboard — sits first, on its own, for super admins.
+  if (profile?.role === 'super_admin') sections.push({ key: 'signal-box', label: 'Signal Box', icon: 'start', path: '/signal-box', highlight: true })
+  sections.push(trainStation)
   if (showElements) sections.push(inventoryCentral)
   if (notTech) sections.push(workforce)
   if (showMarketing) sections.push(commandCenter)
