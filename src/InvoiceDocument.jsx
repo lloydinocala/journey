@@ -101,17 +101,22 @@ export default function InvoiceDocument({ data, footer }) {
                 <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Service Date</span>
                 <span style={{ fontWeight: 600 }}>{formatDate(job?.job_date)}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '3px 0' }}>
-                <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Payment Terms</span>
-                <span style={{ fontWeight: 600 }}>{paymentTermsLabel}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '3px 0' }}>
-                <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Due Date</span>
-                <span style={{ fontWeight: 600 }}>{dueDate}</span>
-              </div>
+              {/* Payment terms and a due date belong on an invoice, not an estimate. */}
+              {!isEstimate && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '3px 0' }}>
+                    <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Payment Terms</span>
+                    <span style={{ fontWeight: 600 }}>{paymentTermsLabel}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '3px 0' }}>
+                    <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Due Date</span>
+                    <span style={{ fontWeight: 600 }}>{dueDate}</span>
+                  </div>
+                </>
+              )}
             </div>
             <div style={{ borderTop: '1px solid #E2E6ED', padding: '10px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>Amount Due</span>
+              <span style={{ color: '#8A93A6', textTransform: 'uppercase', fontSize: 11 }}>{isEstimate ? 'Estimated Total' : 'Amount Due'}</span>
               <span style={{ fontWeight: 700, fontSize: 20 }}>${invoice.amount_due?.toFixed(2)}</span>
             </div>
           </div>
@@ -138,7 +143,7 @@ export default function InvoiceDocument({ data, footer }) {
 
           {technicians && technicians.length > 0 && (
             <p style={{ marginTop: 12, fontSize: 13, color: '#64748B' }}>
-              Service completed by: {technicians.join(', ')}
+              {isEstimate ? 'Diagnosed by' : 'Service completed by'}: {technicians.join(', ')}
             </p>
           )}
         </div>
