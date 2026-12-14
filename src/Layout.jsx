@@ -1,4 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { SIGNAL_BOX_LINKS } from './utils/signalBoxLinks'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from './utils/supabase'
 import { can } from './utils/permissions'
@@ -760,6 +761,13 @@ export default function Layout({ profile }) {
 
         <div className="main-content-area">
           <TrialBanner profile={profile} />
+          {isSuperAdmin && SIGNAL_BOX_LINKS.has(location.pathname) && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 16px 0' }}>
+              <Link to="/signal-box" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#1B3A6B', color: '#fff', fontWeight: 700, fontSize: 13, padding: '7px 14px', borderRadius: 9, textDecoration: 'none', boxShadow: '0 3px 0 #0E2244' }}>
+                ← Return to Signal Box
+              </Link>
+            </div>
+          )}
           {lockedPkg ? <LockedFeature profile={profile} featureKey={lockedPkg} /> : <Outlet />}
         </div>
         <HelpDrawer profile={profile} />

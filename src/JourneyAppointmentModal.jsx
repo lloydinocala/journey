@@ -202,6 +202,15 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
     setSaving(false); onSaved && onSaved(); onClose()
   }
 
+  // Cancel keeps the record (and its history) but takes it off the schedule.
+  async function cancelAppt() {
+    if (!window.confirm(`Cancel the ${f.type === 'demo' ? 'demo' : 'appointment'} with ${f.contact_name || f.company || 'this contact'}? It stays on record as canceled.`)) return
+    setSaving(true)
+    const { error } = await supabase.from('journey_appointments').update({ status: 'canceled', updated_at: new Date().toISOString() }).eq('id', appt.id)
+    setSaving(false)
+    if (error) { setErr('Could not cancel: ' + error.message); return }
+    onSaved && onSaved(); onClose()
+  }
   // Permanently remove this appointment (tests, mistakes). Its demo request in Sales stays unless asked.
   async function remove() {
     if (!window.confirm(`Delete this appointment with ${f.contact_name || f.company || 'this contact'}? It can't be undone.`)) return
@@ -291,8 +300,16 @@ export default function JourneyAppointmentModal({ appt, profile, onClose, onSave
           <button className="btn btn-primary" disabled={saving} onClick={() => save(false)}>{saving ? 'Saving…' : existing ? 'Save' : 'Book appointment'}</button>
           <button className="btn" onClick={onClose}>Close</button>
           {existing && f.email && <button className="btn" onClick={() => setMail(true)} title="Send from mail@journey-hvac.com">✉ Email {f.status === 'booked' ? 'confirmation' : 'them'}</button>}
-          {existing && <button className="btn" style={{ marginLeft: 'auto', color: '#B42318', borderColor: '#FCA5A5' }} disabled={saving} onClick={remove}>🗑 Delete</button>}
         </div>
+        {existing && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12, paddingTop: 12, borderTop: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 12.5, color: '#64748B', marginRight: 'auto' }}>Not happening?</span>
+            {appt.status !== 'canceled' && (
+              <button className="btn" style={{ color: '#92400E', borderColor: '#FCD34D', background: '#FFFBEB', fontWeight: 700 }} disabled={saving} onClick={cancelAppt}>✕ Cancel appointment</button>
+            )}
+            <button className="btn" style={{ color: '#fff', background: '#B42318', borderColor: '#B42318', fontWeight: 700 }} disabled={saving} onClick={remove}>🗑 Delete permanently</button>
+          </div>
+        )}
       </div>
     </div>
   )
