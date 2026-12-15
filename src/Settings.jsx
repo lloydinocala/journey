@@ -100,6 +100,7 @@ export default function Settings({ profile }) {
   const [bizWebsite, setBizWebsite] = useState('')
   const [googleReviewUrl, setGoogleReviewUrl] = useState('')
   const [licenseNumber, setLicenseNumber] = useState('')
+  const [qualifierName, setQualifierName] = useState('')
   const [paymentTermsDays, setPaymentTermsDays] = useState('0')
   const [savingBiz, setSavingBiz] = useState(false)
   const [bizSaved, setBizSaved] = useState(false)
@@ -153,7 +154,7 @@ export default function Settings({ profile }) {
     if (!orgId) return
     const { data } = await supabase
       .from('organizations')
-    .select('name, dba_name, business_hours_start, business_hours_end, timezone, services_taxable_by_default, discount_self_approve, track_permits, sales_tax_rate, business_street, business_city, business_state, business_zip, business_phone, callback_phone, business_email, business_website, google_review_url, license_number, payment_terms_days, logo_url, app_icon_url, brand_primary_color, brand_accent_color, stripe_account_id, stripe_charges_enabled')
+    .select('name, dba_name, business_hours_start, business_hours_end, timezone, services_taxable_by_default, discount_self_approve, track_permits, sales_tax_rate, business_street, business_city, business_state, business_zip, business_phone, callback_phone, business_email, business_website, google_review_url, license_number, qualifier_name, payment_terms_days, logo_url, app_icon_url, brand_primary_color, brand_accent_color, stripe_account_id, stripe_charges_enabled')
       .eq('id', orgId)
       .single()
     if (data) {
@@ -176,6 +177,7 @@ export default function Settings({ profile }) {
       setBizWebsite(data.business_website || '')
       setGoogleReviewUrl(data.google_review_url || '')
       setLicenseNumber(data.license_number || '')
+      setQualifierName(data.qualifier_name || '')
       setPaymentTermsDays(String(data.payment_terms_days))
      setLogoUrl(data.logo_url || '')
     setAppIconUrl(data.app_icon_url || '')
@@ -278,6 +280,7 @@ export default function Settings({ profile }) {
         business_website: bizWebsite.trim() || null,
         google_review_url: googleReviewUrl.trim() || null,
         license_number: licenseNumber.trim() || null,
+        qualifier_name: qualifierName.trim() || null,
         payment_terms_days: parseInt(paymentTermsDays) || 0,
       })
       .eq('id', selectedOrg)
@@ -562,6 +565,11 @@ export default function Settings({ profile }) {
         <div className="field">
           <label htmlFor="licenseNumber">License #</label>
           <input id="licenseNumber" type="text" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="qualifierName">License holder (qualifier)</label>
+          <input id="qualifierName" type="text" value={qualifierName} onChange={(e) => setQualifierName(e.target.value)} />
+          <span style={{ fontSize: 12, color: 'var(--mist)' }}>The person the license is issued to. Printed as the contractor on permit applications.</span>
         </div>
         <div className="field">
           <label htmlFor="paymentTerms">Payment terms (days)</label>

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import { createPurchaseOrder, updatePurchaseOrder } from './modules/elements-hvac/data'
+import PermitFormFiller from './PermitFormFiller'
+import { buildFacts } from './utils/permitFormFacts'
 
 const AHRI_URL = 'https://www.ahridirectory.org/'
 const linkUrl = (u) => (u ? (/^https?:\/\//i.test(u) ? u : 'https://' + u) : null)
@@ -90,6 +92,8 @@ export default function PermitWorkflow({ profile }) {
   const [cardErr, setCardErr] = useState('')
   const [cardDrag, setCardDrag] = useState(false)
   const [viewer, setViewer] = useState(null) // { url, title } for Show in window
+  const [filler, setFiller] = useState(null) // the permit whose application is being filled in Journey
+  const [org, setOrg] = useState(null)
   const [customer, setCustomer] = useState(null)
   const [estimate, setEstimate] = useState(null)
   const [job, setJob] = useState(null)
@@ -112,11 +116,11 @@ export default function PermitWorkflow({ profile }) {
       supabase.from('permits').select('*').eq('package_id', packageId).order('system_label'),
       p.building_authority_id ? supabase.from('building_authorities').select('*').eq('id', p.building_authority_id).single() : Promise.resolve({ data: null }),
       p.property_id ? supabase.from('properties').select('*').eq('id', p.property_id).single() : Promise.resolve({ data: null }),
-      p.customer_id ? supabase.from('customers').select('id, display_name, primary_phone, secondary_phone').eq('id', p.customer_id).single() : Promise.resolve({ data: null }),
+      p.customer_id ? supabase.from('customers').select('id, display_name, primary_phone, secondary_phone, email').eq('id', p.customer_id).single() : Promise.resolve({ data: null }),
       p.estimate_id ? supabase.from('invoices').select('id, invoice_number, spawned_job_id, converted_to_job_id, job_total').eq('id', p.estimate_id).single() : Promise.resolve({ data: null }),
       supabase.from('vendors').select('id, name, phone').eq('org_id', p.org_id).eq('is_active', true).order('name'),
       supabase.from('vendor_brands').select('vendor_id, brand, is_preferred').eq('org_id', p.org_id),
-      supabase.from('organizations').select('noc_threshold').eq('id', p.org_id).single(),
+      supabase.from('organizations').select('noc_threshold, name, dba_name, qualifier_name, license_number, business_street, business_city, business_state, business_zip, business_phone, business_email').eq('id', p.org_id).single(),
     ])
     const bmap = {}
     ;(vbrands || []).forEach((r) => {
@@ -126,6 +130,7 @@ export default function PermitWorkflow({ profile }) {
     })
     setVendorBrandMap(bmap)
     setNocThreshold(Number(orgRow?.noc_threshold ?? 15000))
+    setOrg(orgRow || null)
     const seeded = (prm || []).map((pm) => {
       if (pm.act_vendor_id || !pm.req_brand) return pm
       const info = bmap[(pm.req_brand || '').trim().toUpperCase()]
@@ -198,6 +203,15 @@ export default function PermitWorkflow({ profile }) {
   async function signed(bucket, path) {
     const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 600)
     return data?.signedUrl || null
+  }
+  // Save a form filled in Journey as this system's completed application.
+  async function saveFilledApplication(pm, blob) {
+    const path = `${orgId}/${pkg.id}/application-${pm.id}.pdf`
+    const up = await supabase.storage.from('permit-packages').upload(path, blob, { upsert: true, contentType: 'application/pdf' })
+    if (up.error) throw new Error(up.error.message)
+    await savePermit(pm.id, { application_doc_path: path })
+    setFiller(null)
+    showDoc(path, `Permit application — ${pm.system_label || ''}`)
   }
   async function viewDoc(path) { const u = await signed('permit-packages', path); if (u) window.open(u, '_blank') }
   async function showDoc(path, title, bucket = 'permit-packages') { const u = await signed(bucket, path); if (u) setViewer({ url: u, title }) }
@@ -355,6 +369,15 @@ export default function PermitWorkflow({ profile }) {
   return (
     <div style={{ background: PAGE, borderRadius: 14, padding: '18px 22px 8px', maxWidth: 1180, margin: '0 auto' }}>
       {viewer && <DocViewer doc={viewer} onClose={() => setViewer(null)} />}
+      {filler && authority?.blank_form_path && (
+        <PermitFormFiller
+          title={`${authority.name} — permit application${multi ? ' · ' + (filler.system_label || '') : ''}`}
+          formUrl={supabase.storage.from('org-logos').getPublicUrl(authority.blank_form_path).data.publicUrl}
+          map={authority.blank_form_map || null}
+          facts={buildFacts({ customer, property, org, estimate, permit: filler })}
+          onClose={() => setFiller(null)}
+          onSave={(blob) => saveFilledApplication(filler, blob)} />
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <Link to="/permits" style={{ fontSize: 13, color: '#1B5E96', textDecoration: 'none', fontWeight: 700 }}>← Permits</Link>
@@ -495,6 +518,9 @@ export default function PermitWorkflow({ profile }) {
           <div key={pm.id} style={{ marginTop: 14 }}>
             <div style={sysLabel}>Completed application{multi ? ` — ${pm.system_label}` : ''}</div>
             <div style={grid6}>
+              {authority?.blank_form_path
+                ? <TileButton label={pm.application_doc_path ? 'Fill in Journey again' : 'Fill in Journey'} kind="agent" onClick={() => setFiller(pm)} />
+                : <TileButton label="Add blank form to fill" kind="agent" onClick={() => nav('/permit-forms')} />}
               <TileButton label={pm.application_doc_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'application', f, 'application_doc_path')} done={!!pm.application_doc_path} />
               <TileButton label="Show in window" kind="manual" disabled={!pm.application_doc_path} onClick={() => showDoc(pm.application_doc_path, `Permit application — ${pm.system_label || ''}`)} />
             </div>

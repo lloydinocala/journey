@@ -23,6 +23,7 @@
     "@transistorsoft/capacitor-background-geolocation": "^9.8.0",
     "@twilio/voice-sdk": "^2.19.0",
     "papaparse": "^5.4.1",
+    "pdf-lib": "^1.17.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.0",
