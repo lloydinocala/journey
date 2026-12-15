@@ -674,7 +674,7 @@ export default function Layout({ profile }) {
           )
         })}
       </nav>
-      <div className={'shell-body' + (narrow ? ' shell-body--narrow' : '')}>
+      <div className={'shell-body' + (narrow ? ' shell-body--narrow' : '') + (!narrow && location.pathname === '/signal-box' ? ' shell-glass' : '')}>
         {narrow && !navCollapsed && <div className="rail-backdrop" onClick={() => setNavCollapsed(true)} aria-hidden="true" />}
         {navCollapsed ? (
           narrow ? null : <button className="sidebar-panel-reopen" onClick={() => setNavCollapsed(false)} title="Show menu" aria-label="Show menu">›</button>
@@ -691,7 +691,7 @@ export default function Layout({ profile }) {
 
           {/* BACK TO: <parent> — only once you've drilled into a section. */}
           {!atRoot && (
-            <button className="rail-item" onClick={goBack} style={{ color: '#35B6E8', fontWeight: 700 }}>
+            <button className="rail-item rail-back" onClick={goBack} style={{ color: '#35B6E8', fontWeight: 700 }}>
               <span className="rail-caret" style={{ color: '#35B6E8', marginRight: 2 }} aria-hidden="true">‹</span>
               <span className="rail-label">BACK TO: {parentLabel}</span>
             </button>
@@ -706,7 +706,7 @@ export default function Layout({ profile }) {
           {/* The current level's menu. */}
           {currentChildren.filter(visible).map((item, i) => (
             item.header ? (
-              <div key={'h-' + i} style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--nav-mist)', fontWeight: 800, padding: '12px 14px 3px 20px', borderTop: i ? '1px solid rgba(255,255,255,0.08)' : 'none', marginTop: i ? 6 : 0 }}>
+              <div key={'h-' + i} className="rail-header" style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--nav-mist)', fontWeight: 800, padding: '12px 14px 3px 20px', borderTop: i ? '1px solid rgba(255,255,255,0.08)' : 'none', marginTop: i ? 6 : 0 }}>
                 {item.header}
               </div>
             ) : item.children ? (
@@ -724,7 +724,7 @@ export default function Layout({ profile }) {
               <Link
                 key={item.path}
                 to={item.path}
-                className={'rail-item' + (activePath && item.path === activePath ? ' active' : '')}
+                className={'rail-item' + (activePath && item.path === activePath ? ' active' : '') + (item.highlight ? ' rail-item--highlight' : '')}
                 style={{
                   ...(item.icon ? null : { paddingLeft: 20 }),
                   ...(item.highlight ? { background: 'rgba(245,197,66,0.16)', boxShadow: 'inset 3px 0 0 #F5C542', color: '#FBE7A6', fontWeight: 700 } : null),
