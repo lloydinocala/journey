@@ -107,6 +107,7 @@ export default function PermitWorkflow({ profile }) {
   const [saving, setSaving] = useState(false)
   const [estimateHasEquipment, setEstimateHasEquipment] = useState(true)
   const reservingRef = useRef(new Set())
+  const [orgCounties, setOrgCounties] = useState([])
   const orgId = profile.org_id
 
   useEffect(() => { load() }, [packageId])
@@ -168,6 +169,14 @@ export default function PermitWorkflow({ profile }) {
     }
     setPermits(seeded); setAuthority(auth); setProperty(prop); setCustomer(cust); setEstimate(est); setVendors(vend || [])
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
+    const { data: allC } = await supabase.from('counties').select('id, name, state, property_appraiser_url, is_active').eq('org_id', p.org_id)
+    setOrgCounties(allC || [])
+    // The property's own county (from its address) decides which appraiser site to open.
+    if (prop && !prop.county) {
+      supabase.functions.invoke('property-county', { body: { property_id: prop.id } })
+        .then(({ data }) => { if (data?.county) setProperty((x) => (x && x.id === prop.id ? { ...x, county: data.county } : x)) })
+        .catch(() => {})
+    }
     const jobId0 = est?.spawned_job_id || est?.converted_to_job_id || p.job_id
     if (jobId0) { const { data: j } = await supabase.from('jobs').select('id, job_number, status, job_date').eq('id', jobId0).single(); setJob(j) }
     const { data: insp } = await supabase.from('permit_inspections').select('*').eq('package_id', packageId).order('created_at')
@@ -311,16 +320,11 @@ export default function PermitWorkflow({ profile }) {
   }
 
   // Entering the install date schedules the install job: date set, status Scheduled.
-  // Follows the same rule as the Calendar: an install can't be scheduled until payment is confirmed.
+  // Entering it here is the office releasing the install (same as the Calendar's "release anyway").
   async function scheduleInstall(date) {
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0, 4)) < 2000) return
     await supabase.from('permit_packages').update({ confirmed_job_date: date, updated_at: new Date().toISOString() }).eq('id', pkg.id)
     let id = estimate?.spawned_job_id || estimate?.converted_to_job_id || pkg.job_id
-    if (estimate && !estimate.payment_confirmed_at && !estimate.paid_at) {
-      setPkg((p) => ({ ...p, confirmed_job_date: date }))
-      alert("Install date saved here, but the job can't be scheduled until the customer's payment is confirmed on the estimate.")
-      return
-    }
     setSaving(true)
     if (!id && pkg.estimate_id) {
       const { data, error } = await supabase.rpc('convert_system_estimate_to_job', { p_estimate_id: pkg.estimate_id })
@@ -345,7 +349,7 @@ export default function PermitWorkflow({ profile }) {
     const jobId = estimate?.spawned_job_id || estimate?.converted_to_job_id || pkg.job_id
     setSaving(true)
     await supabase.from('permit_packages').update({ job_id: jobId || null, confirmed_job_date: pkg.confirmed_job_date || null, current_step: Math.max(pkg.current_step, 3), updated_at: new Date().toISOString() }).eq('id', pkg.id)
-    if (jobId && pkg.confirmed_job_date) await supabase.from('jobs').update({ job_date: pkg.confirmed_job_date }).eq('id', jobId)
+    if (jobId && pkg.confirmed_job_date) await supabase.from('jobs').update({ job_date: pkg.confirmed_job_date, date_pending: false, ...(!job?.status || job.status === 'unscheduled' ? { status: 'scheduled' } : {}) }).eq('id', jobId)
     setPkg({ ...pkg, job_id: jobId, current_step: Math.max(pkg.current_step, 3) })
     setSaving(false)
   }
@@ -438,6 +442,14 @@ export default function PermitWorkflow({ profile }) {
   const multi = permits.length > 1
 
   // A permit field: shows the actual value, else what the estimate asked for; saves when you leave the box.
+  // Property appraiser for THIS address: match the property's county to the company's county list.
+  const normCounty = (n) => String(n || '').toLowerCase().replace(/\s+county$/, '').replace(/[^a-z]/g, '')
+  const propCounty = property?.county ? orgCounties.find((c) => c.is_active !== false && normCounty(c.name) === normCounty(property.county)) : null
+  const propCountyName = property?.county ? `${String(property.county).replace(/\s+county$/i, '')} County` : ''
+  const appraiserSearchUrl = property?.street_address
+    ? 'https://www.google.com/search?q=' + encodeURIComponent(`${propCountyName || ''} ${property.state || ''} property appraiser ${[property.street_address, property.city, property.zip].filter(Boolean).join(' ')}`.trim())
+    : undefined
+
   const pIn = (pm, field, reqField, extra = {}) => (
     <input style={fieldIn} value={pm[field] ?? (reqField ? pm[reqField] || '' : '')} placeholder="—" {...extra}
       onChange={(e) => setPermitLocal(pm.id, { [field]: e.target.value })}
@@ -583,10 +595,11 @@ export default function PermitWorkflow({ profile }) {
             onDrop={(e) => { e.preventDefault(); setCardDrag(false); readPropertyCard(e.dataTransfer.files?.[0]) }}
             style={{ borderRadius: 8, outline: cardDrag ? '3px dashed #fff' : 'none', outlineOffset: 6 }}>
             <div style={{ ...grid6, marginBottom: 14 }}>
-              {county?.property_appraiser_url
-                ? <TileButton label={`${county.name} Appraiser website`} kind="agent" href={linkUrl(county.property_appraiser_url)} />
-                : <TileButton label={county ? `Add ${county.name} appraiser website` : 'Set up property appraisers'} kind="manual" onClick={() => nav('/property-appraisers')} />}
-              {county?.appraiser_phone && <TileButton label={`Call appraiser ${county.appraiser_phone}`} kind="agent" href={`tel:${county.appraiser_phone}`} onClick={(e) => { if (journeyPhoneReady()) { e?.preventDefault?.(); dialWithJourneyPhone(county.appraiser_phone) } }} />}
+              <Tile label="County" warn={!property.county}><input style={fieldIn} value={property.county || ''} placeholder="Looking up…" onChange={(e) => editProp('county', e.target.value)} onBlur={(e) => saveProperty({ county: e.target.value.trim() || null })} /></Tile>
+              {propCounty?.property_appraiser_url
+                ? <TileButton label={`${propCountyName} Property Search`} kind="agent" href={linkUrl(propCounty.property_appraiser_url)} />
+                : <TileButton label={property.county ? `Add ${propCountyName} search link` : 'County search link'} kind="manual" disabled={!property.county} onClick={() => nav('/property-appraisers')} />}
+              <TileButton label="Backup: web search" kind="agent" href={appraiserSearchUrl} disabled={!property.street_address} />
               <TileButton label={cardBusy ? 'Quincy is reading…' : property.property_card_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf,image/*" disabled={cardBusy} onFile={readPropertyCard} done={!!property.property_card_path} />
               <TileButton label="Show in window" kind="manual" disabled={!property.property_card_path} onClick={viewPropertyCard} />
             </div>
