@@ -19,6 +19,7 @@ function todayISO() {
 const MODES = {
   job: { title: 'New Job', submitLabel: 'Create Job', destination: (jobId) => `/tech/${jobId}`, allowNewCustomer: true },
   'service-estimate': { title: 'New Service Estimate', submitLabel: 'Create & Start Estimate', destination: (jobId) => `/tech/estimate/${jobId}`, allowNewCustomer: true },
+  'sales-visit': { title: 'New System Sales Visit', submitLabel: 'Create Sales Visit', destination: (jobId) => `/tech/${jobId}`, allowNewCustomer: true },
   'system-estimate': { title: 'New System Estimate', submitLabel: 'Create & Start Estimate', destination: (jobId) => `/tech/system-estimate/${jobId}`, allowNewCustomer: true },
 }
 
@@ -68,6 +69,9 @@ export default function TechNewJob({ profile, mode = 'job' }) {
   const [technician3Id, setTechnician3Id] = useState('')
   const [technician4Id, setTechnician4Id] = useState('')
   const [tripChargeId, setTripChargeId] = useState(null)
+  const [authorities, setAuthorities] = useState([])
+  const [buildingAuthorityId, setBuildingAuthorityId] = useState('')
+  const salesVisit = mode === 'sales-visit'
 
   useEffect(() => {
     if (!profile?.org_id) return
@@ -75,11 +79,13 @@ export default function TechNewJob({ profile, mode = 'job' }) {
     Promise.all([
       supabase.from('job_types').select('id, name').eq('org_id', profile.org_id).eq('is_active', true).order('sort_order'),
       supabase.from('users').select('id, full_name').eq('org_id', profile.org_id).eq('is_active', true).order('full_name'),
-    ]).then(([typesRes, usersRes]) => {
+      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', profile.org_id).order('name'),
+    ]).then(([typesRes, usersRes, authRes]) => {
       setJobTypes(typesRes.data || [])
+      setAuthorities((authRes.data || []).filter((a) => a.is_active !== false))
       setUsers(usersRes.data || [])
       // jobTypeLike: words that must all appear in the type name, e.g. "duct estimate" → DUCT ESTIMATES
-      const words = String(handoff.jobTypeLike || '').toLowerCase().split(/\s+/).filter(Boolean)
+      const words = String(handoff.jobTypeLike || (mode === 'sales-visit' ? 'sales visit' : '')).toLowerCase().split(/\s+/).filter(Boolean)
       const want = words.length ? (typesRes.data || []).find((t) => words.every((w) => t.name.toLowerCase().includes(w))) : null
       if (want) setJobType(want.name)
       else if (typesRes.data && typesRes.data.length > 0) setJobType(typesRes.data[0].name)
@@ -303,9 +309,10 @@ export default function TechNewJob({ profile, mode = 'job' }) {
         return
       }
 
+      if (salesVisit && buildingAuthorityId) await supabase.from('jobs').update({ building_authority_id: buildingAuthorityId }).eq('id', newJobId)
       setSaving(false)
       // Show a clear confirmation in the middle of the screen, then open the new job.
-      setConfirmed(mode === 'job' ? 'Job creation confirmed' : 'Estimate creation confirmed')
+      setConfirmed(mode === 'job' ? 'Job creation confirmed' : salesVisit ? 'Sales visit created' : 'Estimate creation confirmed')
       setTimeout(() => navigate(modeConfig.destination(newJobId)), 1400)
     } catch (err) {
       // A dropped connection (or any unexpected throw) lands here: the write did not
@@ -484,15 +491,24 @@ export default function TechNewJob({ profile, mode = 'job' }) {
                     </select>
                   </div>
                 </div>
+                {salesVisit && (
+                  <div className="mobile-field">
+                    <label>Building Authority</label>
+                    <select value={buildingAuthorityId} onChange={(e) => setBuildingAuthorityId(e.target.value)}>
+                      <option value="">Choose now or on the job card…</option>
+                      {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                  </div>
+                )}
                 <div className="mobile-field">
-                  <label>Issue / Notes</label>
+                  <label>{salesVisit ? 'Notes' : 'Issue / Notes'}</label>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <input type="text" value={serviceComplaint} onChange={(e) => setServiceComplaint(e.target.value)} placeholder="e.g. No cooling" style={{ flex: 1, minWidth: 0 }} />
+                    <input type="text" value={serviceComplaint} onChange={(e) => setServiceComplaint(e.target.value)}  placeholder={salesVisit ? 'e.g. Customer wants options for a new heat pump' : 'e.g. No cooling'} style={{ flex: 1, minWidth: 0 }} />
                     <MicButton className="msg-mic" value={serviceComplaint} onChange={setServiceComplaint} />
                   </div>
                 </div>
                 {[
-                  { label: 'Technician 1', value: technicianId, set: setTechnicianId },
+                  { label: salesVisit ? 'Salesperson' : 'Technician 1', value: technicianId, set: setTechnicianId },
                   { label: 'Technician 2', value: technician2Id, set: setTechnician2Id },
                   { label: 'Technician 3', value: technician3Id, set: setTechnician3Id },
                   { label: 'Technician 4', value: technician4Id, set: setTechnician4Id },
@@ -522,12 +538,14 @@ export default function TechNewJob({ profile, mode = 'job' }) {
               </div>
             </div>
 
+            {!salesVisit && (
             <div className="section-card">
               <div className="section-card-header"><span>Trip Charge</span></div>
               <div className="section-card-body">
                 <TripChargePicker orgId={profile.org_id} value={tripChargeId} onChange={setTripChargeId} />
               </div>
             </div>
+            )}
 
             {error && (
               <div role="alert" style={{ color: '#8A1C10', background: '#FDECEA', border: '1px solid #F5C6C0', borderRadius: 8, padding: '10px 12px', fontSize: 13.5, fontWeight: 600, marginBottom: 12 }}>

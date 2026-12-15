@@ -116,6 +116,17 @@ export default function PermitWorkflow({ profile }) {
     setLoading(true)
     const { data: p } = await supabase.from('permit_packages').select('*').eq('id', packageId).single()
     if (!p) { setLoading(false); return }
+    // The building authority picked on the sales visit / estimate fills Step 5 automatically.
+    if (!p.building_authority_id && p.estimate_id) {
+      const { data: e0 } = await supabase.from('invoices').select('building_authority_id, job_id').eq('id', p.estimate_id).single()
+      let a0 = e0?.building_authority_id || null
+      if (!a0 && e0?.job_id) { const { data: j0 } = await supabase.from('jobs').select('building_authority_id').eq('id', e0.job_id).single(); a0 = j0?.building_authority_id || null }
+      if (a0) {
+        await supabase.from('permit_packages').update({ building_authority_id: a0 }).eq('id', p.id)
+        await supabase.from('permits').update({ building_authority_id: a0 }).eq('package_id', p.id).is('building_authority_id', null)
+        p.building_authority_id = a0
+      }
+    }
     setPkg(p)
     const [{ data: prm }, { data: auth }, { data: prop }, { data: cust }, { data: est }, { data: vend }, { data: vbrands }, { data: orgRow }] = await Promise.all([
       supabase.from('permits').select('*').eq('package_id', packageId).order('system_label'),

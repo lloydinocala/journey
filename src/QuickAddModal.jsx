@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import PlaceFilterOrderModal from './PlaceFilterOrderModal'
 import { useNavigate } from 'react-router-dom'
+import { isSalesVisitType } from './SalesVisitPanel'
 import { supabase } from './utils/supabase'
 import { confirmNotOut } from './TimeOffNotice'
 import TripChargePicker from './TripChargePicker'
@@ -14,14 +15,18 @@ import { zonedToUtcIso } from './utils/tz'
 // The +New ▾ "New Filter Order" item opens its own form.
 export default function QuickAddModal(props) {
   if (props.mode === 'filterOrder') return <PlaceFilterOrderModal orgId={props.orgId} onClose={props.onClose} onCreated={props.onCreated} />
+  // New System Sales Visit = the New Job form with the sales-visit type picked and a Building Authority box.
+  if (props.mode === 'salesVisit') return <QuickAddModalInner {...props} mode="job" salesVisit />
   return <QuickAddModalInner {...props} />
 }
 
-function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillCustomerId = '', projectId = null, field = false }) {
+function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillCustomerId = '', projectId = null, field = false, salesVisit = false }) {
   const navigate = useNavigate()
   const [customerProperties, setCustomerProperties] = useState([])
   const [users, setUsers] = useState([])
   const [jobTypes, setJobTypes] = useState([])
+  const [authorities, setAuthorities] = useState([])
+  const [buildingAuthorityId, setBuildingAuthorityId] = useState('')
   const [jobProjects, setJobProjects] = useState([])
   const [pickedProjectId, setPickedProjectId] = useState('')
   const [allJobs, setAllJobs] = useState([])
@@ -107,8 +112,12 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
         .order('sort_order')
         .then(({ data }) => {
           setJobTypes(data || [])
-          if (data && data.length > 0) setJobType(data[0].name)
+          const sv = salesVisit ? (data || []).find((t) => isSalesVisitType(t.name)) : null
+          if (sv) setJobType(sv.name)
+          else if (data && data.length > 0) setJobType(data[0].name)
         })
+      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', orgId).order('name')
+        .then(({ data }) => setAuthorities((data || []).filter((a) => a.is_active !== false)))
       supabase.from('projects').select('id, name, project_number, property_id').eq('org_id', orgId).eq('status', 'active').order('created_at', { ascending: false }).then(({ data }) => setJobProjects(data || []))
     }
     if (mode === 'continueJob') {
@@ -419,7 +428,8 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
           duration_hours: durationHours ? parseFloat(durationHours) : null,
           job_type: jobType,
           service_complaint: serviceComplaint.trim() || null,
-          trip_charge_price_id: tripChargeId || null,
+          trip_charge_price_id: isSalesVisitType(jobType) ? null : (tripChargeId || null),
+          ...(isSalesVisitType(jobType) && buildingAuthorityId ? { building_authority_id: buildingAuthorityId } : {}),
           auth_diagnose_only: authDiagnoseOnly,
           auth_limit_amount: authDiagnoseOnly ? null : (authLimitAmount ? parseFloat(authLimitAmount) : null),
           read_notes_before_job: readNotesBefore,
@@ -607,7 +617,7 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
-        <h3>{mode === 'job' ? 'New Job' : mode === 'property' ? 'New Property' : 'New Customer'}</h3>
+        <h3>{mode === 'job' ? (isSalesVisitType(jobType) ? 'New System Sales Visit' : 'New Job') : mode === 'property' ? 'New Property' : 'New Customer'}</h3>
 
         <form onSubmit={handleSubmit}>
           {mode === 'job' && (
@@ -920,6 +930,15 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
                   ))}
                 </select>
               </div>
+              {isSalesVisitType(jobType) && (
+                <div className="field">
+                  <label htmlFor="jobAuthority">Building authority</label>
+                  <select id="jobAuthority" value={buildingAuthorityId} onChange={(e) => setBuildingAuthorityId(e.target.value)}>
+                    <option value="">Choose now or on the job card…</option>
+                    {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                </div>
+              )}
               {!projectId && (jobTypes.find((t) => t.name === jobType)?.project_mode || 'no') !== 'no' && (
                 <div className="field">
                   <label htmlFor="jobProject">Project {(jobTypes.find((t) => t.name === jobType)?.project_mode) === 'segment' ? '(attach to its project)' : '(progress billing)'}</label>
@@ -962,10 +981,12 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
                   </div>
                 )
               })}
+              {!isSalesVisitType(jobType) && (
               <div className="field">
                 <label>Trip charge (sets Location/Access/Time for this job)</label>
                 <TripChargePicker orgId={orgId} value={tripChargeId} onChange={setTripChargeId} />
               </div>
+              )}
 
               <div className="field">
                 <label>Work authorization limit</label>

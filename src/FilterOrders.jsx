@@ -169,7 +169,7 @@ export default function FilterOrders({ profile }) {
         <h2 style={{ margin: 0 }}>Filter Orders</h2>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => selectedOrg && loadOrders(selectedOrg)} disabled={!selectedOrg} style={{ border: '1px solid var(--border)', background: '#fff', borderRadius: 8, padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: '#176E7A' }}>Refresh</button>
-          <NewItemDropdown items={['filterOrder', 'job', 'customer', 'property', 'task']} onSelect={setNewItemMode} />
+          <NewItemDropdown items={['filterOrder', 'job', 'salesVisit', 'customer', 'property', 'task']} onSelect={setNewItemMode} />
         </div>
       </div>
       <p style={{ color: 'var(--mist)', fontSize: 14, marginTop: 4, marginBottom: 16, maxWidth: 760 }}>

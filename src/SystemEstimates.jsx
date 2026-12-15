@@ -27,6 +27,7 @@ const COLUMNS = [
   { key: 'invoice_number', label: 'Est #', required: true, width: 100 },
   { key: 'customer', label: 'Customer', required: true, width: 150 },
   { key: 'property', label: 'Property', width: 160 },
+  { key: 'building_authority', label: 'Building Authority', width: 170 },
   { key: 'customer_mobile', label: 'Customer Mobile', width: 120 },
   ...Array.from({ length: LINE_ITEM_COUNT }, (_, i) => ({
     key: 'line_item_' + (i + 1),
@@ -55,6 +56,7 @@ export default function SystemEstimates({ profile }) {
   const [selectedOrg, setSelectedOrg] = useState(() => profile.org_id || viewingOrg())
   const [estimates, setEstimates] = useState([])
   const [users, setUsers] = useState([])
+  const [authorities, setAuthorities] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchText, setSearchText] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -71,7 +73,9 @@ export default function SystemEstimates({ profile }) {
   const [convertingId, setConvertingId] = useState(null)
   const [visibleColumns, setVisibleColumns] = useState(() => {
     const saved = localStorage.getItem('estimates_visible_columns_v2')
-    return saved ? JSON.parse(saved) : DEFAULT_VISIBLE
+    const cols = saved ? JSON.parse(saved) : DEFAULT_VISIBLE
+    // Building Authority was added later; show it even for people with a saved column choice.
+    return cols.includes('building_authority') ? cols : [...cols, 'building_authority']
   })
 
   const isSuperAdmin = profile.role === 'super_admin'
@@ -99,20 +103,22 @@ export default function SystemEstimates({ profile }) {
   async function loadEstimates(orgId) {
     if (!orgId) return
     setLoading(true)
-    const [estimatesRes, usersRes] = await Promise.all([
+    const [estimatesRes, usersRes, authRes] = await Promise.all([
       supabase
         .from('invoices')
         .select(`
           id, invoice_number, invoice_date, job_id, subtotal, sales_tax, job_total,
           discount_amount, discount_type, deposit, amount_due, total_paid, balance,
-          profit, profit_pct, sent_at, sent_count, last_sent_to, paid_at, estimating_technician_id, approval_status, approved_at, spawned_job_id, converted_to_job_id, is_archived, reference_job_id, estimate_type, bills_to_customer_id, property_id
+          profit, profit_pct, sent_at, sent_count, last_sent_to, paid_at, estimating_technician_id, approval_status, approved_at, spawned_job_id, converted_to_job_id, is_archived, reference_job_id, estimate_type, bills_to_customer_id, property_id, building_authority_id
         `)
         .eq('org_id', orgId)
         .eq('kind', 'estimate')
         .is('deleted_at', null)
         .eq('is_archived', showArchived),
       supabase.from('users').select('id, full_name').eq('org_id', orgId).order('full_name'),
+      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', orgId).order('name'),
     ])
+    setAuthorities((authRes.data || []).filter((a) => a.is_active !== false))
     let estimates = (estimatesRes.data || []).filter((e) => e.estimate_type === 'system')
     const users = usersRes.data || []
     // NO joins in the query above. invoices has several FKs to jobs (job_id, reference_job_id,
@@ -224,6 +230,13 @@ export default function SystemEstimates({ profile }) {
 
   function statusLabel(est) {
     return est.sent_at ? 'Sent' : 'Draft'
+  }
+
+  // The building authority rides on the estimate; an open permit package for it follows along.
+  async function updateBuildingAuthority(id, authId) {
+    await supabase.from('invoices').update({ building_authority_id: authId || null }).eq('id', id)
+    await supabase.from('permit_packages').update({ building_authority_id: authId || null }).eq('estimate_id', id).eq('status', 'in_progress')
+    loadEstimates(selectedOrg)
   }
 
   async function updateEstimatingTechnician(id, userId) {
@@ -453,6 +466,7 @@ export default function SystemEstimates({ profile }) {
     if (key === 'invoice_number') return est.invoice_number
     if (key === 'job_number') return est.jobs?.job_number || (est.reference_job?.job_number ? '\u2192' + est.reference_job.job_number : '')
     if (key === 'customer') return customerName(est)
+    if (key === 'building_authority') return authorities.find((a) => a.id === est.building_authority_id)?.name || ''
     if (key === 'property') return est.property ? [est.property.street_address, est.property.unit].filter(Boolean).join(' ') : '—'
     if (key === 'customer_mobile') return customerMobile(est)
     if (key.startsWith('line_item_')) {
@@ -638,6 +652,16 @@ export default function SystemEstimates({ profile }) {
                   </button>
                 </div>
                 {visibleColumnDefs.map((col) => {
+                  if (col.key === 'building_authority') {
+                    return (
+                      <div key={col.key} className="grid-cell" style={cellStyle(col.key, rowBg)}>
+                        <select value={est.building_authority_id || ''} onChange={(e) => updateBuildingAuthority(est.id, e.target.value)} style={{ fontSize: 12, maxWidth: '100%' }}>
+                          <option value="">—</option>
+                          {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                      </div>
+                    )
+                  }
                   if (col.key === 'estimating_technician') {
                     return (
                       <div key={col.key} className="grid-cell" style={cellStyle(col.key, rowBg)}>

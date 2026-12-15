@@ -391,7 +391,7 @@ export default function JobsManagement({ profile }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <h2 className="page-title" style={{ margin: 0 }}>Jobs Management</h2>
         <NewItemDropdown
-          items={['job', 'segment', 'invoice', 'task', 'todo']}
+          items={['job', 'salesVisit', 'segment', 'invoice', 'task', 'todo']}
           onSelect={(m) => (m === 'task' ? navigate('/tasks') : setNewItemMode(m))}
         />
       </div>

@@ -411,6 +411,7 @@ function AuthenticatedApp() {
         <Route path="/tech/new-job" element={<TechNewJob profile={profile} mode="job" />} />
         <Route path="/tech/new-service-estimate" element={<TechNewJob profile={profile} mode="service-estimate" />} />
         <Route path="/tech/new-system-estimate" element={<TechNewJob profile={profile} mode="system-estimate" />} />
+        <Route path="/tech/new-sales-visit" element={<TechNewJob profile={profile} mode="sales-visit" />} />
         <Route path="/tech/new-estimate" element={<div style={{ padding: 14 }}><NewSystemEstimate profile={profile} mobile /></div>} />
         <Route path="/tech/estimate-doc/:estimateId" element={<EstimateDoc profile={profile} mobile />} />
         <Route path="/tech/apollo" element={<TechApollo profile={profile} />} />

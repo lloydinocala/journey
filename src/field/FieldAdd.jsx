@@ -12,7 +12,7 @@ const OPTIONS = [
   { key: 'customer', label: 'New Customer', modal: 'customer' },
   { key: 'property', label: 'New Property', modal: 'property' },
   { key: 'repair', label: 'New Repair Estimate', route: '/tech/new-service-estimate', jobTypeLike: 'repair' },
-  { key: 'system', label: 'New System Estimate', route: '/tech/new-system-estimate' },
+  { key: 'system', label: 'New System Sales Visit', route: '/tech/new-sales-visit', jobTypeLike: 'sales visit' },
   { key: 'iaq', label: 'New IAQ Estimate', route: '/tech/new-service-estimate', jobTypeLike: 'duct estimate' },
   { key: 'invoice', label: 'New Invoice', modal: 'pickInvoiceJob' },
   { key: 'filter', label: 'New Filter Order (Add-On)', modal: 'filterOrder' },

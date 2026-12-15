@@ -8,6 +8,7 @@ import { supabase } from './utils/supabase'
 // An item either emits a mode via onSelect, or navigates to a route itself.
 const ITEMS = {
   job:            { label: 'New Job', mode: 'job' },
+  salesVisit:     { label: 'New System Sales Visit', mode: 'salesVisit' },
   task:           { label: 'New Task', mode: 'task' },
   todo:           { label: 'New To-Do Item', route: '/to-do' },
   segment:        { label: 'New Segment', mode: 'continueJob' },      // the continue-an-existing-job (add a segment) flow
@@ -21,7 +22,7 @@ const ITEMS = {
   filterOrder:    { label: 'New Filter Order', mode: 'filterOrder' },
 }
 
-const DEFAULT_ORDER = ['job', 'task', 'todo', 'continueJob', 'customer', 'property', 'estimate', 'followupEstimate', 'systemEstimate', 'invoice', 'filterOrder']
+const DEFAULT_ORDER = ['job', 'salesVisit', 'task', 'todo', 'continueJob', 'customer', 'property', 'estimate', 'followupEstimate', 'systemEstimate', 'invoice', 'filterOrder']
 
 // Each user can choose which forms this menu shows, page by page ("Choose what's in this
 // menu" at the bottom). Saved per user + page in user_menu_prefs; the page's own list is
@@ -65,7 +66,8 @@ export default function NewItemDropdown({ onSelect, items }) {
   }, [])
 
   const available = (Array.isArray(items) && items.length ? items : DEFAULT_ORDER).filter((k) => ITEMS[k])
-  const order = chosen ? available.filter((k) => chosen.includes(k)) : available
+  // New System Sales Visit was added after people saved their menu choices; it shows for them too.
+  const order = chosen ? available.filter((k) => chosen.includes(k) || k === 'salesVisit') : available
 
   function startCustomize() { setDraft(order); setCustomizing(true) }
   async function saveCustomize() {
