@@ -3,6 +3,7 @@ import PlaceFilterOrderModal from './PlaceFilterOrderModal'
 import { useNavigate } from 'react-router-dom'
 import { isSalesVisitType } from './SalesVisitPanel'
 import { supabase } from './utils/supabase'
+import { AuthorityOptions, AUTHORITY_SELECT } from './utils/authorityOptions'
 import { confirmNotOut } from './TimeOffNotice'
 import TripChargePicker from './TripChargePicker'
 import CustomerSearchSelect from './CustomerSearchSelect'
@@ -116,7 +117,7 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
           if (sv) setJobType(sv.name)
           else if (data && data.length > 0) setJobType(data[0].name)
         })
-      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', orgId).order('name')
+      supabase.from('building_authorities').select(AUTHORITY_SELECT).eq('org_id', orgId).order('name')
         .then(({ data }) => setAuthorities((data || []).filter((a) => a.is_active !== false)))
       supabase.from('projects').select('id, name, project_number, property_id').eq('org_id', orgId).eq('status', 'active').order('created_at', { ascending: false }).then(({ data }) => setJobProjects(data || []))
     }
@@ -935,7 +936,7 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
                   <label htmlFor="jobAuthority">Building authority</label>
                   <select id="jobAuthority" value={buildingAuthorityId} onChange={(e) => setBuildingAuthorityId(e.target.value)}>
                     <option value="">Choose now or on the job card…</option>
-                    {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    <AuthorityOptions authorities={authorities} />
                   </select>
                 </div>
               )}

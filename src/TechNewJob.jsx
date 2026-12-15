@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from './utils/supabase'
+import { AuthorityOptions, AUTHORITY_SELECT } from './utils/authorityOptions'
 import TimePicker15 from './TimePicker15'
 import TripChargePicker from './TripChargePicker'
 import CustomerSearchSelect from './CustomerSearchSelect'
@@ -80,7 +81,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
     Promise.all([
       supabase.from('job_types').select('id, name').eq('org_id', profile.org_id).eq('is_active', true).order('sort_order'),
       supabase.from('users').select('id, full_name').eq('org_id', profile.org_id).eq('is_active', true).order('full_name'),
-      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', profile.org_id).order('name'),
+      supabase.from('building_authorities').select(AUTHORITY_SELECT).eq('org_id', profile.org_id).order('name'),
     ]).then(([typesRes, usersRes, authRes]) => {
       setJobTypes(typesRes.data || [])
       setAuthorities((authRes.data || []).filter((a) => a.is_active !== false))
@@ -497,7 +498,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
                     <label>Building Authority</label>
                     <select value={buildingAuthorityId} onChange={(e) => setBuildingAuthorityId(e.target.value)}>
                       <option value="">Choose now or on the job card…</option>
-                      {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      <AuthorityOptions authorities={authorities} />
                     </select>
                   </div>
                 )}

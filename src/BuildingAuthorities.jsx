@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './utils/supabase'
+import { routeSummary } from './utils/authorityOptions'
 import OrgPicker from './OrgPicker'
 import StatusFilter from './StatusFilter'
 import { viewingOrg } from './utils/viewingOrg'
 
-const blank = { name: '', address: '', city: '', state: '', zip: '', phone: '', email: '', website_url: '', online_form_url: '', noc_required: false, noc_url: '', notes: '', county_id: '', phone_extension: '', inspection_scheduling_url: '', inspection_scheduling_phone: '' }
+const blank = { filing_office: '', permitting_route: 'local', applications_by: '', plan_review_by: '', inspections_by: '', outside_entity: '', prerequisite: '', needs_verification: false, hvac_filing_url: '', general_email: '', name: '', address: '', city: '', state: '', zip: '', phone: '', email: '', website_url: '', online_form_url: '', noc_required: false, noc_url: '', notes: '', county_id: '', phone_extension: '', inspection_scheduling_url: '', inspection_scheduling_phone: '' }
 const linkUrl = (u) => (u ? (/^https?:\/\//i.test(u) ? u : 'https://' + u) : null)
 
 export default function BuildingAuthorities({ profile }) {
@@ -15,6 +16,8 @@ export default function BuildingAuthorities({ profile }) {
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState(['Active'])
   const [search, setSearch] = useState('')
+  const [countyFilter, setCountyFilter] = useState('')
+  const [verifyOnly, setVerifyOnly] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(blank)
   const [editingId, setEditingId] = useState(null)
@@ -57,7 +60,7 @@ export default function BuildingAuthorities({ profile }) {
 
   function startAdd() { setForm(blank); setEditingId(null); setPdfFile(null); setErr(''); setShowForm(true) }
   function startEdit(a) {
-    setForm({ name: a.name || '', address: a.address || '', city: a.city || '', state: a.state || '', zip: a.zip || '', phone: a.phone || '', email: a.email || '', website_url: a.website_url || '', online_form_url: a.online_form_url || '', noc_required: !!a.noc_required, noc_url: a.noc_url || '', notes: a.notes || '', county_id: a.county_id || '', phone_extension: a.phone_extension || '', inspection_scheduling_url: a.inspection_scheduling_url || '', inspection_scheduling_phone: a.inspection_scheduling_phone || '' })
+    setForm({ filing_office: a.filing_office || '', permitting_route: a.permitting_route || 'local', applications_by: a.applications_by || '', plan_review_by: a.plan_review_by || '', inspections_by: a.inspections_by || '', outside_entity: a.outside_entity || '', prerequisite: a.prerequisite || '', needs_verification: !!a.needs_verification, hvac_filing_url: a.hvac_filing_url || '', general_email: a.general_email || '', name: a.name || '', address: a.address || '', city: a.city || '', state: a.state || '', zip: a.zip || '', phone: a.phone || '', email: a.email || '', website_url: a.website_url || '', online_form_url: a.online_form_url || '', noc_required: !!a.noc_required, noc_url: a.noc_url || '', notes: a.notes || '', county_id: a.county_id || '', phone_extension: a.phone_extension || '', inspection_scheduling_url: a.inspection_scheduling_url || '', inspection_scheduling_phone: a.inspection_scheduling_phone || '' })
     setEditingId(a.id); setPdfFile(null); setErr(''); setShowForm(true)
   }
 
@@ -67,6 +70,8 @@ export default function BuildingAuthorities({ profile }) {
     setSaving(true); setErr('')
     const payload = {
       org_id: selectedOrg, name: form.name.trim(),
+      filing_office: form.filing_office.trim() || null, permitting_route: form.permitting_route || 'local', applications_by: form.applications_by.trim() || null, plan_review_by: form.plan_review_by.trim() || null, inspections_by: form.inspections_by.trim() || null,
+      outside_entity: form.outside_entity.trim() || null, prerequisite: form.prerequisite.trim() || null, needs_verification: !!form.needs_verification, hvac_filing_url: form.hvac_filing_url.trim() || null, general_email: form.general_email.trim() || null,
       address: form.address.trim() || null, city: form.city.trim() || null, state: form.state.trim() || null, zip: form.zip.trim() || null,
       phone: form.phone.trim() || null, email: form.email.trim() || null, website_url: form.website_url.trim() || null,
       online_form_url: form.online_form_url.trim() || null, noc_required: !!form.noc_required, noc_url: form.noc_url.trim() || null, notes: form.notes.trim() || null,
@@ -119,14 +124,19 @@ export default function BuildingAuthorities({ profile }) {
     window.open(data.publicUrl, '_blank')
   }
 
-  const filtered = rows.filter((a) => statusFilter.includes(a.is_active ? 'Active' : 'Archived') && (!search || a.name.toLowerCase().includes(search.toLowerCase())))
+  const q = search.toLowerCase()
+  const filtered = rows.filter((a) => statusFilter.includes(a.is_active ? 'Active' : 'Archived')
+    && (!countyFilter || a.county_id === countyFilter)
+    && (!verifyOnly || a.needs_verification)
+    && (!q || [a.name, a.filing_office, a.outside_entity, a.applications_by, a.plan_review_by, a.inspections_by].some((v) => (v || '').toLowerCase().includes(q))))
+  const verifyCount = rows.filter((a) => a.is_active && a.needs_verification).length
   const visibleCounties = counties.filter((c) => showArchivedCounties ? true : c.is_active !== false)
 
   return (
     <div style={{ maxWidth: 1000, margin: '0 auto' }}>
       <div className="page-header-bar"><h2>Building Authorities</h2></div>
       <p style={{ color: 'var(--mist)', fontSize: 14, marginTop: 4, marginBottom: 16, maxWidth: 720 }}>
-        The permitting offices you work with — county and city building departments. Store each one's contact info, its online-application link, and/or a blank PDF application, so pulling a permit on a job is one click.
+        Every county, city and town that issues HVAC permits, and who actually handles each one: the town itself, the county, or a private company. Store each one's contact info, its online-application link, and/or a blank PDF application, so pulling a permit on a job is one click.
       </p>
       <div style={{ marginBottom: 16 }}>
         <a className="logout-button" style={{ textDecoration: 'none', width: 'auto' }} href="https://www.ahridirectory.org/" target="_blank" rel="noreferrer">AHRI Directory ↗</a>
@@ -193,6 +203,16 @@ export default function BuildingAuthorities({ profile }) {
         <button className="auth-button" style={{ width: 'auto' }} onClick={startAdd}>+ Add authority</button>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" style={{ padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8, minWidth: 180 }} />
         <StatusFilter value={statusFilter} onChange={setStatusFilter} options={['Active', 'Archived']} />
+        <select value={countyFilter} onChange={(e) => setCountyFilter(e.target.value)} style={{ padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 8 }}>
+          <option value="">All counties</option>
+          {counties.filter((c) => c.is_active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        {verifyCount > 0 && (
+          <button type="button" onClick={() => setVerifyOnly(!verifyOnly)} className="logout-button" style={{ width: 'auto', fontSize: 12.5, borderColor: '#C8811B', color: '#8A5A00', background: verifyOnly ? '#FFF4E0' : undefined }}>
+            {verifyOnly ? 'Showing' : 'Show'} {verifyCount} to verify
+          </button>
+        )}
+        <span style={{ fontSize: 12.5, color: 'var(--mist)' }}>{filtered.length} shown</span>
       </div>
 
       {showForm && (
@@ -227,6 +247,32 @@ export default function BuildingAuthorities({ profile }) {
             <input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files[0] || null)} />
             {editingId && !pdfFile && <span style={{ fontSize: 12, color: 'var(--mist)' }}> (leave empty to keep the current one)</span>}
           </div>
+          <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Who handles what</div>
+            <p style={{ fontSize: 12.5, color: 'var(--mist)', margin: '0 0 6px' }}>Some towns send permits to the county, or pay a private company to review plans or inspect. Leave a box empty when this office does it itself.</p>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div className="field" style={{ marginBottom: 0, minWidth: 220 }}><label>Route</label>
+                <select value={form.permitting_route} onChange={(e) => setForm({ ...form, permitting_route: e.target.value })}>
+                  <option value="local">This office issues its own permits</option>
+                  <option value="other_government">Another government handles it</option>
+                  <option value="contracted">A private company handles some or all of it</option>
+                  <option value="unconfirmed">Not confirmed yet</option>
+                </select></div>
+              <div className="field" style={{ marginBottom: 0, flex: 1, minWidth: 200 }}><label>Private company (if any)</label><input value={form.outside_entity} onChange={(e) => setForm({ ...form, outside_entity: e.target.value })} placeholder="e.g. SAFEbuilt" /></div>
+            </div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
+              <div className="field" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}><label>Applications taken by</label><input value={form.applications_by} onChange={(e) => setForm({ ...form, applications_by: e.target.value })} /></div>
+              <div className="field" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}><label>Plan review / permit issued by</label><input value={form.plan_review_by} onChange={(e) => setForm({ ...form, plan_review_by: e.target.value })} /></div>
+              <div className="field" style={{ marginBottom: 0, flex: 1, minWidth: 180 }}><label>Inspections done by</label><input value={form.inspections_by} onChange={(e) => setForm({ ...form, inspections_by: e.target.value })} /></div>
+            </div>
+            <div className="field" style={{ marginTop: 8, marginBottom: 0 }}><label>Where to file</label><input value={form.filing_office} onChange={(e) => setForm({ ...form, filing_office: e.target.value })} /></div>
+            <div className="field" style={{ marginBottom: 0 }}><label>Step before the permit (if any)</label><input value={form.prerequisite} onChange={(e) => setForm({ ...form, prerequisite: e.target.value })} placeholder="e.g. Get written town approval first" /></div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8, alignItems: 'flex-end' }}>
+              <div className="field" style={{ marginBottom: 0, flex: 1, minWidth: 220 }}><label>HVAC filing instructions link</label><input value={form.hvac_filing_url} onChange={(e) => setForm({ ...form, hvac_filing_url: e.target.value })} placeholder="https://…" /></div>
+              <div className="field" style={{ marginBottom: 0, minWidth: 200 }}><label>General contact email</label><input type="email" value={form.general_email} onChange={(e) => setForm({ ...form, general_email: e.target.value })} /></div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 }}><input type="checkbox" checked={form.needs_verification} onChange={(e) => setForm({ ...form, needs_verification: e.target.checked })} /> Needs verification</label>
+            </div>
+          </div>
           <div className="field" style={{ marginTop: 8, marginBottom: 0 }}><label>Notes</label><input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
           {err && <p style={{ color: '#C0392B', fontSize: 13, marginTop: 8 }}>{err}</p>}
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
@@ -244,7 +290,13 @@ export default function BuildingAuthorities({ profile }) {
             <div key={a.id} className="section-card" style={{ padding: '12px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontWeight: 700 }}>{a.name} {!a.is_active && <span style={{ fontSize: 12, color: 'var(--mist)' }}>(archived)</span>}</div>
+                  <div style={{ fontWeight: 700 }}>{a.name} {!a.is_active && <span style={{ fontSize: 12, color: 'var(--mist)' }}>(archived)</span>}
+                    {a.permitting_route === 'contracted' && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#1B5FA8', background: '#E6F0FB', borderRadius: 10, padding: '2px 8px' }}>{a.outside_entity || 'Private company'}</span>}
+                    {a.permitting_route === 'other_government' && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#1B5FA8', background: '#E6F0FB', borderRadius: 10, padding: '2px 8px' }}>Handled by {rows.find((x) => x.id === a.parent_authority_id)?.name || a.plan_review_by || 'another office'}</span>}
+                    {a.needs_verification && <button type="button" onClick={() => startEdit(a)} style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#8A5A00', background: '#FFF4E0', border: '1px solid #C8811B', borderRadius: 10, padding: '1px 8px', cursor: 'pointer' }}>Verify</button>}
+                  </div>
+                  {routeSummary(a) && <div style={{ fontSize: 12.5, color: '#1B5FA8', marginTop: 2 }}>{routeSummary(a)}</div>}
+                  {a.prerequisite && <div style={{ fontSize: 12.5, marginTop: 2 }}><strong>First:</strong> {a.prerequisite}</div>}
                   <div style={{ fontSize: 13, color: 'var(--mist)', marginTop: 2 }}>
                     {[a.address, a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
                     {a.phone ? `  ·  ${a.phone}${a.phone_extension ? ' x' + a.phone_extension : ''}` : ''}{a.email ? `  ·  ${a.email}` : ''}
@@ -256,6 +308,8 @@ export default function BuildingAuthorities({ profile }) {
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {a.website_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12, padding: '4px 10px' }} href={linkUrl(a.website_url)} target="_blank" rel="noreferrer">Website ↗</a>}
+                  {a.hvac_filing_url && a.hvac_filing_url !== a.online_form_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12, padding: '4px 10px' }} href={linkUrl(a.hvac_filing_url)} target="_blank" rel="noreferrer">HVAC filing ↗</a>}
+                  {a.inspection_scheduling_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12, padding: '4px 10px' }} href={linkUrl(a.inspection_scheduling_url)} target="_blank" rel="noreferrer">Inspections ↗</a>}
                   {a.online_form_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12, padding: '4px 10px' }} href={linkUrl(a.online_form_url)} target="_blank" rel="noreferrer">Online form ↗</a>}
                   {a.noc_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12, padding: '4px 10px' }} href={linkUrl(a.noc_url)} target="_blank" rel="noreferrer">NOC form ↗</a>}
                   {a.blank_form_path && <button className="logout-button" style={{ fontSize: 12, padding: '4px 10px' }} onClick={() => downloadBlank(a)}>Blank PDF ↓</button>}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { supabase } from './utils/supabase'
+import { AuthorityOptions, AUTHORITY_SELECT } from './utils/authorityOptions'
 import OrgPicker from './OrgPicker'
 import NewItemDropdown from './NewItemDropdown'
 import QuickAddModal from './QuickAddModal'
@@ -118,7 +119,7 @@ export default function SystemEstimates({ profile }) {
         .is('deleted_at', null)
         .eq('is_archived', showArchived),
       supabase.from('users').select('id, full_name').eq('org_id', orgId).order('full_name'),
-      supabase.from('building_authorities').select('id, name, is_active').eq('org_id', orgId).order('name'),
+      supabase.from('building_authorities').select(AUTHORITY_SELECT).eq('org_id', orgId).order('name'),
     ])
     setAuthorities((authRes.data || []).filter((a) => a.is_active !== false))
     let estimates = (estimatesRes.data || []).filter((e) => e.estimate_type === 'system')
@@ -664,7 +665,7 @@ export default function SystemEstimates({ profile }) {
                       <div key={col.key} className="grid-cell" style={cellStyle(col.key, rowBg)}>
                         <select value={est.building_authority_id || ''} onChange={(e) => updateBuildingAuthority(est.id, e.target.value)} style={{ fontSize: 12, maxWidth: '100%' }}>
                           <option value="">—</option>
-                          {authorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                          <AuthorityOptions authorities={authorities} />
                         </select>
                       </div>
                     )

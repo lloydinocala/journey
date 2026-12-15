@@ -3,6 +3,7 @@ import { parseEstimateSystems, EQUIP_CATEGORIES } from './utils/estimateEquipmen
 import { dialWithJourneyPhone, journeyPhoneReady } from './Softphone'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
+import { AuthorityOptions, AUTHORITY_SELECT, routeSummary } from './utils/authorityOptions'
 import { createPurchaseOrder, updatePurchaseOrder } from './modules/elements-hvac/data'
 import PermitFormFiller from './PermitFormFiller'
 import { buildFacts } from './utils/permitFormFacts'
@@ -184,7 +185,7 @@ export default function PermitWorkflow({ profile }) {
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
     const { data: allC } = await supabase.from('counties').select('*').eq('org_id', p.org_id)
     setOrgCounties(allC || [])
-    const { data: allA } = await supabase.from('building_authorities').select('id, name, is_active').eq('org_id', p.org_id).order('name')
+    const { data: allA } = await supabase.from('building_authorities').select(AUTHORITY_SELECT).eq('org_id', p.org_id).order('name')
     setOrgAuthorities((allA || []).filter((a) => a.is_active !== false))
     // The property's own county (from its address) decides which appraiser site to open.
     if (prop && !prop.county) {
@@ -703,7 +704,7 @@ export default function PermitWorkflow({ profile }) {
           <Tile label="Building Authority" warn={!authority}>
             <select style={{ ...fieldIn, cursor: 'pointer', fontSize: 12.5 }} value={authority?.id || ''} disabled={saving} onChange={(e) => chooseAuthority(e.target.value)}>
               <option value="">{authority ? '—' : 'Choose the authority…'}</option>
-              {orgAuthorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              <AuthorityOptions authorities={orgAuthorities} firstCountyName={propCountyName} />
             </select>
             {authority?.phone && <a href={`tel:${authority.phone}`} style={{ ...fieldIn, fontSize: 11.5, fontWeight: 600, textDecoration: 'none' }}>{authority.phone}{authority.phone_extension ? ' x' + authority.phone_extension : ''}</a>}
           </Tile>
@@ -734,6 +735,16 @@ export default function PermitWorkflow({ profile }) {
             </div>
           </div>
         ))}
+        {authority && (routeSummary(authority) || authority.prerequisite || authority.needs_verification || authority.hvac_filing_url) && (
+          <div style={{ marginTop: 12, background: '#fff', borderRadius: 10, padding: '10px 14px', color: NAVY, fontSize: 13, lineHeight: 1.5 }}>
+            <div style={{ fontWeight: 800, marginBottom: 2 }}>How {authority.name} handles permits</div>
+            {routeSummary(authority) && <div>{routeSummary(authority)}</div>}
+            {authority.filing_office && authority.filing_office !== authority.name && <div>Where to file: {authority.filing_office}</div>}
+            {authority.prerequisite && <div><strong>First:</strong> {authority.prerequisite}</div>}
+            {authority.hvac_filing_url && <div><a href={linkUrl(authority.hvac_filing_url)} target="_blank" rel="noreferrer" style={{ color: NAVY, fontWeight: 700 }}>HVAC filing instructions ↗</a>{authority.hvac_filing_note ? ` (${authority.hvac_filing_note})` : ''}</div>}
+            {authority.needs_verification && <div style={{ marginTop: 4, color: '#8A5A00', fontWeight: 700 }}>Needs verification: {authority.research_status || 'confirm this office before filing'}. <Link to="/building-authorities" style={{ color: '#8A5A00' }}>Open Building Authorities</Link></div>}
+          </div>
+        )}
       </StepCard>
 
       {/* STEP 6 — Notice of Commencement (filed per county) */}
@@ -815,6 +826,9 @@ export default function PermitWorkflow({ profile }) {
           <>
             {pkg?.install_completed_at && job?.status !== 'completed' && (
               <div style={{ color: '#DCEBFA', fontSize: 12.5, marginBottom: 10 }}>Install marked complete {fmtDate(pkg.install_completed_at)} (permitting only). <button type="button" onClick={undoInstallComplete} disabled={saving} style={{ background: 'none', border: 'none', color: '#fff', textDecoration: 'underline', cursor: 'pointer', fontSize: 12.5 }}>Undo</button></div>
+            )}
+            {authority?.inspections_by && authority.inspections_by !== (authority.jurisdiction || authority.name) && (
+              <div style={{ color: '#DCEBFA', fontSize: 13, marginBottom: 8 }}>Inspections for {authority.name} are done by <strong style={{ color: '#fff' }}>{authority.inspections_by}</strong>.</div>
             )}
             <div style={{ ...grid6, marginBottom: 12 }}>
               <TileButton label={authority?.inspection_scheduling_url ? `${authority?.name || 'Authority'} — schedule online` : (authority?.name || 'Inspection authority')} kind="agent" href={authority?.inspection_scheduling_url ? linkUrl(authority.inspection_scheduling_url) : undefined} disabled={!authority?.inspection_scheduling_url} span={2} />
