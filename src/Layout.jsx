@@ -14,6 +14,7 @@ import ClockWidget from './ClockWidget'
 import ClockInPrompt from './ClockInPrompt'
 import CallbackAlert from './CallbackAlert'
 import HelpDrawer from './HelpDrawer'
+import GlassNav, { useNavStyle } from './GlassNav'
 import { ELEMENTS_FLEET_NAV, TOOLS_NAV } from './modules/elements-hvac'
 import { REFRIGERANT_NAV } from './modules/refrigerant-hvac'
 import { SUPPLIES_NAV } from './modules/supplies-hvac'
@@ -96,6 +97,7 @@ const RAIL_ICON_PATHS = {
   reviews: 'M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16l-5.6 3.5 1.6-6.3-5-4.2 6.5-.5z',
   directory: 'M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2zM7 4v14M10 8h5M10 12h5',
   organizations: 'M4 21V7l6-4 6 4v14M4 21h16M9 10h.01M9 14h.01M13 10h.01M13 14h.01',
+  help: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01',
   settings: 'M12 8a4 4 0 100 8 4 4 0 000-8zM19 12a7 7 0 00-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 00-1.7-1L14.5 2h-5l-.4 2.6a7 7 0 00-1.7 1l-2.3-1-2 3.4L3 11a7 7 0 000 2l-2 1.5 2 3.4 2.3-1a7 7 0 001.7 1l.4 2.6h5l.4-2.6a7 7 0 001.7-1l2.3 1 2-3.4-2-1.5a7 7 0 00.1-1z',
 }
 function RailIcon({ k }) {
@@ -455,6 +457,9 @@ export default function Layout({ profile }) {
   const [navCollapsed, setNavCollapsed] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1180px)').matches)
   useEffect(() => { setNavCollapsed(narrow) }, [narrow])
   useEffect(() => { if (narrow) setNavCollapsed(true) }, [location.pathname, narrow])
+  // New floating glass menu (preview, desktop only; switched on in Settings → Me).
+  const navStyle = useNavStyle()
+  const glassNav = isSuperAdmin && !narrow && navStyle === 'glass'
   const [logoutShiftId, setLogoutShiftId] = useState(null)
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -648,7 +653,7 @@ export default function Layout({ profile }) {
         </Link>
         </div>
       </header>
-      <nav className="section-tabbar" aria-label="Sections">
+      {!glassNav && <nav className="section-tabbar" aria-label="Sections">
         {sectionTabs.map((t) => {
           const on = activeTabKey === t.key
           return (
@@ -673,10 +678,16 @@ export default function Layout({ profile }) {
             </button>
           )
         })}
-      </nav>
-      <div className={'shell-body' + (narrow ? ' shell-body--narrow' : '') + (!narrow && location.pathname === '/signal-box' ? ' shell-glass' : '')}>
+      </nav>}
+      <div className={'shell-body' + (narrow ? ' shell-body--narrow' : '') + (!narrow && location.pathname === '/signal-box' ? ' shell-glass' : '') + (glassNav ? ' shell-gnav' : '')}>
         {narrow && !navCollapsed && <div className="rail-backdrop" onClick={() => setNavCollapsed(true)} aria-hidden="true" />}
-        {navCollapsed ? (
+        {glassNav ? (
+          <GlassNav
+            sections={sections} visible={visible} activePath={activePath} pathname={location.pathname}
+            profile={profile} isSuperAdmin={isSuperAdmin} icon={(k) => <RailIcon k={k} />} onSignOut={handleLogout}
+            clock={!isSuperAdmin && profile?.id && profile?.org_id ? <ClockWidget userId={profile.id} orgId={profile.org_id} variant="desktop" /> : null}
+          />
+        ) : navCollapsed ? (
           narrow ? null : <button className="sidebar-panel-reopen" onClick={() => setNavCollapsed(false)} title="Show menu" aria-label="Show menu">›</button>
         ) : (
         <nav className="sidebar-rail" aria-label="Main navigation">

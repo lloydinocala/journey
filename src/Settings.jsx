@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SETTINGS_SECTIONS, isSettingsAdmin } from './utils/settingsMap'
 import { LANDING_OPTIONS } from './utils/landing'
+import { useNavStyle, setNavStyle } from './GlassNav'
 import { supabase } from './utils/supabase'
 import QuickBooksSettings from './QuickBooksSettings'
 import OrgPicker from './OrgPicker'
@@ -451,6 +452,8 @@ export default function Settings({ profile }) {
         </div>
       </div>
 
+      {profile?.role === 'super_admin' && <NavPreviewCard />}
+
       <h3 style={{ fontSize: 16, margin: '20px 0 8px' }}>When a call comes in for me</h3>
       <CallHandlingPrefs profile={profile} orgId={selectedOrg} />
       </SettingsSection>
@@ -861,5 +864,21 @@ function SettingsSection({ id, isAdmin, highlight, children }) {
         ? <p style={{ margin: 0, color: 'var(--mist)', fontSize: 14 }}>🔒 Only an admin can change these settings.</p>
         : children}
     </section>
+  )
+}
+
+// Preview switch for the new floating glass menu (desktop only). Saved on this computer.
+function NavPreviewCard() {
+  const style = useNavStyle()
+  const on = style === 'glass'
+  return (
+    <div className="section-card" style={{ padding: 16, marginBottom: 24, maxWidth: 560 }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>New menu (preview)</h3>
+      <p style={{ color: 'var(--mist)', fontSize: 13.5, margin: '0 0 12px' }}>A slim floating menu that opens into a glass panel over the page, with search and badges. Desktop only; only you see it while it's in preview.</p>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
+        <input type="checkbox" checked={on} onChange={(e) => setNavStyle(e.target.checked ? 'glass' : 'classic')} style={{ width: 18, height: 18 }} />
+        Use the new menu
+      </label>
+    </div>
   )
 }

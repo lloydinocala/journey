@@ -2733,3 +2733,90 @@ html { overflow-x: hidden; }
   .shell-glass .sidebar-rail .rail-caret { color: #3F5272; }
   .shell-glass .sidebar-panel-reopen { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 }
+
+/* --- New floating glass menu (GlassNav, preview). Desktop only. ---
+   Collapsed: a slim floating strip of icons. Expanded: a frosted panel over the page.
+   Pinned: the panel stays open and the page moves over to make room. */
+.shell-gnav { position: relative; }
+.shell-gnav .main-content-area { padding-left: 96px; }
+.shell-gnav:has(.gnav-panel.pinned) .main-content-area { padding-left: 330px; }
+.gnav-strip, .gnav-panel {
+  position: absolute; z-index: 80; top: 12px; left: 12px; bottom: 12px;
+  display: flex; flex-direction: column;
+  background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.48));
+  -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 12px 36px rgba(16,33,61,.20), 0 2px 6px rgba(16,33,61,.08);
+  color: #0F1D33;
+}
+.gnav-strip { width: 60px; align-items: center; gap: 4px; padding: 10px 0; border-radius: 30px; bottom: auto; max-height: calc(100% - 24px); }
+.gnav-panel { width: 300px; border-radius: 22px; padding: 12px 10px 10px; animation: gnavIn .18s ease-out; }
+@keyframes gnavIn { from { opacity: 0; transform: translateX(-10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gnav-panel { animation: none; } }
+
+/* strip buttons + hover labels */
+.gnav-ib { position: relative; width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; border: none; background: transparent; color: #2A3B57; cursor: pointer; text-decoration: none; font-family: inherit; transition: background .12s, color .12s; }
+.gnav-ib:hover { background: rgba(255,255,255,.85); color: #0F1D33; }
+.gnav-ib.active { background: #fff; color: #1B6FB0; box-shadow: 0 2px 8px rgba(16,33,61,.12), inset 0 0 0 1.5px rgba(27,111,176,.35); }
+.gnav-ib.hl { color: #A6761B; }
+.gnav-ib.hl.active { color: #8A5E0F; box-shadow: 0 2px 8px rgba(16,33,61,.12), inset 0 0 0 1.5px rgba(201,150,46,.6); }
+.gnav-ib::after { content: attr(data-tip); position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(-4px); white-space: pre; pointer-events: none;
+  background: #10213D; color: #fff; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity .12s, transform .12s; box-shadow: 0 6px 16px rgba(16,33,61,.25); }
+.gnav-ib:hover::after, .gnav-ib:focus-visible::after { opacity: 1; transform: translateY(-50%); }
+.gnav-brand img { width: 34px; height: 34px; border-radius: 10px; display: block; }
+.gnav-expand { position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #10213D; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(16,33,61,.25); }
+.gnav-sep { width: 26px; height: 1px; background: rgba(15,29,51,.14); margin: 4px 0; flex: none; }
+.gnav-fill { flex: 1; min-height: 8px; }
+.gnav-me { width: 36px; height: 36px; border-radius: 50%; background: #1B3A6B; color: #fff; font-size: 13px; font-weight: 800; margin-top: 4px; }
+.gnav-me:hover { background: #24508F; color: #fff; }
+.gnav-badge { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #E0443A; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.gnav-badge.sm { position: static; box-shadow: none; flex: none; }
+
+/* panel */
+.gnav-head { display: flex; align-items: center; gap: 9px; padding: 2px 4px 10px; }
+.gnav-logo { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+.gnav-title { flex: 1; display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.gnav-title b { font-size: 15px; font-weight: 800; color: #10213D; }
+.gnav-title b span { color: #3E77AE; }
+.gnav-title i { font-style: normal; font-size: 10.5px; color: #5B6B84; font-weight: 600; }
+.gnav-hb { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid rgba(15,29,51,.12); background: rgba(255,255,255,.75); color: #334155; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.gnav-hb:hover { background: #fff; color: #0F1D33; }
+.gnav-hb.on { background: #1B3A6B; border-color: #1B3A6B; color: #fff; }
+.gnav-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.8); border: 1px solid rgba(15,29,51,.10); color: #5B6B84; }
+.gnav-search:focus-within { border-color: #1B6FB0; box-shadow: 0 0 0 3px rgba(27,111,176,.15); }
+.gnav-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 14px; color: #0F1D33; }
+.gnav-search kbd { font-family: inherit; font-size: 10.5px; font-weight: 700; color: #5B6B84; border: 1px solid rgba(15,29,51,.15); border-radius: 5px; padding: 1px 5px; background: #fff; }
+.gnav-body { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.gnav-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: none; background: transparent; border-radius: 10px; cursor: pointer; text-align: left; font-family: inherit; font-size: 14px; font-weight: 600; color: #22324D; text-decoration: none; }
+.gnav-row:hover { background: rgba(255,255,255,.8); color: #0F1D33; }
+.gnav-row.within > .gnav-lbl { color: #0F1D33; font-weight: 800; }
+.gnav-row.active { background: #fff; color: #10213D; font-weight: 800; box-shadow: inset 3px 0 0 #1B6FB0, 0 2px 6px rgba(16,33,61,.08); }
+.gnav-row.hl:not(.active) { color: #8A5E0F; }
+.gnav-row.hl.active { box-shadow: inset 3px 0 0 #C9962E, 0 2px 6px rgba(16,33,61,.08); }
+.gnav-ic { width: 20px; display: inline-flex; justify-content: center; color: #3F5272; flex: none; }
+.gnav-row.active .gnav-ic { color: #1B6FB0; }
+.gnav-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gnav-lbl small { display: block; font-size: 11.5px; font-weight: 600; color: #6B7A90; overflow: hidden; text-overflow: ellipsis; }
+.gnav-chev { color: #6B7A90; display: inline-flex; transition: transform .15s; transform: rotate(-90deg); }
+.gnav-chev.on { transform: none; }
+.gnav-dot { width: 5px; height: 5px; border-radius: 50%; background: #94A3B8; flex: none; }
+.gnav-row.active .gnav-dot { background: #1B6FB0; }
+.gnav-leaf { font-size: 13.5px; font-weight: 600; padding-top: 6px; padding-bottom: 6px; }
+.gnav-sub-h { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6B7A90; padding-top: 8px; padding-bottom: 2px; }
+.gnav-kids { margin: 1px 0 4px; }
+.gnav-hit { flex-wrap: nowrap; }
+.gnav-none { padding: 14px 10px; color: #5B6B84; font-size: 13.5px; }
+.gnav-more { color: #1B6FB0; font-size: 13px; font-weight: 700; margin-top: 4px; }
+
+/* footer */
+.gnav-foot { border-top: 1px solid rgba(15,29,51,.10); margin-top: 8px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.gnav-me-card { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.gnav-avatar { width: 36px; height: 36px; border-radius: 50%; background: #1B3A6B; color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.gnav-who { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.gnav-who b { font-size: 14px; color: #10213D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gnav-who i { font-style: normal; font-size: 11.5px; font-weight: 700; color: #A6761B; text-transform: uppercase; letter-spacing: .05em; }
+.gnav-actions { display: flex; gap: 6px; }
+.gnav-act { flex: 1; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border-radius: 10px; border: 1px solid rgba(15,29,51,.10); background: rgba(255,255,255,.7); color: #22324D; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; text-decoration: none; }
+.gnav-act:hover { background: #fff; color: #0F1D33; }
+.gnav-classic { border: none; background: none; color: #5B6B84; font-family: inherit; font-size: 11.5px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 2px; }
+.gnav-classic:hover { color: #10213D; }
