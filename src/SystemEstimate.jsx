@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import PermitPanel from './PermitPanel'
+import { loadSellablePlans } from './WarrantySettings'
 import { supabase } from './utils/supabase'
 import EditableDescription from './EditableDescription'
 import RoutingSummary from './RoutingSummary'
@@ -86,6 +87,9 @@ export default function SystemEstimate({ profile }) {
   const [specialFeatures, setSpecialFeatures] = useState([])
   const [pickFeatureId, setPickFeatureId] = useState('')
   const [addingFeature, setAddingFeature] = useState(false)
+  const [laborPlans, setLaborPlans] = useState([])
+  const [pickPlanId, setPickPlanId] = useState('')
+  const [savingPlan, setSavingPlan] = useState(false)
 
   const [customDesc, setCustomDesc] = useState('')
   const [customQty, setCustomQty] = useState('1')
@@ -198,6 +202,7 @@ export default function SystemEstimate({ profile }) {
 
     const { data: featData } = await supabase.from('special_features').select('id, name, description, price, warranty_text').eq('org_id', jobData.org_id).eq('active', true).order('name')
     setSpecialFeatures(featData || [])
+    setLaborPlans(await loadSellablePlans(jobData.org_id))
 
     const { data: orgData } = await supabase
       .from('organizations')
@@ -380,11 +385,32 @@ export default function SystemEstimate({ profile }) {
     loadLineItems(estimate.id)
   }
 
+  // One labor plan per estimate; it sits right after the factory WARRANTY section so the
+  // customer reads what's already covered, then what the plan adds.
+  async function handleSetPlan() {
+    const p = laborPlans.find((x) => x.id === pickPlanId)
+    if (!p) return
+    setSavingPlan(true)
+    await supabase.from('invoice_line_items').delete().eq('invoice_id', estimate.id).eq('category', 'LABOR_PLAN')
+    const desc = [`OPTIONAL EXTENDED LABOR PLAN — ${p.name}`, p.customer_description, `Plan administered by ${p.administrator}.`].filter(Boolean).join('\n')
+    await supabase.from('invoice_line_items').insert({
+      invoice_id: estimate.id, org_id: job.org_id, description: desc, unit_price: p.price || 0, quantity: 1,
+      taxable: !!p.taxable, is_custom: false, category: 'LABOR_PLAN', sort_order: 10001, warranty_plan_id: p.id,
+    })
+    setSavingPlan(false)
+    setPickPlanId('')
+    loadLineItems(estimate.id)
+  }
+  async function handleRemovePlan() {
+    await supabase.from('invoice_line_items').delete().eq('invoice_id', estimate.id).eq('category', 'LABOR_PLAN')
+    loadLineItems(estimate.id)
+  }
+
   async function handleAddCustom(e) {
     e.preventDefault()
     if (!customDesc.trim() || !customPrice) return
     setAddingCustom(true)
-    const before = lineItems.filter((li) => li.category !== 'WARRANTY')
+    const before = lineItems.filter((li) => li.category !== 'WARRANTY' && li.category !== 'LABOR_PLAN')
     const nextSort = before.length > 0 ? Math.max(...before.map((li) => li.sort_order)) + 1 : 1
     await supabase.from('invoice_line_items').insert({
       invoice_id: estimate.id,
@@ -855,6 +881,34 @@ export default function SystemEstimate({ profile }) {
               </button>
             </div>
           )}
+
+          {laborPlans.length > 0 && (() => {
+            const current = lineItems.find((li) => li.category === 'LABOR_PLAN')
+            const currentPlan = current && laborPlans.find((p) => p.id === current.warranty_plan_id)
+            return (
+              <div className="auth-card" style={{ maxWidth: 500, marginBottom: 24 }}>
+                <h3 style={{ marginTop: 0, fontSize: 15 }}>Labor Protection Plan</h3>
+                <p style={{ color: 'var(--mist)', fontSize: 13, marginTop: 0 }}>Optional. The customer sees it right after the factory warranty, so they can tell what's already covered and what the plan adds.</p>
+                {current && (
+                  <div style={{ background: '#EEF6F0', borderRadius: 8, padding: '8px 10px', marginBottom: 10, fontSize: 13.5 }}>
+                    <strong>On this estimate:</strong> {currentPlan?.name || current.description.split('\n')[0]} — ${Number(current.unit_price || 0).toFixed(2)}
+                    {currentPlan?.our_cost != null && <span style={{ color: 'var(--mist)' }}> (profit ${(Number(current.unit_price) - Number(currentPlan.our_cost)).toFixed(2)})</span>}
+                    {' '}<button onClick={handleRemovePlan} style={{ background: 'none', border: 'none', color: '#215F9A', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}>Remove</button>
+                  </div>
+                )}
+                <div className="field">
+                  <label>{current ? 'Change plan' : 'Plan'}</label>
+                  <select value={pickPlanId} onChange={(e) => setPickPlanId(e.target.value)}>
+                    <option value="">Select…</option>
+                    {laborPlans.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.administrator}) — ${Number(p.price || 0).toFixed(2)}</option>)}
+                  </select>
+                </div>
+                <button className="auth-button" onClick={handleSetPlan} disabled={!pickPlanId || savingPlan} style={{ width: 'auto', padding: '8px 20px' }}>
+                  {savingPlan ? 'Saving…' : current ? 'Change plan' : 'Add plan'}
+                </button>
+              </div>
+            )
+          })()}
 
           <div className="auth-card" style={{ maxWidth: 500, marginBottom: 24 }}>
             <h3 style={{ marginTop: 0, fontSize: 15 }}>Add Misc Item</h3>

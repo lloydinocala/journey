@@ -25,6 +25,7 @@ import CallHandlingPrefs from './CallHandlingPrefs'
 import PayrollSettings from './PayrollSettings'
 import CollectionsSettings from './CollectionsSettings'
 import DistributorPicker from './DistributorPicker'
+import WarrantySettings from './WarrantySettings'
 import { browserTz, setActiveOrgTz, tzShortLabel } from './utils/tz'
 import { viewingOrg } from './utils/viewingOrg'
 
@@ -108,6 +109,13 @@ export default function Settings({ profile }) {
 
   const isSuperAdmin = profile.role === 'super_admin'
   const isAdmin = isSettingsAdmin(profile)
+  // Extended Warranties stays hidden from subscribers until Journey opens a warranty company to them.
+  const [warrantiesOpen, setWarrantiesOpen] = useState(isSuperAdmin)
+  useEffect(() => {
+    if (isSuperAdmin) return
+    supabase.from('warranty_administrators').select('id', { count: 'exact', head: true }).eq('available_to_subscribers', true)
+      .then(({ count }) => setWarrantiesOpen((count || 0) > 0))
+  }, [])
 
   // Arriving from a page's ⚙ button: ?section=<key>&from=<path>&fromLabel=<name>
   const navigate = useNavigate()
@@ -430,7 +438,7 @@ export default function Settings({ profile }) {
 
       <div className="settings-layout" style={{ display: 'grid', gridTemplateColumns: '210px minmax(0, 1fr)', gap: 24, alignItems: 'start' }}>
         <nav aria-label="Settings sections" style={{ position: 'sticky', top: fromPath ? 56 : 8, display: 'flex', flexDirection: 'column', gap: 2, background: '#fff', border: '1px solid var(--border)', borderRadius: 12, padding: 8 }}>
-          {SETTINGS_SECTIONS.map((s) => (
+          {SETTINGS_SECTIONS.filter((s) => s.key !== 'warranties' || warrantiesOpen).map((s) => (
             <button key={s.key} onClick={() => jumpTo(s.key)} style={{
               textAlign: 'left', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700,
               padding: '8px 10px', borderRadius: 8,
@@ -845,6 +853,12 @@ export default function Settings({ profile }) {
 
       <QuickBooksSettings profile={profile} />
       </SettingsSection>
+
+      {warrantiesOpen && (
+      <SettingsSection id="warranties" isAdmin={isAdmin} highlight={highlight}>
+      <WarrantySettings key={selectedOrg} orgId={selectedOrg} isSuperAdmin={isSuperAdmin} />
+      </SettingsSection>
+      )}
 
       <SettingsSection id="suppliers" isAdmin={isAdmin} highlight={highlight}>
       <DistributorPicker key={selectedOrg} orgId={selectedOrg} />
