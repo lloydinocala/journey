@@ -14,6 +14,7 @@ export const SETTINGS_SECTIONS = [
   { key: 'permitting', label: 'Permitting', admin: true, desc: 'Permit tracking.' },
   { key: 'workforce', label: 'WorkForce', admin: true, desc: 'Pay rates, pay periods, roles, and team access.' },
   { key: 'financials', label: 'Financials & Payments', admin: true, desc: 'Card payments, collections, and accounting connections.' },
+  { key: 'suppliers', label: 'Vendors & Suppliers', admin: true, desc: 'Equipment brands you install and the distributor branch you order each one from.' },
   { key: 'inventory', label: 'Inventory Central', admin: true, desc: 'Inventory has its own settings page.' },
 ]
 
@@ -28,6 +29,7 @@ const ROUTE_SECTIONS = {
   '/permits': 'permitting', '/building-authorities': 'permitting', '/permit-forms': 'permitting', '/property-appraisers': 'permitting',
   '/workforce': 'workforce', '/team': 'workforce', '/roles': 'workforce', '/time-clock': 'workforce', '/payroll': 'workforce', '/rewards': 'workforce', '/my': 'me',
   '/financials': 'financials', '/financing-central': 'financials', '/payouts': 'financials',
+  '/vendors': 'suppliers',
   '/elements': 'inventory', '/inventory-central': 'inventory',
 }
 

@@ -24,6 +24,7 @@ import { HiringQuestionsSettings } from './modules/rewards-hvac/HiringPanels'
 import CallHandlingPrefs from './CallHandlingPrefs'
 import PayrollSettings from './PayrollSettings'
 import CollectionsSettings from './CollectionsSettings'
+import DistributorPicker from './DistributorPicker'
 import { browserTz, setActiveOrgTz, tzShortLabel } from './utils/tz'
 import { viewingOrg } from './utils/viewingOrg'
 
@@ -843,6 +844,10 @@ export default function Settings({ profile }) {
       <CollectionsSettings orgId={selectedOrg} />
 
       <QuickBooksSettings profile={profile} />
+      </SettingsSection>
+
+      <SettingsSection id="suppliers" isAdmin={isAdmin} highlight={highlight}>
+      <DistributorPicker key={selectedOrg} orgId={selectedOrg} />
       </SettingsSection>
 
       <SettingsSection id="inventory" isAdmin={isAdmin} highlight={highlight}>
