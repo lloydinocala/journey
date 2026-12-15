@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { parseEstimateSystems, EQUIP_CATEGORIES } from './utils/estimateEquipment'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import { createPurchaseOrder, updatePurchaseOrder } from './modules/elements-hvac/data'
@@ -103,6 +104,7 @@ export default function PermitWorkflow({ profile }) {
   const [nocThreshold, setNocThreshold] = useState(15000)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [estimateHasEquipment, setEstimateHasEquipment] = useState(true)
   const orgId = profile.org_id
 
   useEffect(() => { load() }, [packageId])
@@ -131,7 +133,16 @@ export default function PermitWorkflow({ profile }) {
     setVendorBrandMap(bmap)
     setNocThreshold(Number(orgRow?.noc_threshold ?? 15000))
     setOrg(orgRow || null)
-    const seeded = (prm || []).map((pm) => {
+    // Quincy fills each system's equipment from the approved estimate (never overwriting an edit).
+    let prmFilled = prm || []
+    let estSystems = []
+    if (p.estimate_id) {
+      const { data: lines } = await supabase.from('invoice_line_items').select('category, description, sort_order').eq('invoice_id', p.estimate_id).in('category', EQUIP_CATEGORIES).order('sort_order')
+      estSystems = parseEstimateSystems(lines || [])
+      prmFilled = await fillFromEstimate(p, prmFilled, estSystems)
+    }
+    setEstimateHasEquipment(estSystems.length > 0)
+    const seeded = prmFilled.map((pm) => {
       if (pm.act_vendor_id || !pm.req_brand) return pm
       const info = bmap[(pm.req_brand || '').trim().toUpperCase()]
       if (!info) return pm
@@ -151,6 +162,35 @@ export default function PermitWorkflow({ profile }) {
     const { data: insp } = await supabase.from('permit_inspections').select('*').eq('package_id', packageId).order('created_at')
     setInspections(insp || [])
     setLoading(false)
+  }
+
+  async function fillFromEstimate(p, list, systems) {
+    if (!systems.length) return list
+    const blank = (pm) => !pm.req_brand && !pm.req_condenser_model && !pm.req_ahu_model && !pm.req_furnace_model && !pm.req_ahri
+    const out = [...list]
+    const used = new Set()
+    for (const sy of systems) {
+      const req = { req_brand: sy.brand || null, req_condenser_model: sy.condenser || null, req_ahu_model: sy.ahu || null, req_furnace_model: sy.furnace || null, req_ahri: sy.ahri || null }
+      let pm = out.find((x) => !used.has(x.id) && (x.system_label || '').toLowerCase() === sy.label.toLowerCase())
+      if (!pm) pm = out.find((x) => !used.has(x.id) && blank(x))
+      if (pm) {
+        used.add(pm.id)
+        const patch = {}
+        Object.entries(req).forEach(([k, v]) => { if (v && !pm[k]) patch[k] = v })
+        if (blank(pm) && pm.system_label !== sy.label) patch.system_label = sy.label
+        if (Object.keys(patch).length) {
+          await supabase.from('permits').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', pm.id)
+          out[out.indexOf(pm)] = { ...pm, ...patch }
+        }
+      } else if (systems.length > out.length) {
+        const { data } = await supabase.from('permits').insert({
+          org_id: p.org_id, package_id: p.id, estimate_id: p.estimate_id, property_id: p.property_id,
+          building_authority_id: p.building_authority_id, system_label: sy.label, status: 'not_applied', ...req,
+        }).select().single()
+        if (data) { used.add(data.id); out.push(data) }
+      }
+    }
+    return out
   }
 
   async function advance(toStep) {
@@ -229,6 +269,21 @@ export default function PermitWorkflow({ profile }) {
     if (okMsg) alert(okMsg)
     await load()
     return data
+  }
+
+  // ---- Step 2: open the install job's form, creating the job from the estimate if needed ----
+  async function openJobForm() {
+    let id = estimate?.spawned_job_id || estimate?.converted_to_job_id || pkg.job_id
+    if (!id) {
+      if (!pkg.estimate_id) { alert('This package has no estimate to build the job from.'); return }
+      setSaving(true)
+      const { data, error } = await supabase.rpc('convert_system_estimate_to_job', { p_estimate_id: pkg.estimate_id })
+      setSaving(false)
+      if (error || !data) { alert(error?.message || 'Could not create the install job.'); return }
+      id = data
+      await supabase.from('permit_packages').update({ job_id: id, updated_at: new Date().toISOString() }).eq('id', pkg.id)
+    }
+    nav(`/jobs?job=${id}&edit=1`)
   }
 
   // ---- Step 2: confirm/schedule the (already spawned) job ----
@@ -396,6 +451,7 @@ export default function PermitWorkflow({ profile }) {
           return (
             <div key={pm.id} style={{ marginBottom: 14 }}>
               <div style={sysLabel}>{pm.system_label || 'System 1'}</div>
+              {!estimateHasEquipment && <div style={{ background: '#FFE9B8', color: '#6B4A00', border: '1px solid #E0A526', borderRadius: 8, padding: '7px 12px', fontSize: 13, fontWeight: 600, marginBottom: 10 }}>The approved estimate doesn't list model or AHRI numbers, so Quincy had nothing to fill in. Type them in the boxes below.</div>}
               <div style={grid6}>
                 <Tile label="AHRI #">{pIn(pm, 'act_ahri', 'req_ahri')}</Tile>
                 <Tile label="Brand"><div style={{ ...fieldIn }}>{pm.req_brand || '—'}</div></Tile>
@@ -414,10 +470,7 @@ export default function PermitWorkflow({ profile }) {
                   ? <Tile label="PO #"><div style={fieldIn}>{pm.po_number || 'Ordered'}</div></Tile>
                   : <TileButton label="PO # · Place order" kind="agent" disabled={saving || !pm.act_vendor_id} onClick={() => placeOrder(pm)} />}
                 <Tile label="How Ordered" kind="manual">{sel(pm.how_ordered, (v) => savePermit(pm.id, { how_ordered: v || null }), ['Phone', 'Email', 'Vendor website', 'At the counter', 'Rep / in person'])}</Tile>
-                <Tile label="Availability" kind="manual">
-                  {sel(pm.availability_status, (v) => savePermit(pm.id, { availability_status: v || null }), ['In stock', 'Backordered', 'Special order'])}
-                  {pm.availability_status && pm.availability_status !== 'In stock' && pIn(pm, 'act_available_date', null, { type: 'date', title: 'Expected date' })}
-                </Tile>
+                <Tile label="Availability Date" kind="manual">{pIn(pm, 'act_available_date', null, { type: 'date' })}</Tile>
                 <Tile label="Received" kind="manual">{pIn(pm, 'received_date', null, { type: 'date' })}</Tile>
                 <Tile label="Invoice Amount" kind="manual">{pIn(pm, 'act_cost', null, { type: 'number', step: '0.01', placeholder: '$' })}</Tile>
               </div>
@@ -429,7 +482,7 @@ export default function PermitWorkflow({ profile }) {
       {/* STEP 2 — Job / verify with customer */}
       <StepCard n={2} current={cur} title="Job / Verify With Customer" onNext={confirmJob} saving={saving}>
         <div style={grid6}>
-          <TileButton label={jobId ? `Job form${job?.job_number ? ' #' + job.job_number : ''}` : 'Create job: form'} kind="manual" onClick={() => nav(jobId ? `/jobs?job=${jobId}` : '/jobs')} />
+          <TileButton label={jobId ? `Job form${job?.job_number ? ' #' + job.job_number : ''}` : 'Create install job'} kind="manual" disabled={saving} onClick={openJobForm} />
           <TileButton label={customer?.primary_phone ? `Call ${customer.primary_phone}` : 'No customer phone'} kind="agent" href={customer?.primary_phone ? `tel:${customer.primary_phone}` : undefined} disabled={!customer?.primary_phone} />
           <Tile label="Job Status"><div style={fieldIn}>{job?.status ? job.status.replace(/_/g, ' ') : jobId ? 'linked' : 'no job yet'}</div></Tile>
           <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} /></Tile>
@@ -542,7 +595,7 @@ export default function PermitWorkflow({ profile }) {
               <div style={{ color: '#fff', fontSize: 13.5, marginBottom: 12, fontWeight: 600 }}>{byPrice ? `Estimate ${money(total)} is at or above the ${money(nocThreshold)} threshold, so a Notice of Commencement is required.` : 'This authority requires a Notice of Commencement regardless of price.'}</div>
               <div style={{ ...grid6, marginBottom: 12 }}>
                 <TileButton label={county?.noc_form_path ? `Blank NOC — ${county.name}` : 'No blank NOC yet'} kind="agent" disabled={!county?.noc_form_path}
-                  onClick={() => { const { data } = supabase.storage.from('org-logos').getPublicUrl(county.noc_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${county.name} County — blank Notice of Commencement` }) }} />
+                  onClick={() => { const { data } = supabase.storage.from('org-logos').getPublicUrl(county.noc_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${county.name} — blank Notice of Commencement` }) }} />
                 <Tile label="Recorder"><div style={{ ...fieldIn, fontSize: 12.5 }}>{recorder || 'None set on county'}</div></Tile>
                 <TileButton label={`Send ${multi ? 'all NOCs' : 'NOC'} to recorder`} kind="agent" disabled={saving || !anyNoc || !recorder} onClick={() => callAction('recorder', 'NOC emailed to the recorder for recording.')} done={permits.some((pm) => pm.noc_sent_at)} />
               </div>

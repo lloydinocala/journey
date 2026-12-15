@@ -114,6 +114,9 @@ export default function Jobs({ profile }) {
   const [drillParams] = useSearchParams()
   const [searchText, setSearchText] = useState(() => drillParams.get('tech') || drillParams.get('customer') || '')
   const [drillType, setDrillType] = useState(() => drillParams.get('type') || '')
+  // ?job=<id>&edit=1 (e.g. from the Permitting Station) opens that job's form once the list loads.
+  const linkedJobId = drillParams.get('job')
+  const openedLinkedRef = useRef(false)
   const [view, setView] = useState(() => (['retrofit', 'duct'].includes(drillParams.get('view')) ? drillParams.get('view') : 'all'))
   const [diagView, setDiagView] = useState(null)
   const [sortField, setSortField] = useState('job_number')
@@ -456,6 +459,12 @@ export default function Jobs({ profile }) {
     setEditTechnicians(data || [])
   }
 
+  useEffect(() => {
+    if (openedLinkedRef.current || !linkedJobId || drillParams.get('edit') !== '1') return
+    const j = jobs.find((x) => x.id === linkedJobId)
+    if (j) { openedLinkedRef.current = true; startEdit(j) }
+  }, [jobs])
+
   function startEdit(j) {
     setEditingId(j.id)
     setEditPropertyId(j.property_id)
@@ -632,6 +641,7 @@ export default function Jobs({ profile }) {
 
   const inView = (j, v) => v === 'all' || (VIEW_TYPES[v] || []).includes((j.job_type || '').trim().toUpperCase())
   const filtered = jobs.filter((j) => {
+    if (linkedJobId && j.id === linkedJobId) return true  // a job opened by link always shows, whatever the filters
     if (!inView(j, view)) return false
     if (!visibleStatuses.includes(j.status)) return false
     if (drillType && (j.job_type || '') !== drillType) return false

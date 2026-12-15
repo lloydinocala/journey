@@ -99,7 +99,7 @@ export default function PermitForms({ profile }) {
         {counties.length === 0 && <div style={{ ...row, gridTemplateColumns: '1fr' }}>No counties yet.</div>}
         {counties.map((c) => (
           <div key={c.id} style={row}>
-            <b style={{ fontSize: 14 }}>{c.name} County{c.state ? `, ${c.state}` : ''}</b>
+            <b style={{ fontSize: 14 }}>{c.name}{c.state ? `, ${c.state}` : ''}</b>
             <span style={{ fontSize: 12.5, color: '#475569' }}>{c.noc_form_path ? (c.noc_form_name || 'Blank NOC on file') : 'No form yet'}</span>
             <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               {c.noc_form_path && <button type="button" style={btn('agent')} onClick={() => openForm(c.noc_form_path, c.noc_form_name)}>View</button>}

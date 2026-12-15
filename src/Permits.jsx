@@ -3,17 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import OrgPicker from './OrgPicker'
 import { viewingOrg } from './utils/viewingOrg'
+import { parseEstimateSystems, EQUIP_CATEGORIES } from './utils/estimateEquipment'
 
 const money = (v) => (v == null ? '—' : '$' + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 const STEP_LABELS = ['', 'Order equipment', 'Create job', 'AHRI verify', 'Property lookup', 'Apply permit', 'Apply NOC', 'Receive permit', 'Print & send']
 
 function parseEquip(items) {
-  const get = (cat) => (items.find((l) => l.category === cat)?.description || '')
-  const modelOf = (d) => (d.match(/Model #\s*([^\n]+)/i)?.[1] || '').trim()
-  const ahriOf = (d) => (d.match(/AHRI#?\s*([^\n]+)/i)?.[1] || '').trim()
-  const brandOf = (d) => { const ls = d.split('\n'); return ((ls[1] || '').trim().split(/\s+/)[0] || '') }
-  const outdoor = get('OUTDOOR_UNIT'), indoor = get('INDOOR_UNIT'), furnace = get('FURNACE')
-  return { brand: brandOf(outdoor), condenser: modelOf(outdoor), ahu: modelOf(indoor), furnace: modelOf(furnace), ahri: ahriOf(outdoor) || ahriOf(indoor) }
+  const sys = parseEstimateSystems(items)
+  const first = sys[0] || {}
+  return { ...first, count: sys.length }
 }
 
 function Tile({ label, value, color }) {
@@ -60,7 +58,7 @@ export default function Permits({ profile }) {
     const [{ data: custs }, { data: props }, { data: lines }, { data: pkgEsts }, { data: prm }, { data: insps }] = await Promise.all([
       custIds.length ? supabase.from('customers').select('id, display_name').in('id', custIds) : Promise.resolve({ data: [] }),
       propIds.length ? supabase.from('properties').select('id, street_address, city').in('id', propIds) : Promise.resolve({ data: [] }),
-      estimates.length ? supabase.from('invoice_line_items').select('invoice_id, category, description').in('invoice_id', estimates.map((e) => e.id)).in('category', ['OUTDOOR_UNIT', 'INDOOR_UNIT', 'FURNACE']) : Promise.resolve({ data: [] }),
+      estimates.length ? supabase.from('invoice_line_items').select('invoice_id, category, description').in('invoice_id', estimates.map((e) => e.id)).in('category', EQUIP_CATEGORIES).order('sort_order') : Promise.resolve({ data: [] }),
       pkgEstIds.length ? supabase.from('invoices').select('id, invoice_number, spawned_job_id, converted_to_job_id').in('id', pkgEstIds) : Promise.resolve({ data: [] }),
       packages.length ? supabase.from('permits').select('id, package_id, finaled, permit_number').in('package_id', packages.map((p) => p.id)) : Promise.resolve({ data: [] }),
       packages.length ? supabase.from('permit_inspections').select('id, package_id, permit_id, result, created_at').in('package_id', packages.map((p) => p.id)) : Promise.resolve({ data: [] }),
@@ -132,7 +130,7 @@ export default function Permits({ profile }) {
     const eq = est.equip || {}
     await supabase.from('permits').insert({
       org_id: selectedOrg, package_id: pkg.id, estimate_id: est.id, property_id: est.property_id || null,
-      building_authority_id: authId, system_label: 'System 1', status: 'not_applied',
+      building_authority_id: authId, system_label: eq.label || 'System 1', status: 'not_applied',
       req_brand: eq.brand || null, req_condenser_model: eq.condenser || null, req_ahu_model: eq.ahu || null, req_furnace_model: eq.furnace || null, req_ahri: eq.ahri || null,
     })
     nav(`/permits/${pkg.id}`)
