@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import { formatTimeInZone } from './utils/tz'
+import { isSalesVisitType } from './SalesVisitPanel'
 
 function money(n) {
   if (n == null || isNaN(n)) return '—'
@@ -11,6 +12,20 @@ function money(n) {
 
 export default function JobDetailModal({ job, onClose, onUnschedule }) {
   const [materials, setMaterials] = useState(null)   // job-specific purchases
+  const [sales, setSales] = useState(null)           // New System Sales Visit: authority + estimate
+  const salesVisit = isSalesVisitType(job?.job_type)
+
+  useEffect(() => {
+    if (!job?.id || !salesVisit) { setSales(null); return }
+    let cancel = false
+    Promise.all([
+      supabase.from('jobs').select('building_authorities(name)').eq('id', job.id).maybeSingle(),
+      supabase.from('invoices').select('id, invoice_number, job_total, approval_status')
+        .eq('job_id', job.id).eq('kind', 'estimate').eq('estimate_type', 'system').is('deleted_at', null)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    ]).then(([j, e]) => { if (!cancel) setSales({ authority: j.data?.building_authorities?.name || null, estimate: e.data || null }) })
+    return () => { cancel = true }
+  }, [job?.id, salesVisit])
 
   useEffect(() => {
     if (!job?.id) return
@@ -68,7 +83,26 @@ export default function JobDetailModal({ job, onClose, onUnschedule }) {
           {job.job_type}
         </div>
 
-        {!isEstimate && (
+        {salesVisit && (
+          <>
+            <div className="modal-row">
+              <span className="label">Permitting authority</span>
+              {sales ? (sales.authority || <span style={{ color: '#E11D2E', fontWeight: 700 }}>Not chosen yet</span>) : '…'}
+            </div>
+            <div className="modal-row">
+              <span className="label">System estimate</span>
+              {!sales ? '…' : sales.estimate
+                ? <Link to={`/system-estimate-p/${sales.estimate.id}`} onClick={onClose}>{sales.estimate.invoice_number} — {money(sales.estimate.job_total)} · {sales.estimate.approval_status || 'pending'}</Link>
+                : 'Not started — the salesperson builds it on the visit'}
+            </div>
+            <div className="modal-row">
+              <span className="label">Notes</span>
+              {job.service_complaint || 'No notes'}
+            </div>
+          </>
+        )}
+
+        {!isEstimate && !salesVisit && (
           <div className="modal-row">
             <span className="label">Issue</span>
             {job.service_complaint || 'No issue noted'}
@@ -83,7 +117,7 @@ export default function JobDetailModal({ job, onClose, onUnschedule }) {
         )}
 
         <div className="modal-row">
-          <span className="label">Technicians</span>
+          <span className="label">{salesVisit ? 'Salesperson' : 'Technicians'}</span>
           {job.technician_names}
         </div>
 
@@ -119,7 +153,12 @@ export default function JobDetailModal({ job, onClose, onUnschedule }) {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+          {salesVisit && (
+            <Link to={`/tech/${job.id}`} onClick={onClose} className="auth-button" style={{ textDecoration: 'none', width: 'auto', padding: '9px 16px', margin: 0 }}>
+              Open Sales Visit Card
+            </Link>
+          )}
           <Link to={`/jobs?job=${job.id}`} onClick={onClose} className="logout-button" style={{ textDecoration: 'none' }}>
             Open in Jobs Table
           </Link>

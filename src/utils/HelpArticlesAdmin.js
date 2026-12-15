@@ -121,7 +121,17 @@ export const HELP_ARTICLES = [
     "id": "duct-cleaning",
     "title": "Duct Cleaning — pricebook, estimates & invoices",
     "area": "Admin",
-    "keywords": ["duct cleaning", "duct", "sanitize", "dryer vent", "drier vent", "uv light", "DC-", "EDC-", "pricebook"],
+    "keywords": [
+      "duct cleaning",
+      "duct",
+      "sanitize",
+      "dryer vent",
+      "drier vent",
+      "uv light",
+      "DC-",
+      "EDC-",
+      "pricebook"
+    ],
     "purpose": "Duct cleaning jobs have their own price list, their own job / estimate / invoice numbers, and a quantity-based estimate and invoice.",
     "sections": [
       {
@@ -142,7 +152,20 @@ export const HELP_ARTICLES = [
     "id": "payouts-financing",
     "title": "Payouts & Financing",
     "area": "Admin",
-    "keywords": ["payouts", "deposit", "bank", "stripe", "instant payout", "debit card", "pending", "financing", "loan", "lender", "application", "opportunities"],
+    "keywords": [
+      "payouts",
+      "deposit",
+      "bank",
+      "stripe",
+      "instant payout",
+      "debit card",
+      "pending",
+      "financing",
+      "loan",
+      "lender",
+      "application",
+      "opportunities"
+    ],
     "purpose": "See card and bank payments on their way to your bank, and offer customers financing from open estimates and upcoming jobs.",
     "sections": [
       {
@@ -324,6 +347,53 @@ export const HELP_ARTICLES = [
     ]
   },
   {
+    "id": "vendors-suppliers",
+    "title": "Vendors & Suppliers (equipment brands and distributors)",
+    "area": "Admin",
+    "keywords": [
+      "distributor",
+      "supply house",
+      "supplier",
+      "vendor",
+      "brand",
+      "order equipment",
+      "nearest branch",
+      "johnstone",
+      "ferguson",
+      "gemaire",
+      "carrier enterprise",
+      "baker",
+      "lennox",
+      "goodman",
+      "daikin",
+      "trane",
+      "rheem"
+    ],
+    "purpose": "Tick the equipment brands you install and Journey adds the nearest distributor branch that sells each one to your vendor list, ready for ordering.",
+    "sections": [
+      {
+        "h": "How it works",
+        "items": [
+          "Settings → Vendors & Suppliers. Add a brand you install; Journey picks the closest branch that sells it, measured from your business ZIP code, and adds it to your vendor list as the preferred source for that brand.",
+          "Change distributor shows every other branch that sells the brand, nearest first. Find a distributor by name adds a supplier without tying it to a brand.",
+          "Removing a brand asks first, then takes the distributor off as the preferred source."
+        ]
+      },
+      {
+        "h": "What the tags mean",
+        "items": [
+          "Sells this brand — the distributor carries the brand at its branches.",
+          "Not confirmed — call first — the brand isn't confirmed for that branch.",
+          "Parts / referral only — a warranty-parts counter or referral, not a place to buy the equipment."
+        ]
+      },
+      {
+        "h": "Good to know",
+        "body": "The distributor list is shared across Journey and kept up to date by Journey. If a branch you use is missing, use Find a distributor by name or add it on your vendor list."
+      }
+    ]
+  },
+  {
     "id": "announcements",
     "title": "Announcements",
     "area": "Admin",
@@ -462,7 +532,14 @@ export const HELP_ARTICLES = [
     ],
     "purpose": "Fair, numbers-based quarterly performance scorecards — you define the metrics, record each quarter's values, and get an evidence-grounded review draft. Turn it on in HR Settings.",
     "sections": [
-      {"h": "Measures by position, and the company average", "items": ["Manage metrics → \"Which measures apply to each position\": tick the measures that count for each job description. Measures that don't apply are greyed out on that person's scorecard and left out of the count. A position with nothing ticked uses every measure.", "Set each employee's position on their Employee File.", "The Company avg column shows the average across all employees for that measure this quarter, with ▲ above / ▼ below. Comparisons are always to the team average — never to another individual. Employees see the same comparison in their own records."]},
+      {
+        "h": "Measures by position, and the company average",
+        "items": [
+          "Manage metrics → \"Which measures apply to each position\": tick the measures that count for each job description. Measures that don't apply are greyed out on that person's scorecard and left out of the count. A position with nothing ticked uses every measure.",
+          "Set each employee's position on their Employee File.",
+          "The Company avg column shows the average across all employees for that measure this quarter, with ▲ above / ▼ below. Comparisons are always to the team average — never to another individual. Employees see the same comparison in their own records."
+        ]
+      },
       {
         "h": "What it is for",
         "body": "A quarterly performance record built on real numbers, not opinions. You choose the metrics that matter, record each person's results per quarter, and every quarter is kept as a permanent history. It's built to be fair and defensible: cells that miss the accepted minimum are highlighted, and last quarter shows next to this one so trends are plain."
@@ -1226,7 +1303,17 @@ export const HELP_ARTICLES = [
     "id": "website-visitors",
     "title": "Website Visitors (Journey Platform)",
     "area": "Journey Platform",
-    "keywords": ["website", "visitors", "analytics", "traffic", "bookings", "funnel", "journey-hvac.com", "campaign", "src"],
+    "keywords": [
+      "website",
+      "visitors",
+      "analytics",
+      "traffic",
+      "bookings",
+      "funnel",
+      "journey-hvac.com",
+      "campaign",
+      "src"
+    ],
     "purpose": "Who comes to journey-hvac.com, where they came from, what they look at, and how many book a demo or sign up. Anonymous: no names, emails or IP addresses.",
     "sections": [
       {

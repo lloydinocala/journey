@@ -454,8 +454,10 @@ function QuickAddModalInner({ mode, orgId, profile, onClose, onCreated, prefillC
         )
       }
 
-      onCreated()
+      onCreated(newJob)
       onClose()
+      // A New System Sales Visit opens straight onto its sales visit card (the mockup layout).
+      if (isSalesVisitType(jobType)) navigate(`/tech/${newJob.id}`)
     } catch (err) {
       setError(err.message)
     } finally {

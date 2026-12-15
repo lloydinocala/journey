@@ -314,7 +314,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
       if (salesVisit && buildingAuthorityId) await supabase.from('jobs').update({ building_authority_id: buildingAuthorityId }).eq('id', newJobId)
       setSaving(false)
       // Show a clear confirmation in the middle of the screen, then open the new job.
-      setConfirmed(mode === 'job' ? 'Job creation confirmed' : salesVisit ? 'Sales visit created' : 'Estimate creation confirmed')
+      setConfirmed(salesVisit ? 'Sales visit created' : mode === 'job' ? 'Job creation confirmed' : 'Estimate creation confirmed')
       setTimeout(() => navigate(modeConfig.destination(newJobId)), 1400)
     } catch (err) {
       // A dropped connection (or any unexpected throw) lands here: the write did not
@@ -337,7 +337,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
       <div className="mobile-header job-detail-header">
         <button className="mobile-back" onClick={() => navigate(-1)}><IconChevronLeft /></button>
         <div className="job-detail-header-text">
-          <div className="job-detail-title">{modeConfig.title}</div>
+          <div className="job-detail-title">{mode === 'job' && salesVisit ? MODES['sales-visit'].title : modeConfig.title}</div>
         </div>
       </div>
 
@@ -346,6 +346,16 @@ export default function TechNewJob({ profile, mode = 'job' }) {
           <p style={{ color: 'var(--mist)' }}>Loading…</p>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
+            {mode === 'job' && jobTypes.some((t) => isSalesVisitType(t.name)) && (
+              <div className="mode-toggle-row">
+                <button type="button" className={!salesVisit ? 'active' : ''} onClick={() => { if (salesVisit) { const t = jobTypes.find((x) => !isSalesVisitType(x.name)); if (t) setJobType(t.name) } }}>
+                  Service Job
+                </button>
+                <button type="button" className={salesVisit ? 'active' : ''} onClick={() => { const t = jobTypes.find((x) => isSalesVisitType(x.name)); if (t) setJobType(t.name) }}>
+                  New System Sales Visit
+                </button>
+              </div>
+            )}
             {modeConfig.allowNewCustomer && (
               <div className="mode-toggle-row">
                 <button type="button" className={customerMode === 'existing' ? 'active' : ''} onClick={() => setCustomerMode('existing')}>
@@ -556,7 +566,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
             )}
 
             <button className="action-btn primary" style={{ width: '100%', padding: '13px 0', fontSize: 14 }} type="submit" disabled={saving || !!confirmed}>
-              {saving ? 'Creating…' : modeConfig.submitLabel}
+              {saving ? 'Creating…' : (mode === 'job' && salesVisit ? MODES['sales-visit'].submitLabel : modeConfig.submitLabel)}
             </button>
             {/* Room below the button so Android's on-screen Home/Back bar never covers it */}
             <div aria-hidden="true" style={{ height: 'calc(96px + var(--safe-area-inset-bottom, 0px))' }} />

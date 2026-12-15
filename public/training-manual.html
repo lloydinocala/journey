@@ -163,7 +163,7 @@
           <li><a href="#jobs-customers">Jobs &amp; Customers — Jobs, Management, Tasks, Customers, Properties, Estimates, Invoices, Projects, Payments, Agent Inbox, Lead Board, Quincy Analyst, Referrals, Customer App in Spanish, Journey Phone, Field App with no signal</a></li>
           <li><a href="#dispatch">Dispatch — board, Calls, Service Requests, Calendar, Map, Filter Orders, On-Call</a></li>
           <li><a href="#maintenance">Maintenance — agreements, due, tiers, filter subscriptions</a></li>
-          <li><a href="#permitting">Permitting — permits, authorities, warranties</a></li>
+          <li><a href="#permitting">Permitting — New System Sales Visit, permits, authorities, forms, property appraisers, warranties</a></li>
           <li><a href="#compliance">608 Refrigerant Compliance</a></li>
           <li><a href="#data-station">Data Station — pricebooks, checklists, setup, import</a></li><li><a href="#estimate-app-setup">Estimate App Setup</a></li>
         </ul></li>
@@ -234,12 +234,15 @@
 
   <span class="part-tag">Part 1 · The menu</span>
   <h2 class="section" id="the-menu">The menu &amp; moving between apps</h2>
-  <p class="lead">The left menu is a single column. HOME stays pinned at the top on every screen — tap it to jump back to the top level.</p>
+  <p class="lead">On a computer, Journey's menu is a slim floating strip of icons on the left. Click it to open a frosted-glass panel over the page.</p>
   <ol class="steps">
-    <li><span class="st-title">Open a section.</span><p>Tap a section — Train Station, Inventory Central, WorkForce, Marketing Center, Financials, or Admin — and its menu opens in place, with a "BACK TO:" line just under HOME to step back one level at a time.</p></li>
-    <li><span class="st-title">Switch to the Field App.</span><p>Owners and admins see a "Field App" button near the bottom of the menu that opens the phone/field app on this device. From inside the field app, Mobile App Settings → "Switch to Office App" brings you back.</p></li>
+    <li><span class="st-title">Open a group.</span><p>Train Station, Inventory Central, WorkForce, Marketing Center, Financials and Admin fold open in place. Badges show where something is waiting — click one to go straight there.</p></li>
+    <li><span class="st-title">Search for any page.</span><p>Type in <strong>Search Journey…</strong> at the top of the panel to find a page by name. Pin the panel open if you want it showing all the time.</p></li>
+    <li><span class="st-title">Refresh after an update.</span><p>The <strong>Refresh</strong> link at the bottom of the menu loads the newest version of Journey.</p></li>
+    <li><span class="st-title">Switch to the Field App.</span><p>Owners and admins see a "Field App" button that opens the phone/field app on this device. From inside the field app, Mobile App Settings → "Switch to Office App" brings you back.</p></li>
     <li><span class="st-title">Work office + field at once.</span><p>You can be signed in on one computer and one phone at the same time — your desktop stays in the office while your phone is in the field app.</p></li>
   </ol>
+  <p class="muted">Prefer the older dark menu? Settings → My Preferences → Glass menu, untick it. Tablets and phones keep the regular drawer menu.</p>
   <div class="callout c-know"><p class="lbl">Good to know</p><p>The menu only shows sections and pages your role and your company's modules include. If something in this manual isn't in your menu, your company either hasn't enabled that module or your role doesn't include it — ask your administrator.</p></div>
 
   <!-- ============ PART 2 ============ -->
@@ -684,32 +687,41 @@
   <p class="locator">Where it is: Train Station → <strong>Permitting Station</strong>.</p>
   <p class="lead">Permitting tracks every new-system install through the whole permit lifecycle — from an approved system estimate, to applying for and receiving the permit, to passing final inspection. Each install becomes a permit "package" you work step by step.</p>
 
-  <h3><span class="num">1.</span>The Permits board</h3>
+  <h3><span class="num">1.</span>New System Sales Visit — where a sale starts</h3>
+  <p class="muted">The sales visit is the job card the salesperson works in the customer's home. It builds the System Estimate, records the decision, takes the deposit or starts financing, and starts permitting the moment the customer approves.</p>
   <ol class="steps">
-    <li><span class="st-title">Start or resume a package.</span><p>"Approved — start the permit" lists approved system estimates not yet begun — Next Step → creates the package (System 1 seeded from the estimate's equipment). "In progress" → Resume. "Awaiting inspection" → Schedule inspection (a failed inspection is tagged red to reschedule). The table also shows each install's invoice and whether it's paid.</p></li>
+    <li><span class="st-title">Create it.</span><p>Office: <strong>+ New → New System Sales Visit</strong> from the Calendar, Call Console, Jobs or any + New menu. Field app: Call Console → +Add → New System Sales Visit, or New Job → switch to New System Sales Visit at the top. Pick the customer, date, time and salesperson. Journey opens the sales visit card when you create it.</p></li>
+    <li><span class="st-title">Choose the Permitting Authority.</span><p>Pick the county, then the building authority. It carries to the estimate and to Step 5 of the permit.</p></li>
+    <li><span class="st-title">Start Here.</span><p>Equipment on file (scan or manual), pre-work photos and air filters.</p></li>
+    <li><span class="st-title">Build and present the estimate.</span><p><strong>Start guided estimate</strong> walks the customer through real options and prices; <strong>View &amp; Send Estimate</strong> emails it.</p></li>
+    <li><span class="st-title">Record the decision.</span><p>If the customer is deciding now, tap <strong>Approve</strong> or <strong>Decline</strong>. Approving creates the install job and starts the permit.</p></li>
+    <li><span class="st-title">Deposit or financing.</span><p><strong>Collect Deposit / Email Receipt</strong> or <strong>Apply For Financing</strong>. Everything is saved to the System Estimates table.</p></li>
   </ol>
-  <h4>The 9-step permit workflow (per package)</h4>
-  <ol class="steps">
-    <li><span class="st-title">Order equipment / verify availability.</span><p>Record the vendor, models, cost, and AHRI; optionally place the PO.</p></li>
-    <li><span class="st-title">Job.</span><p>Link/confirm the install job and date.</p></li>
-    <li><span class="st-title">AHRI verification.</span><p>Enter the AHRI number and upload the certificate (AHRI Directory link provided).</p></li>
-    <li><span class="st-title">Property card.</span><p>Pull parcel and legal description from the county appraiser.</p></li>
-    <li><span class="st-title">Apply for permit.</span><p>Open the authority's form or download the blank, and upload the completed application.</p></li>
-    <li><span class="st-title">Notice of Commencement.</span><p>Required when the job total meets your NOC threshold or the authority requires it; upload each system's notarized NOC (tracked per system) and send to the recorder.</p></li>
-    <li><span class="st-title">Receive &amp; record permit.</span><p>Enter the permit number and date and upload the permit.</p></li>
-    <li><span class="st-title">Print &amp; send.</span><p>Email the package to the authority and copy the permit/AHRI/NOC to the permanent customer &amp; property record.</p></li>
-    <li><span class="st-title">Inspections.</span><p>Once the install is complete, schedule the inspection, then mark each Pass or Fail; passing all of a package's permits closes it out.</p></li>
-  </ol>
-  <div class="callout c-know"><p class="lbl">Good to know</p><p>Later steps stay locked until the earlier ones are done, and the workflow only moves forward. A finished package drops to "Completed" and shows on the customer's profile under Permits. The authorities, counties, and NOC threshold that drive these steps come from Building Authorities.</p></div>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>Each section turns from red to blue when it's done. On the office Calendar, clicking a sales visit shows its permitting authority and estimate, with an <strong>Open Sales Visit Card</strong> button.</p></div>
 
-  <h3><span class="num">2.</span>Building Authorities — the reference data permits run on</h3>
+  <h3><span class="num">2.</span>The Permitting Station — approval to final inspection</h3>
+  <p class="muted">Each approved install becomes a permit package worked one step at a time. Quincy fills in as much as it can at every step, so a permit can be filed within minutes of the customer saying yes. Each step turns from red to blue when it's complete.</p>
   <ol class="steps">
-    <li><span class="st-title">Set permit settings &amp; counties.</span><p>Set the NOC threshold (the dollar amount at/above which a Notice of Commencement is required — Florida default $15,000); add each county with its property-appraiser URL and recorder vendor.</p></li>
-    <li><span class="st-title">Add each authority (+ Add authority).</span><p>Contact info, county, online-application link and/or uploaded blank PDF, inspection scheduling URL/phone, and whether it Requires Notice of Commencement. Each card offers quick links (Website, Online form, NOC form, Blank PDF), Edit, and Archive/Restore.</p></li>
+    <li><span class="st-title">Order Equipment / Verify Availability.</span><p>Equipment comes from the approved estimate. The PO number is assigned up front so you can place the order; record how it was ordered, the Availability Date, when it was received and the invoice amount, then Mark Ordered.</p></li>
+    <li><span class="st-title">Job / Verify With Customer.</span><p>The customer's phone is pulled from their record and dials with Journey Phone. Create the install job — the job form opens already filled in as an install. Entering the install date schedules the job.</p></li>
+    <li><span class="st-title">AHRI Verification / Certificate.</span><p>Open the AHRI Directory, record the AHRI number and save the certificate. It also appears in the customer's app.</p></li>
+    <li><span class="st-title">Property Appraiser / Property Card.</span><p>The appraiser for the install address's county opens from here, with a backup web search. Quincy reads the property card and saves the owner, parcel and legal description. The owner on the property card goes on the permit, even when the owner isn't the customer.</p></li>
+    <li><span class="st-title">Apply for Permit.</span><p>The authority chosen on the sales visit is already filled in; otherwise pick it from those on file, or use the backup web search. Online filers submit on the authority's website. For a paper form, open the saved blank PDF and Quincy fills in everything it knows; finish the rest by hand, then email or print it.</p></li>
+    <li><span class="st-title">Apply for Notice of Commencement.</span><p>Required when the job total meets your NOC threshold or the authority requires one. Quincy fills the county's saved blank NOC. Record the date notarized and when it went to the recorder.</p></li>
+    <li><span class="st-title">Receive &amp; Record Permit.</span><p>Enter the date filed, date received and permit number, and save the permit.</p></li>
+    <li><span class="st-title">Print Permit &amp; AHRI for the Job.</span><p>Print both for the installer and mark the install complete.</p></li>
+    <li><span class="st-title">Inspections.</span><p>Pick the inspection date, then mark Pass or Fail. Passing closes the package.</p></li>
   </ol>
-  <div class="callout c-know"><p class="lbl">Why keep this current</p><p>These records auto-populate the permit steps — application links and forms (Step 5), the NOC rule and recorder (Step 6), inspection scheduling (Step 9), and the email the finished package is sent to (Step 8).</p></div>
+  <div class="callout c-know"><p class="lbl">Good to know</p><p>HVAC change-outs don't change how a property is used, so Quincy always leaves the use-of-property and building-code sections of a permit application blank. Finished packages move to Completed and show on the customer's profile under Permits.</p></div>
 
-  <h3><span class="num">3.</span>Warranty Registrations — beat the 30-day clock</h3>
+  <h3><span class="num">3.</span>Building Authorities, Permit &amp; NOC Forms, Property Appraisers</h3>
+  <ol class="steps">
+    <li><span class="st-title">Building Authorities.</span><p>Every office you pull permits from, grouped by county, with contact details, online application link or blank PDF, NOC form and inspection scheduling. Unless a record says otherwise, everything — applications, plan review and inspections — goes to that same permitting office. The "Who handles what" boxes are filled in only when a town sends part of the work elsewhere. The NOC threshold (Florida's is $15,000) is set here too.</p></li>
+    <li><span class="st-title">Permit &amp; NOC Forms.</span><p>Save each blank form once: one permit application per building authority, one Notice of Commencement per county. Steps 5 and 6 open them and Quincy fills them. Fillable and scanned forms both work.</p></li>
+    <li><span class="st-title">Property Appraisers.</span><p>One property search link per county. Step 4 opens the right one for the install address. The property card shows the real owner and the owner's mailing address, which may differ from the install address — what the card says goes on the permit.</p></li>
+  </ol>
+
+  <h3><span class="num">4.</span>Warranty Registrations — beat the 30-day clock</h3>
   <p class="muted">New systems must be registered with the manufacturer within 30 days of install to secure the extended warranty. Every Retrofit install creates a record here automatically — nothing to remember to add.</p>
   <ol class="steps">
     <li><span class="st-title">Focus the list.</span><p>Unregistered (default) / All / Registered. Each card shows the customer and job with a countdown pill: grey "N days left," amber at 7 or fewer, red overdue, green once registered.</p></li>
@@ -1168,6 +1180,7 @@
   <ol class="steps">
     <li><span class="st-title">Set the organization basics.</span><p>Business hours and holidays (which drive the Calendar's slots and booking), branding shown to customers on estimates and invoices, payment terms, sales-tax rate, your Google review link, and Stripe Connect for card payments.</p></li>
     <li><span class="st-title">Configure job-type routing.</span><p>Each job type carries its own rules — what fills the Diagnosis step, the estimate format (service/repair vs full system), which pricebook it uses, whether it runs as a progress-billing Project, how it invoices, and whether it's customer-facing. Choosing the type when a job is created is what routes the job; link a Checklist here and any checklist you create shows automatically in the dropdown.</p></li>
+      <li><span class="st-title">Vendors &amp; Suppliers.</span><p>Tick the equipment brands you install. Journey picks the nearest distributor branch that sells each one, measured from your business ZIP code, and adds it to your vendor list as the preferred source for that brand. <strong>Change distributor</strong> lists every other branch, nearest first; <strong>Find a distributor by name</strong> adds a supplier without a brand.</p></li>
   </ol>
   <div class="callout c-honest"><p class="lbl">Why it works this way</p><p>Because the job type decides diagnosis, pricing, and workflow, you configure behavior once here instead of relying on each person to do a job "the right way." Add a new checklist and it's usable the moment you make it.</p></div>
 

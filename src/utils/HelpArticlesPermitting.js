@@ -57,36 +57,87 @@ export const HELP_ARTICLES = [
       "package",
       "authority",
       "application",
-      "install"
+      "install",
+      "po number",
+      "property card",
+      "appraiser",
+      "quincy fills",
+      "print permit"
     ],
-    "purpose": "The Permitting Station tracks new-system installs through the whole permit lifecycle — from an approved system estimate, through applying for and receiving the permit, to passing final inspection. Each install becomes a permit \"package\" you work step by step.",
+    "purpose": "The Permitting Station takes an approved new system from the signed estimate to a passed final inspection. Each install becomes a permit package, worked one step at a time. Quincy fills in as much as it can at every step, so a permit can be filed within minutes of the customer saying yes.",
     "sections": [
       {
         "h": "What it is for",
-        "body": "Open Permits to see what needs a hand and to start or resume a package. Like the other stations it shows \"Needs a hand\" tiles that jump to the matching list; each tile appears only when it has work."
+        "body": "When a System Estimate is approved, the install shows up here ready to start. Open it and work down the steps; each step turns from red to blue when it is complete. \"Needs a hand\" tiles at the top jump straight to the installs waiting on you."
       },
       {
-        "h": "The board",
+        "h": "The steps",
         "items": [
-          "Approved — start the permit: approved system estimates not yet started. Click Next Step → to create the package (System 1 is seeded from the estimate’s equipment) and open the workflow.",
-          "In progress: packages mid-workflow — Resume → picks up where you left off.",
-          "Awaiting inspection: installs completed but not inspected — Schedule inspection → opens the package to book it. A failed inspection is tagged in red to reschedule.",
-          "The table also shows each install’s invoice and whether it is paid."
+          "Step 1 — Order Equipment / Verify Availability: the equipment comes from the approved estimate. The PO number is assigned up front so you can place the order; record how it was ordered, the Availability Date, when it was received and the invoice amount, then Mark Ordered.",
+          "Step 2 — Job / Verify With Customer: the customer's phone is pulled from their record and dials with Journey Phone. Create the install job (it opens the job form already filled in as an install). Entering the install date schedules the job.",
+          "Step 3 — AHRI Verification / Certificate: open the AHRI Directory, record the AHRI number and save the certificate. The certificate also appears in the customer's app.",
+          "Step 4 — Property Appraiser / Property Card: the property appraiser for the install address's county opens from here (with a backup web search). Quincy reads the property card and saves the owner, parcel and legal description right away. The owner on the property card is what goes on the permit, even when the owner is not the customer (landlords, trusts, estates).",
+          "Step 5 — Apply for Permit: the building authority chosen on the sales visit or estimate is already filled in; otherwise pick it from the authorities on file, or use the backup web search. Online filers submit on the authority's website. For a paper form, open the saved blank PDF and Quincy fills in everything it knows; finish the rest by hand, then email or print it.",
+          "Step 6 — Apply for Notice of Commencement: required when the job total meets your NOC threshold or the authority requires one. Quincy fills the county's saved blank NOC the same way. Record the date notarized and when it was sent to the recorder.",
+          "Step 7 — Receive & Record Permit: enter the date filed, date received and permit number, and save the permit.",
+          "Step 8 — Print Permit & AHRI for the Job: print both for the installer and mark the install complete.",
+          "Step 9 — Inspections: pick the inspection date, then mark Pass or Fail. Passing closes the package."
         ]
       },
       {
-        "h": "The permit workflow (per package)",
+        "h": "What Quincy never fills",
+        "body": "HVAC change-outs don't change how a property is used, so Quincy always leaves the use-of-property and building-code sections of a permit application blank."
+      },
+      {
+        "h": "Good to know",
+        "body": "Saved blank forms live on Permit & NOC Forms; offices, counties and the NOC threshold live on Building Authorities; appraiser links live on Property Appraisers. Finished packages move to Completed and also show on the customer's profile under Permits. Platform owners get an organization picker."
+      }
+    ]
+  },
+  {
+    "id": "sales-visit",
+    "title": "New System Sales Visit",
+    "area": "Permitting",
+    "keywords": [
+      "sales visit",
+      "new system",
+      "system sales",
+      "sales appointment",
+      "salesperson",
+      "comfort advisor",
+      "replacement",
+      "quote",
+      "approve",
+      "decline",
+      "deposit",
+      "financing",
+      "permitting authority",
+      "guided estimate"
+    ],
+    "purpose": "The New System Sales Visit is the job card a salesperson works at the customer's home. It builds the System Estimate, records the customer's decision, takes the deposit or starts financing, and starts permitting the moment the customer approves.",
+    "sections": [
+      {
+        "h": "Creating one",
         "items": [
-          "Step 1 Order equipment / verify availability — record the actual vendor, models, cost, and AHRI, and optionally place the PO. Step 2 Job — link/confirm the install job and date.",
-          "Step 3 AHRI verification — enter the AHRI number and upload the certificate (AHRI Directory link provided). Step 4 Property card — pull parcel and legal description from the county appraiser.",
-          "Step 5 Apply for permit — open the authority’s form or download the blank, and upload the completed application. Step 6 Notice of Commencement — required when the job total meets your NOC threshold or the authority requires it; upload each system’s notarized NOC (a NOC is tracked per system) and send them to the recorder.",
-          "Step 7 Receive & record permit — enter the permit number and date and upload the permit. Step 8 Print & send — email the package to the authority and copy the permit/AHRI/NOC to the permanent customer & property record.",
-          "Step 9 Inspections — once the install is complete, schedule the inspection, then mark each Pass or Fail; passing all of a package’s permits closes it out."
+          "Office: + New → New System Sales Visit, from the Calendar, Call Console, Jobs or anywhere the + New menu appears. Pick the customer, date, time and salesperson; the building authority can be chosen now or on the card.",
+          "Field app: Call Console → +Add → New System Sales Visit, or New Job → switch to New System Sales Visit at the top.",
+          "After it's created, Journey opens the sales visit card. On the Calendar, clicking a sales visit shows its permitting authority, estimate and an Open Sales Visit Card button."
+        ]
+      },
+      {
+        "h": "The card",
+        "items": [
+          "Permitting Authority — choose the county, then the building authority. It carries to the estimate and to Step 5 of the permit.",
+          "Start Here — equipment on file (scan or manual), pre-work photos and air filters.",
+          "Start guided estimate — walk the customer through real options and prices; View & Send Estimate emails it.",
+          "If the customer is deciding now, tap Approve or Decline. Approving creates the install job and starts the permit in the Permitting Station.",
+          "Collect Deposit / Email Receipt and Apply For Financing record how the customer is paying.",
+          "Each section turns from red to blue when it's done. The card is complete when Start Here is done, the authority is chosen and the customer has decided."
         ]
       },
       {
         "h": "Good to know",
-        "body": "Later steps stay locked until the earlier ones are done, and the workflow only moves forward. A finished package moves to the \"Completed\" section at the bottom of this page and also shows on the customer’s profile under Permits; you can Cancel a package from its workflow header if it is abandoned. Building authorities, counties, and the NOC threshold that drive these steps are set on the Building Authorities page. Platform owners get an organization picker."
+        "body": "Everything on the visit is saved to the System Estimates table, including deposit method and financing. Google Reviews and the Customer Portal QR code sit at the bottom of the card for the end of the visit."
       }
     ]
   },
@@ -98,37 +149,101 @@ export const HELP_ARTICLES = [
       "building authority",
       "authorities",
       "ahj",
+      "building department",
       "county",
       "noc threshold",
       "notice of commencement",
       "recorder",
-      "appraiser",
       "inspection scheduling",
-      "permit settings"
+      "permit settings",
+      "who handles",
+      "private company",
+      "outsourced"
     ],
-    "purpose": "Building Authorities is the reference data the permit workflow runs on — the jurisdictions you pull permits from, the counties they sit in, and the NOC threshold. Set these up once and every permit package uses them.",
+    "purpose": "Building Authorities holds every office you pull permits from, grouped by county, plus your Notice of Commencement threshold. The permit steps and the sales visit card read from it.",
     "sections": [
       {
         "h": "What it is for",
-        "body": "A permit package is only as good as the authority info behind it. This page holds each building department’s contact details, forms, and links, plus your counties and the Notice-of-Commencement rule — all of which auto-populate the permit steps."
+        "body": "Each authority record holds the office's contact details, its online application link or blank application PDF, its NOC form, and how to schedule inspections. Pick an authority once on the sales visit and it carries to the estimate and the permit."
       },
       {
-        "h": "Permit settings and counties",
-        "items": [
-          "NOC threshold — set the dollar amount at or above which a Notice of Commencement is required (Florida’s default is $15,000) and Save. This is what triggers Step 6 in the permit workflow.",
-          "Counties — add each county you permit in with its name, property-appraiser URL, and the recorder vendor used for NOCs. Counties can be added, edited, archived (use \"Show archived\" to see them), or deleted when no authority is assigned to them."
-        ]
+        "h": "Who handles what",
+        "body": "Unless the record says otherwise, everything — applications, plan review and inspections — goes to the same permitting office. The \"Who handles what\" boxes are only filled in when a town sends part of the work elsewhere, for example to the county or to a private plan-review or inspection company. Leave a box empty when the office does that step itself. This information is kept on the record for when it's needed; it isn't flagged on the list."
       },
       {
         "h": "Managing authorities",
         "items": [
-          "Click + Add authority and fill in contact info, the county, online-application link and/or an uploaded blank PDF application, inspection scheduling URL/phone, and whether it Requires Notice of Commencement.",
-          "Each authority card offers quick links (Website, Online form, NOC form, Blank PDF) plus Edit and Archive/Restore. Search by name and filter Active/Archived."
+          "The list is grouped by county; use the county filter and search to find an office.",
+          "+ Add authority to enter a new office: contact details, county, online application link and/or blank application PDF, inspection scheduling link or phone, and whether it requires a Notice of Commencement.",
+          "Each card has quick links (Website, Online form, NOC form, Blank PDF) plus Edit and Archive/Restore.",
+          "NOC threshold — the dollar amount at or above which a Notice of Commencement is required (Florida's is $15,000). It turns on Step 6 of the permit workflow."
         ]
       },
       {
         "h": "Good to know",
-        "body": "These records feed every permit step — application links and blank forms (Step 5), the NOC rule and recorder (Step 6), inspection scheduling (Step 9), and the authority email address the finished package is sent to (Step 8). Keep them current. Platform owners get an organization picker."
+        "body": "Blank forms are kept on Permit & NOC Forms, and county appraiser links on Property Appraisers. The AHRI Directory link at the top is for looking up certificate numbers. Platform owners get an organization picker."
+      }
+    ]
+  },
+  {
+    "id": "permit-forms",
+    "title": "Permit & NOC Forms",
+    "area": "Permitting",
+    "keywords": [
+      "permit form",
+      "blank form",
+      "application pdf",
+      "noc form",
+      "notice of commencement",
+      "fillable",
+      "scanned",
+      "quincy fills",
+      "print",
+      "email"
+    ],
+    "purpose": "Save each blank form once — one permit application per building authority and one Notice of Commencement per county — and every permit package uses it from here.",
+    "sections": [
+      {
+        "h": "What it is for",
+        "body": "Many offices still use a paper or PDF application. Save the blank here once; from then on, Step 5 (permit) and Step 6 (NOC) open it and Quincy fills in everything Journey knows: customer, property-card owner, parcel and legal description, contractor, equipment and AHRI numbers. Fillable PDFs and scanned forms both work."
+      },
+      {
+        "h": "How to use it",
+        "items": [
+          "Permit applications — one blank per building authority. Add new authorities on the Building Authorities page.",
+          "Notice of Commencement — one blank per county, since NOCs are recorded with the county.",
+          "After Quincy fills a form, finish anything it couldn't fill by hand, then email or print it straight from the form."
+        ]
+      },
+      {
+        "h": "Good to know",
+        "body": "Quincy always leaves the use-of-property and building-code sections blank on HVAC permits. Offices that file online don't need a blank here — the online application link on the authority is used instead."
+      }
+    ]
+  },
+  {
+    "id": "property-appraisers",
+    "title": "Property Appraisers",
+    "area": "Permitting",
+    "keywords": [
+      "property appraiser",
+      "property card",
+      "parcel",
+      "legal description",
+      "owner",
+      "county",
+      "tax collector",
+      "property search"
+    ],
+    "purpose": "One property search link per county you work in. Step 4 of each permit opens the right one for the install address automatically.",
+    "sections": [
+      {
+        "h": "What it is for",
+        "body": "Every county has a property appraiser where the property card (owner, parcel number and legal description) is found. Permits need that card. Journey matches the install address to its county and opens the right appraiser, with a backup web search link in case the county's site is down."
+      },
+      {
+        "h": "Good to know",
+        "body": "The property card always shows the real owner and the owner's mailing address, which may not be the install address (landlords, out-of-state owners, trusts, estates). Whatever the property card says is what goes on the permit. Add or edit counties' links here."
       }
     ]
   },
@@ -312,5 +427,7 @@ export const ROUTE_HELP = {
   "/refrigerant/log": "refrigerant-log",
   "/refrigerant/systems": "refrigerant-systems",
   "/refrigerant/cylinders": "refrigerant-cylinders",
-  "/refrigerant": "refrigerant-dashboard"
+  "/refrigerant": "refrigerant-dashboard",
+  "/permit-forms": "permit-forms",
+  "/property-appraisers": "property-appraisers"
 }

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './utils/supabase'
-import { routeSummary } from './utils/authorityOptions'
 import OrgPicker from './OrgPicker'
 import StatusFilter from './StatusFilter'
 import { viewingOrg } from './utils/viewingOrg'
@@ -17,7 +16,6 @@ export default function BuildingAuthorities({ profile }) {
   const [statusFilter, setStatusFilter] = useState(['Active'])
   const [search, setSearch] = useState('')
   const [countyFilter, setCountyFilter] = useState('')
-  const [verifyOnly, setVerifyOnly] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(blank)
   const [editingId, setEditingId] = useState(null)
@@ -127,9 +125,7 @@ export default function BuildingAuthorities({ profile }) {
   const q = search.toLowerCase()
   const filtered = rows.filter((a) => statusFilter.includes(a.is_active ? 'Active' : 'Archived')
     && (!countyFilter || a.county_id === countyFilter)
-    && (!verifyOnly || a.needs_verification)
     && (!q || [a.name, a.filing_office, a.outside_entity, a.applications_by, a.plan_review_by, a.inspections_by].some((v) => (v || '').toLowerCase().includes(q))))
-  const verifyCount = rows.filter((a) => a.is_active && a.needs_verification).length
   const visibleCounties = counties.filter((c) => showArchivedCounties ? true : c.is_active !== false)
 
   return (
@@ -207,11 +203,6 @@ export default function BuildingAuthorities({ profile }) {
           <option value="">All counties</option>
           {counties.filter((c) => c.is_active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
-        {verifyCount > 0 && (
-          <button type="button" onClick={() => setVerifyOnly(!verifyOnly)} className="logout-button" style={{ width: 'auto', fontSize: 12.5, borderColor: '#C8811B', color: '#8A5A00', background: verifyOnly ? '#FFF4E0' : undefined }}>
-            {verifyOnly ? 'Showing' : 'Show'} {verifyCount} to verify
-          </button>
-        )}
         <span style={{ fontSize: 12.5, color: 'var(--mist)' }}>{filtered.length} shown</span>
       </div>
 
@@ -291,11 +282,7 @@ export default function BuildingAuthorities({ profile }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ fontWeight: 700 }}>{a.name} {!a.is_active && <span style={{ fontSize: 12, color: 'var(--mist)' }}>(archived)</span>}
-                    {a.permitting_route === 'contracted' && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#1B5FA8', background: '#E6F0FB', borderRadius: 10, padding: '2px 8px' }}>{a.outside_entity || 'Private company'}</span>}
-                    {a.permitting_route === 'other_government' && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#1B5FA8', background: '#E6F0FB', borderRadius: 10, padding: '2px 8px' }}>Handled by {rows.find((x) => x.id === a.parent_authority_id)?.name || a.plan_review_by || 'another office'}</span>}
-                    {a.needs_verification && <button type="button" onClick={() => startEdit(a)} style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: '#8A5A00', background: '#FFF4E0', border: '1px solid #C8811B', borderRadius: 10, padding: '1px 8px', cursor: 'pointer' }}>Verify</button>}
                   </div>
-                  {routeSummary(a) && <div style={{ fontSize: 12.5, color: '#1B5FA8', marginTop: 2 }}>{routeSummary(a)}</div>}
                   {a.prerequisite && <div style={{ fontSize: 12.5, marginTop: 2 }}><strong>First:</strong> {a.prerequisite}</div>}
                   <div style={{ fontSize: 13, color: 'var(--mist)', marginTop: 2 }}>
                     {[a.address, a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}

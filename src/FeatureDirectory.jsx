@@ -26,6 +26,7 @@ const EXTRA_FEATURES = [
   { feature: 'To-Do List', heading: 'Train Station', page: 'Dispatch Station → Calendar (To-Do tile)', path: '/to-do', show: isOffice },
   { feature: 'New Estimate (any kind, job optional)', heading: '+New menu', page: 'New Estimate', path: '/new-estimate', show: isOffice },
   { feature: 'New System Estimate', heading: '+New menu', page: 'New System Estimate', path: '/new-system-estimate', show: isOffice },
+  { feature: 'New System Sales Visit (salesperson visit, estimate, approve, deposit, permit)', heading: '+New menu', page: 'Calendar, Call Console or Jobs → + New → New System Sales Visit', path: '/calendar', show: isOffice },
   { feature: 'Follow-up Estimate', heading: '+New menu', page: 'Follow-up Estimate', path: '/new-followup-estimate', show: isOffice },
   // Data Station importers (cards on the Import Hub)
   { feature: 'Import Customers', heading: 'Train Station', page: 'Data Station → Import Hub', path: '/import/customers', show: isOffice },
@@ -51,6 +52,7 @@ const EXTRA_FEATURES = [
   { feature: 'Missed-Call Text-Back', heading: 'Admin', page: 'Settings → AI Agents → Missed-call text-back', path: '/settings?section=agents#missed-call', show: isOwner },
   { feature: 'Website Talk to Us & Text Us Buttons', heading: 'Admin', page: 'Settings → AI Agents → Your website', path: '/settings?section=agents#website', show: isOwner },
   { feature: 'Text Us QR Codes (signs, trucks, stickers)', heading: 'Admin', page: 'Settings → AI Agents → Text us QR code', path: '/settings?section=agents#qr', show: isOwner },
+  { feature: 'Vendors & Suppliers (brands you install, nearest distributor branch)', heading: 'Admin', page: 'Settings → Vendors & Suppliers', path: '/settings?section=suppliers', show: isOwner },
   { feature: 'QuickBooks Connection', heading: 'Admin', page: 'Settings → Financials → QuickBooks', path: '/settings?section=financials', show: isOwner },
   // Field App (opened from the "Field App" button at the bottom of the menu)
   { feature: 'Field App — Job Cards', heading: 'Field App', page: 'Job Cards', path: '/tech', show: isOwner },
@@ -60,6 +62,7 @@ const EXTRA_FEATURES = [
   { feature: 'Receiving', heading: 'Field App', page: 'Supervisor Tools', path: '/receiver', show: (p) => isFieldAdmin(p) && can(p, 'access_receiver') },
   { feature: 'Field New Job', heading: 'Field App', page: 'Supervisor Tools', path: '/tech/new-job', show: isOwner },
   { feature: 'Field Estimate (any kind, job optional)', heading: 'Field App', page: 'Supervisor Tools', path: '/tech/new-estimate', show: isOwner },
+  { feature: 'Field New System Sales Visit', heading: 'Field App', page: 'Call Console → +Add, or New Job → New System Sales Visit', path: '/tech/new-sales-visit', show: isOwner },
   { feature: 'Field Follow-up Estimate', heading: 'Field App', page: 'Supervisor Tools', path: '/tech/new-followup-estimate', show: isOwner },
   { feature: 'Field System Estimate', heading: 'Field App', page: 'Supervisor Tools', path: '/tech/new-system-estimate', show: isOwner },
   { feature: 'Field Guided Duct Cleaning Estimate', heading: 'Field App', page: 'Supervisor Tools → New Estimate → Duct Cleaning', path: '/tech/new-estimate', pkg: 'duct_cleaning', show: isOwner },
@@ -124,6 +127,8 @@ const SEARCH_WORDS = {
   '/known-contacts': 'known others contacts salesman friends family not a customer',
   '/financials': 'financials accounts receivable a/r aging collected billed who owes past due',
   '/financing-central': 'financing lenders loans financed jobs pipeline join a lender',
+  '/settings?section=suppliers': 'distributor supply house supplier vendor order equipment brands nearest branch johnstone ferguson gemaire carrier enterprise baker trane rheem goodman daikin lennox',
+  '/tech/new-sales-visit': 'sales visit new system replacement quote salesperson comfort advisor sales appointment',
   '/settings': 'settings collections payment reminders past due dunning business hours branding job types',
   '/field-suggestions': 'field app suggestions ideas feature requests technician suggestion reward pay $50 cash app venmo zelle quincy review duplicate already in journey worth building',
   '/marketing/sequences': 'email sequences drip campaign automatic follow up emails estimate follow up thank you email review request maintenance plan email lead nurture autoresponder unsubscribe',
