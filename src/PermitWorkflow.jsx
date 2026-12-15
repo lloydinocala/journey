@@ -39,6 +39,11 @@ export default function PermitWorkflow({ profile }) {
   const [authority, setAuthority] = useState(null)
   const [county, setCounty] = useState(null)
   const [property, setProperty] = useState(null)
+  // Property card read by Quincy: which boxes it filled, which it's unsure of, and its note.
+  const [cardRead, setCardRead] = useState(null) // { filled:Set, unsure:Set, note }
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardErr, setCardErr] = useState('')
+  const [cardDrag, setCardDrag] = useState(false)
   const [customer, setCustomer] = useState(null)
   const [estimate, setEstimate] = useState(null)
   const [job, setJob] = useState(null)
@@ -174,6 +179,33 @@ export default function PermitWorkflow({ profile }) {
     setProperty({ ...property, ...patch })
     setSaving(false)
   }
+
+  // Property card: upload the card (PDF or picture) and have Quincy read it. Quincy only fills the
+  // boxes; nothing is saved until someone checks them and moves on (Next saves the property).
+  async function readPropertyCard(file) {
+    if (!file || !property) return
+    if (!/pdf|image\//.test(file.type || '') && !/\.(pdf|png|jpe?g|webp|gif)$/i.test(file.name || '')) { setCardErr('Use a PDF or a picture of the property card.'); return }
+    setCardBusy(true); setCardErr('')
+    const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z]/g, '') || 'pdf'
+    const path = `${property.org_id}/properties/${property.id}/property-card-${Date.now()}.${ext}`
+    const up = await supabase.storage.from('job-photos').upload(path, file, { upsert: true, contentType: file.type || undefined })
+    if (up.error) { setCardBusy(false); setCardErr(up.error.message); return }
+    const { data, error } = await supabase.functions.invoke('property-card-read', { body: { property_id: property.id, file_path: path, file_name: file.name } })
+    setCardBusy(false)
+    let msg = data?.error
+    if (!msg && error) { try { msg = (await error.context.json())?.error } catch (_) { msg = error.message } }
+    if (msg || !data?.fields) { setCardErr(msg || 'Quincy couldn’t read that card.'); return }
+    setProperty((p) => ({ ...p, ...data.fields, property_card_path: path }))
+    setCardRead({ filled: new Set(Object.keys(data.fields)), unsure: new Set(data.unsure || []), note: data.note || '' })
+  }
+  async function viewPropertyCard() {
+    const { data } = await supabase.storage.from('job-photos').createSignedUrl(property.property_card_path, 300)
+    if (data?.signedUrl) window.open(data.signedUrl, '_blank')
+  }
+  // Boxes Quincy filled show light blue; ones it's unsure of show amber until someone edits them.
+  const cardStyle = (f) => (!cardRead || !cardRead.filled.has(f) ? I
+    : { ...I, background: cardRead.unsure.has(f) ? '#FFF4D6' : '#EAF4FD', borderColor: cardRead.unsure.has(f) ? '#E0B341' : '#9CC6EA' })
+  const editProp = (f, v) => { setProperty({ ...property, [f]: v }); if (cardRead?.filled.has(f)) { const filled = new Set(cardRead.filled); filled.delete(f); const unsure = new Set(cardRead.unsure); unsure.delete(f); setCardRead({ ...cardRead, filled, unsure }) } }
 
   async function reloadInspections() {
     const { data } = await supabase.from('permit_inspections').select('*').eq('package_id', packageId).order('created_at')
@@ -318,24 +350,53 @@ export default function PermitWorkflow({ profile }) {
 
       {/* STEP 4 — Property appraiser */}
       <StepCard n={4} current={cur} title="Property Appraiser / Property Card"
-        onNext={async () => { await saveProperty({ parcel_number: property.parcel_number || null, legal_sec: property.legal_sec || null, legal_twp: property.legal_twp || null, legal_rge: property.legal_rge || null, legal_unit: property.legal_unit || null, legal_blk: property.legal_blk || null, legal_lot: property.legal_lot || null, subdivision: property.subdivision || null, appraiser_owner_name: property.appraiser_owner_name || null, appraiser_owner_address: property.appraiser_owner_address || null, appraiser_owner_phone: property.appraiser_owner_phone || null, appraiser_owner_email: property.appraiser_owner_email || null }); advance(5) }} saving={saving}>
+        onNext={async () => { await saveProperty({ parcel_number: property.parcel_number || null, legal_sec: property.legal_sec || null, legal_twp: property.legal_twp || null, legal_rge: property.legal_rge || null, legal_unit: property.legal_unit || null, legal_blk: property.legal_blk || null, legal_lot: property.legal_lot || null, subdivision: property.subdivision || null, appraiser_owner_name: property.appraiser_owner_name || null, appraiser_owner_address: property.appraiser_owner_address || null, appraiser_owner_phone: property.appraiser_owner_phone || null, appraiser_owner_email: property.appraiser_owner_email || null, legal_description: property.legal_description || null, year_built: property.year_built ? Number(property.year_built) || null : null, heated_sqft: property.heated_sqft ? Number(property.heated_sqft) || null : null, land_use: property.land_use || null }); setCardRead(null); advance(5) }} saving={saving}>
         {county?.property_appraiser_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={linkUrl(county.property_appraiser_url)} target="_blank" rel="noreferrer">Open {county.name} Appraiser ↗</a>}
         {property ? (
           <>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setCardDrag(true) }}
+              onDragLeave={() => setCardDrag(false)}
+              onDrop={(e) => { e.preventDefault(); setCardDrag(false); readPropertyCard(e.dataTransfer.files?.[0]) }}
+              style={{ marginTop: 10, padding: '12px 14px', borderRadius: 10, border: `2px dashed ${cardDrag ? '#2E6FB5' : '#B9CBE0'}`, background: cardDrag ? '#EAF2FB' : '#F7FAFD', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13, color: '#22324D', flex: 1, minWidth: 240 }}>
+                {cardBusy ? <b>Quincy is reading the property card…</b>
+                  : <><b>Drop the property card here</b> (PDF or a picture) and Quincy fills in the boxes below. Check them, then Next saves.</>}
+              </span>
+              <label className="logout-button" style={{ fontSize: 12, cursor: cardBusy ? 'default' : 'pointer' }}>Choose file<input type="file" accept="application/pdf,image/*" style={{ display: 'none' }} disabled={cardBusy} onChange={(e) => { readPropertyCard(e.target.files?.[0]); e.target.value = '' }} /></label>
+              {property.property_card_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={viewPropertyCard}>View property card ↗</button>}
+            </div>
+            {cardErr && <div style={{ marginTop: 6, fontSize: 12.5, color: '#B42318' }}>{cardErr}</div>}
+            {cardRead && (
+              <div style={{ marginTop: 6, fontSize: 12.5, color: '#22324D' }}>
+                Quincy filled {cardRead.filled.size} {cardRead.filled.size === 1 ? 'box' : 'boxes'} (light blue).
+                {cardRead.unsure.size > 0 && <> <span style={{ background: '#FFF4D6', padding: '0 4px', borderRadius: 4 }}>Amber</span> = please double-check against the card.</>}
+                {cardRead.note && <> {cardRead.note}</>}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <div style={{ width: 180 }}><label style={L}>Parcel #</label><input style={I} value={property.parcel_number || ''} onChange={(e) => setProperty({ ...property, parcel_number: e.target.value })} /></div>
-              <div style={{ flex: 1, minWidth: 220 }}><label style={L}>Subdivision</label><input style={I} value={property.subdivision || ''} onChange={(e) => setProperty({ ...property, subdivision: e.target.value })} /></div>
+              <div style={{ width: 180 }}><label style={L}>Parcel #</label><input style={cardStyle('parcel_number')} value={property.parcel_number || ''} onChange={(e) => editProp('parcel_number', e.target.value)} /></div>
+              <div style={{ flex: 1, minWidth: 220 }}><label style={L}>Subdivision</label><input style={cardStyle('subdivision')} value={property.subdivision || ''} onChange={(e) => editProp('subdivision', e.target.value)} /></div>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               {['legal_sec','legal_twp','legal_rge','legal_unit','legal_blk','legal_lot'].map((f) => (
-                <div key={f} style={{ width: 70 }}><label style={L}>{f.replace('legal_','').toUpperCase()}</label><input style={I} value={property[f] || ''} onChange={(e) => setProperty({ ...property, [f]: e.target.value })} /></div>
+                <div key={f} style={{ width: 70 }}><label style={L}>{f.replace('legal_','').toUpperCase()}</label><input style={cardStyle(f)} value={property[f] || ''} onChange={(e) => editProp(f, e.target.value)} /></div>
               ))}
             </div>
+            <div style={{ marginTop: 8 }}>
+              <label style={L}>Full legal description</label>
+              <textarea style={{ ...cardStyle('legal_description'), minHeight: 54, resize: 'vertical', fontFamily: 'inherit' }} value={property.legal_description || ''} onChange={(e) => editProp('legal_description', e.target.value)} />
+            </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner name (if not the customer)</label><input style={I} value={property.appraiser_owner_name || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_name: e.target.value })} /></div>
-              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner address</label><input style={I} value={property.appraiser_owner_address || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_address: e.target.value })} /></div>
+              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner name (if not the customer)</label><input style={cardStyle('appraiser_owner_name')} value={property.appraiser_owner_name || ''} onChange={(e) => editProp('appraiser_owner_name', e.target.value)} /></div>
+              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner address</label><input style={cardStyle('appraiser_owner_address')} value={property.appraiser_owner_address || ''} onChange={(e) => editProp('appraiser_owner_address', e.target.value)} /></div>
               <div style={{ width: 140 }}><label style={L}>Owner phone</label><input style={I} value={property.appraiser_owner_phone || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_phone: e.target.value })} /></div>
               <div style={{ minWidth: 180 }}><label style={L}>Owner email</label><input style={I} value={property.appraiser_owner_email || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_email: e.target.value })} /></div>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+              <div style={{ width: 110 }}><label style={L}>Year built</label><input style={cardStyle('year_built')} value={property.year_built || ''} onChange={(e) => editProp('year_built', e.target.value.replace(/[^\d]/g, ''))} /></div>
+              <div style={{ width: 130 }}><label style={L}>Heated sq ft</label><input style={cardStyle('heated_sqft')} value={property.heated_sqft || ''} onChange={(e) => editProp('heated_sqft', e.target.value.replace(/[^\d]/g, ''))} /></div>
+              <div style={{ flex: 1, minWidth: 220 }}><label style={L}>Land use</label><input style={cardStyle('land_use')} value={property.land_use || ''} onChange={(e) => editProp('land_use', e.target.value)} /></div>
             </div>
           </>
         ) : <p style={{ color: 'var(--mist)' }}>No property on the estimate.</p>}
