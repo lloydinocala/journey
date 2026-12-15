@@ -7,11 +7,12 @@ import { supabase } from './utils/supabase'
 // any page, badges show where something is waiting, and the panel can be pinned open.
 // Desktop only: tablets and phones keep the classic drawer, and the Field App never uses this.
 
-export const NAV_STYLE_KEY = 'journey:navStyle' // 'glass' | 'classic'
+export const NAV_STYLE_KEY = 'journey:navStyle' // 'glass' | 'classic' | '' (default)
 const PIN_KEY = 'journey:navPinned'
 const NAV_EVENT = 'journey-nav-style'
 
-const readStyle = () => { try { return localStorage.getItem(NAV_STYLE_KEY) || 'classic' } catch { return 'classic' } }
+// Nothing saved yet = the default for that login (glass for super admins, classic for everyone else).
+const readStyle = () => { try { return localStorage.getItem(NAV_STYLE_KEY) || '' } catch { return '' } }
 export function setNavStyle(v) {
   try { localStorage.setItem(NAV_STYLE_KEY, v) } catch { /* private mode */ }
   window.dispatchEvent(new Event(NAV_EVENT))
