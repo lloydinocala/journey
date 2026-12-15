@@ -372,13 +372,21 @@ export default function PermitWorkflow({ profile }) {
     const path = `${property.org_id}/properties/${property.id}/property-card-${Date.now()}.${ext}`
     const up = await supabase.storage.from('job-photos').upload(path, file, { upsert: true, contentType: file.type || undefined })
     if (up.error) { setCardBusy(false); setCardErr(up.error.message); return }
-    const { data, error } = await supabase.functions.invoke('property-card-read', { body: { property_id: property.id, file_path: path, file_name: file.name } })
+    await runCardRead(path, file.name)
+  }
+  // Quincy reads the saved card and the results are saved on the property right away (still editable),
+  // so a page refresh never loses them.
+  async function runCardRead(path, name) {
+    setCardBusy(true); setCardErr('')
+    const { data, error } = await supabase.functions.invoke('property-card-read', { body: { property_id: property.id, file_path: path, file_name: name || 'Property card' } })
     setCardBusy(false)
     let msg = data?.error
     if (!msg && error) { try { msg = (await error.context.json())?.error } catch (_) { msg = error.message } }
     if (msg || !data?.fields) { setCardErr(msg || 'Quincy couldn’t read that card.'); return }
     setProperty((p) => ({ ...p, ...data.fields, property_card_path: path }))
     setCardRead({ filled: new Set(Object.keys(data.fields)), unsure: new Set(data.unsure || []), note: data.note || '' })
+    const { error: saveErr } = await supabase.from('properties').update(data.fields).eq('id', property.id)
+    if (saveErr) setCardErr('Quincy filled the boxes, but they did not save: ' + saveErr.message)
   }
   function viewPropertyCard() { return showDoc(property.property_card_path, 'Property card', 'job-photos') }
   // A box Quincy is unsure of shows amber until someone edits it.
@@ -602,6 +610,7 @@ export default function PermitWorkflow({ profile }) {
               <TileButton label="Backup: web search" kind="agent" href={appraiserSearchUrl} disabled={!property.street_address} />
               <TileButton label={cardBusy ? 'Quincy is reading…' : property.property_card_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf,image/*" disabled={cardBusy} onFile={readPropertyCard} done={!!property.property_card_path} />
               <TileButton label="Show in window" kind="manual" disabled={!property.property_card_path} onClick={viewPropertyCard} />
+              {property.property_card_path && <TileButton label={cardBusy ? 'Quincy is reading…' : 'Quincy: read again'} kind="agent" disabled={cardBusy} onClick={() => runCardRead(property.property_card_path)} />}
             </div>
             {cardErr && <div style={{ background: '#FDECEC', color: '#9B1C1C', borderRadius: 8, padding: '7px 12px', marginBottom: 12, fontSize: 13 }}>{cardErr}</div>}
             <div style={grid6}>
