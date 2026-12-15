@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { parseEstimateSystems, EQUIP_CATEGORIES } from './utils/estimateEquipment'
+import { dialWithJourneyPhone, journeyPhoneReady } from './Softphone'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import { createPurchaseOrder, updatePurchaseOrder } from './modules/elements-hvac/data'
@@ -119,8 +120,8 @@ export default function PermitWorkflow({ profile }) {
       supabase.from('permits').select('*').eq('package_id', packageId).order('system_label'),
       p.building_authority_id ? supabase.from('building_authorities').select('*').eq('id', p.building_authority_id).single() : Promise.resolve({ data: null }),
       p.property_id ? supabase.from('properties').select('*').eq('id', p.property_id).single() : Promise.resolve({ data: null }),
-      p.customer_id ? supabase.from('customers').select('id, display_name, primary_phone, secondary_phone, email').eq('id', p.customer_id).single() : Promise.resolve({ data: null }),
-      p.estimate_id ? supabase.from('invoices').select('id, invoice_number, spawned_job_id, converted_to_job_id, job_total').eq('id', p.estimate_id).single() : Promise.resolve({ data: null }),
+      p.customer_id ? supabase.from('customers').select('id, display_name, primary_phone, secondary_phone, email:email_1').eq('id', p.customer_id).single() : Promise.resolve({ data: null }),
+      p.estimate_id ? supabase.from('invoices').select('id, invoice_number, spawned_job_id, converted_to_job_id, job_total, payment_confirmed_at, paid_at').eq('id', p.estimate_id).single() : Promise.resolve({ data: null }),
       supabase.from('vendors').select('id, name, phone').eq('org_id', p.org_id).eq('is_active', true).order('name'),
       supabase.from('vendor_brands').select('vendor_id, brand, is_preferred').eq('org_id', p.org_id),
       supabase.from('organizations').select('noc_threshold, name, dba_name, qualifier_name, license_number, business_street, business_city, business_state, business_zip, business_phone, business_email').eq('id', p.org_id).single(),
@@ -307,6 +308,36 @@ export default function PermitWorkflow({ profile }) {
       await supabase.from('permit_packages').update({ job_id: id, updated_at: new Date().toISOString() }).eq('id', pkg.id)
     }
     nav(`/jobs?job=${id}&edit=1`)
+  }
+
+  // Entering the install date schedules the install job: date set, status Scheduled.
+  // Follows the same rule as the Calendar: an install can't be scheduled until payment is confirmed.
+  async function scheduleInstall(date) {
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0, 4)) < 2000) return
+    await supabase.from('permit_packages').update({ confirmed_job_date: date, updated_at: new Date().toISOString() }).eq('id', pkg.id)
+    let id = estimate?.spawned_job_id || estimate?.converted_to_job_id || pkg.job_id
+    if (estimate && !estimate.payment_confirmed_at && !estimate.paid_at) {
+      setPkg((p) => ({ ...p, confirmed_job_date: date }))
+      alert("Install date saved here, but the job can't be scheduled until the customer's payment is confirmed on the estimate.")
+      return
+    }
+    setSaving(true)
+    if (!id && pkg.estimate_id) {
+      const { data, error } = await supabase.rpc('convert_system_estimate_to_job', { p_estimate_id: pkg.estimate_id })
+      if (error || !data) { setSaving(false); alert(error?.message || 'Could not create the install job.'); return }
+      id = data
+    }
+    if (!id) { setSaving(false); return }
+    const patch = { job_date: date, date_pending: false }
+    if (!job?.status || job.status === 'unscheduled') patch.status = 'scheduled'
+    const { error } = await supabase.from('jobs').update(patch).eq('id', id)
+    await supabase.from('permit_packages').update({ job_id: id }).eq('id', pkg.id)
+    setSaving(false)
+    if (error) { alert(error.message); return }
+    setPkg((p) => ({ ...p, job_id: id, confirmed_job_date: date }))
+    const { data: j } = await supabase.from('jobs').select('id, job_number, status').eq('id', id).single()
+    setJob(j)
+    if (!estimate?.spawned_job_id && !estimate?.converted_to_job_id) setEstimate((e) => (e ? { ...e, spawned_job_id: id } : e))
   }
 
   // ---- Step 2: confirm/schedule the (already spawned) job ----
@@ -513,9 +544,18 @@ export default function PermitWorkflow({ profile }) {
       <StepCard n={2} current={cur} title="Job / Verify With Customer" onNext={confirmJob} saving={saving}>
         <div style={grid6}>
           <TileButton label={jobId ? `Job form${job?.job_number ? ' #' + job.job_number : ''}` : 'Create install job'} kind="manual" disabled={saving} onClick={openJobForm} />
-          <TileButton label={customer?.primary_phone ? `Call ${customer.primary_phone}` : 'No customer phone'} kind="agent" href={customer?.primary_phone ? `tel:${customer.primary_phone}` : undefined} disabled={!customer?.primary_phone} />
+          <Tile label="Customer Phone" warn={!customer?.primary_phone && !customer?.secondary_phone}>
+            <div style={{ ...fieldIn, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {[customer?.primary_phone, customer?.secondary_phone].filter(Boolean).map((ph) => (
+                <a key={ph} href={`tel:${ph}`} title="Call with Journey Phone"
+                  onClick={(e) => { if (journeyPhoneReady()) { e.preventDefault(); dialWithJourneyPhone(ph) } }}
+                  style={{ color: '#0F4C81', fontWeight: 800, textDecoration: 'underline' }}>📞 {ph}</a>
+              ))}
+              {!customer?.primary_phone && !customer?.secondary_phone && <span>No phone on the customer's record</span>}
+            </div>
+          </Tile>
           <Tile label="Job Status"><div style={fieldIn}>{job?.status ? job.status.replace(/_/g, ' ') : jobId ? 'linked' : 'no job yet'}</div></Tile>
-          <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} /></Tile>
+          <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} onBlur={(e) => scheduleInstall(e.target.value)} /></Tile>
         </div>
       </StepCard>
 
