@@ -108,6 +108,7 @@ export default function PermitWorkflow({ profile }) {
   const [estimateHasEquipment, setEstimateHasEquipment] = useState(true)
   const reservingRef = useRef(new Set())
   const [orgCounties, setOrgCounties] = useState([])
+  const [orgAuthorities, setOrgAuthorities] = useState([])
   const orgId = profile.org_id
 
   useEffect(() => { load() }, [packageId])
@@ -182,6 +183,8 @@ export default function PermitWorkflow({ profile }) {
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
     const { data: allC } = await supabase.from('counties').select('id, name, state, property_appraiser_url, is_active').eq('org_id', p.org_id)
     setOrgCounties(allC || [])
+    const { data: allA } = await supabase.from('building_authorities').select('id, name, is_active').eq('org_id', p.org_id).order('name')
+    setOrgAuthorities((allA || []).filter((a) => a.is_active !== false))
     // The property's own county (from its address) decides which appraiser site to open.
     if (prop && !prop.county) {
       supabase.functions.invoke('property-county', { body: { property_id: prop.id } })
@@ -365,6 +368,21 @@ export default function PermitWorkflow({ profile }) {
     setSaving(false)
   }
 
+  // ---- Step 5: pick (or change) the building authority from the ones on file ----
+  async function chooseAuthority(id) {
+    const v = id || null
+    setSaving(true)
+    await supabase.from('permit_packages').update({ building_authority_id: v, updated_at: new Date().toISOString() }).eq('id', pkg.id)
+    await supabase.from('permits').update({ building_authority_id: v }).eq('package_id', pkg.id)
+    if (pkg.estimate_id) await supabase.from('invoices').update({ building_authority_id: v }).eq('id', pkg.estimate_id)
+    let a = null
+    if (v) { const { data } = await supabase.from('building_authorities').select('*').eq('id', v).single(); a = data }
+    setAuthority(a)
+    setPkg((p) => ({ ...p, building_authority_id: v, _formChoice: undefined }))
+    setPermits((ps) => ps.map((x) => ({ ...x, building_authority_id: v })))
+    setSaving(false)
+  }
+
   // ---- Step 4: appraiser data -> property ----
   async function saveProperty(patch) {
     setSaving(true)
@@ -465,6 +483,10 @@ export default function PermitWorkflow({ profile }) {
   const normCounty = (n) => String(n || '').toLowerCase().replace(/\s+county$/, '').replace(/[^a-z]/g, '')
   const propCounty = property?.county ? orgCounties.find((c) => c.is_active !== false && normCounty(c.name) === normCounty(property.county)) : null
   const propCountyName = property?.county ? `${String(property.county).replace(/\s+county$/i, '')} County` : ''
+  // Backup for Step 5: which building department issues permits for this address.
+  const permitSearchUrl = property?.street_address
+    ? 'https://www.google.com/search?q=' + encodeURIComponent(`which building department issues HVAC permits for ${[property.street_address, property.city, property.state, property.zip].filter(Boolean).join(' ')}${propCountyName ? ' ' + propCountyName : ''}`)
+    : undefined
   const appraiserSearchUrl = property?.street_address
     ? 'https://www.google.com/search?q=' + encodeURIComponent(`${propCountyName || ''} ${property.state || ''} property appraiser ${[property.street_address, property.city, property.zip].filter(Boolean).join(' ')}`.trim())
     : undefined
@@ -655,8 +677,11 @@ export default function PermitWorkflow({ profile }) {
       {/* STEP 5 — Apply for permit */}
       <StepCard n={5} current={cur} title="Apply for Permit" onNext={() => advance(6)} saving={saving}>
         <div style={grid6}>
-          <Tile label="Building Authority">
-            <div style={{ ...fieldIn, fontSize: 12.5 }}>{authority ? authority.name : 'None set'}</div>
+          <Tile label="Building Authority" warn={!authority}>
+            <select style={{ ...fieldIn, cursor: 'pointer', fontSize: 12.5 }} value={authority?.id || ''} disabled={saving} onChange={(e) => chooseAuthority(e.target.value)}>
+              <option value="">{authority ? '—' : 'Choose the authority…'}</option>
+              {orgAuthorities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
             {authority?.phone && <a href={`tel:${authority.phone}`} style={{ ...fieldIn, fontSize: 11.5, fontWeight: 600, textDecoration: 'none' }}>{authority.phone}{authority.phone_extension ? ' x' + authority.phone_extension : ''}</a>}
           </Tile>
           <Tile label="Blank PDF or Website Form">
@@ -669,6 +694,7 @@ export default function PermitWorkflow({ profile }) {
                   <button type="button" onClick={openApplicationForm} style={{ border: `1.5px solid ${NAVY}`, background: '#fff', borderRadius: 6, fontWeight: 800, fontSize: 11, padding: '2px 6px', cursor: 'pointer', color: NAVY }}>Open</button>
                 </div>}
           </Tile>
+          <TileButton label="Backup: web search" kind="agent" href={permitSearchUrl} disabled={!property?.street_address} />
           <TileButton label={pkg.application_sent_at ? `Emailed ${fmtDate(pkg.application_sent_at)}` : authority?.email ? 'Email package' : 'No authority email'} kind="agent"
             disabled={saving || !authority?.email || !permits.some((pm) => pm.application_doc_path)}
             onClick={() => callAction('authority', 'Application package emailed to the building authority.')} done={!!pkg.application_sent_at} />
