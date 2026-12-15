@@ -12,6 +12,8 @@ const dateOf = (d, l) => d ? new Date(d).toLocaleDateString(locale(l), { month: 
 //   Appointments: upcoming + not-yet-completed visits (read-only; no job detail page).
 //   Invoices:     every invoice except estimates — clickable to view and downloadable.
 //   Estimates:    view / download, plus approve or decline while pending.
+//   Documents:    papers the company shared with the customer (AHRI certificates first) —
+//                 open to view or print on any printer, or download.
 // Invoices and estimates open the shared document view (/view-invoice/:id); the Download
 // link opens it in print mode so the customer can save a PDF to their phone or desktop.
 export default function CustomerRecords({ customer }) {
@@ -19,10 +21,11 @@ export default function CustomerRecords({ customer }) {
   const nav = useNavigate()
   const t = useT(); const lang = useLang()
   const date = (d) => dateOf(d, lang)
-  const initial = sp.get('tab') === 'appointments' ? 'appointments' : sp.get('tab') === 'estimates' ? 'estimates' : 'invoices'
+  const initial = ['appointments', 'estimates', 'documents'].includes(sp.get('tab')) ? sp.get('tab') : 'invoices'
   const [tab, setTab] = useState(initial)
   const [jobs, setJobs] = useState([])
   const [invoices, setInvoices] = useState([])
+  const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
   const [dlId, setDlId] = useState(null)
@@ -34,19 +37,23 @@ export default function CustomerRecords({ customer }) {
     setLoading(true)
     if (viewing) {
       const { data } = await supabase.rpc('customer_linked_records', { p_customer: viewing })
-      setJobs(data?.jobs || []); setInvoices(data?.invoices || [])
+      setJobs(data?.jobs || []); setInvoices(data?.invoices || []); setDocs([])
       setLoading(false)
       return
     }
-    const [jRes, iRes] = await Promise.all([
+    const [jRes, iRes, dRes] = await Promise.all([
       supabase.from('jobs')
         .select('id, job_number, status, job_type, service_complaint, job_date, completed_at, created_at')
         .is('deleted_at', null).order('job_date', { ascending: true }),
       supabase.from('invoices')
         .select('id, invoice_number, kind, estimate_type, approval_status, job_total, amount_due, total_paid, invoice_date, paid_at, created_at')
         .is('deleted_at', null).eq('is_archived', false).order('created_at', { ascending: false }),
+      // Only documents the company marked for the customer come back (customer_visible).
+      supabase.from('attachments')
+        .select('id, file_path, file_name, caption, created_at')
+        .eq('customer_visible', true).order('created_at', { ascending: false }),
     ])
-    setJobs(jRes.data || []); setInvoices(iRes.data || [])
+    setJobs(jRes.data || []); setInvoices(iRes.data || []); setDocs(dRes.data || [])
     setLoading(false)
   }
   useEffect(() => { loadAll() }, [customer.id, viewing])
@@ -82,6 +89,19 @@ export default function CustomerRecords({ customer }) {
       setMsg(t('We couldn’t prepare the PDF just now. Please try again or give us a call.'))
     } finally { setDlId(null) }
   }
+
+  // Open a shared document (a PDF) in a new tab: from there it can be printed on any printer
+  // or saved. With download=true the file is saved straight to the phone or computer.
+  async function openDoc(d, download = false) {
+    setDlId(d.id); setMsg('')
+    const { data, error } = await supabase.storage.from('job-photos')
+      .createSignedUrl(d.file_path, 600, download ? { download: d.file_name || 'document.pdf' } : undefined)
+    setDlId(null)
+    if (error || !data?.signedUrl) { setMsg(t('We couldn’t open that document just now. Please try again or give us a call.')); return }
+    if (download) { window.location.href = data.signedUrl } else { window.open(data.signedUrl, '_blank', 'noopener') }
+  }
+  const docTitle = (d) => t(d.caption || 'Document')
+  const docRef = (d) => { const m = String(d.file_name || '').match(/(\d{6,})/); return m ? `#${m[1]}` : '' }
 
   async function decide(id, decision) {
     setBusyId(id); setMsg('')
@@ -123,6 +143,7 @@ export default function CustomerRecords({ customer }) {
     ['appointments', 'Appointments'],
     ['invoices', 'Invoices'],
     ['estimates', 'Estimates'],
+    ['documents', 'Documents'],
   ]
 
   return (
@@ -174,6 +195,21 @@ export default function CustomerRecords({ customer }) {
               </div>
             )
           }) : <div className="cp-empty">{t('No invoices.')}</div>)}
+
+          {tab === 'documents' && (docs.length ? docs.map(d => (
+            <div key={d.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
+              <div className="cp-row" style={{ borderBottom: 0, padding: 0 }}>
+                <div className="cp-main">
+                  <b>{docTitle(d)} {docRef(d)}</b>
+                  <span>{date(d.created_at)}</span>
+                </div>
+              </div>
+              <div className="cp-btnrow" style={{ marginTop: 10 }}>
+                <button className="cp-btn ghost sm" disabled={dlId === d.id} onClick={() => openDoc(d)}>{dlId === d.id ? '…' : t('View or print')}</button>
+                <button className="cp-btn ghost sm" disabled={dlId === d.id} onClick={() => openDoc(d, true)}>{t('Download')}</button>
+              </div>
+            </div>
+          )) : <div className="cp-empty">{viewing ? t('Documents are shown for your current company only.') : t('No documents yet.')}</div>)}
 
           {tab === 'estimates' && (estimates.length ? estimates.map(e => {
             const st = (e.approval_status || '').toLowerCase()
