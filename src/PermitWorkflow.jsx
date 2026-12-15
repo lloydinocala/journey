@@ -35,7 +35,7 @@ function TileButton({ label, kind = 'manual', onClick, href, disabled, span = 1,
   const st = { ...tileBase, gridColumn: `span ${span}`, background: kind === 'agent' ? AGENT : '#fff', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, textDecoration: 'none', alignItems: 'center', fontFamily: 'inherit', boxShadow: '0 2px 0 rgba(15,42,68,.35)' }
   const inner = <span style={{ ...tileLabel, color: NAVY, fontSize: 11.5 }}>{label}{done ? ' ✓' : ''}</span>
   if (file) return <label style={st}>{inner}<input type="file" accept={accept} style={{ display: 'none' }} disabled={disabled} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} /></label>
-  if (href) return <a style={st} href={href} target="_blank" rel="noreferrer">{inner}</a>
+  if (href) return <a style={st} href={href} target="_blank" rel="noreferrer" onClick={onClick}>{inner}</a>
   return <button type="button" style={st} disabled={disabled} onClick={onClick}>{inner}</button>
 }
 function StepCard({ n, current, title, children, onNext, saving, nextLabel, extra, subtitle }) {
@@ -169,7 +169,7 @@ export default function PermitWorkflow({ profile }) {
     setPermits(seeded); setAuthority(auth); setProperty(prop); setCustomer(cust); setEstimate(est); setVendors(vend || [])
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
     const jobId0 = est?.spawned_job_id || est?.converted_to_job_id || p.job_id
-    if (jobId0) { const { data: j } = await supabase.from('jobs').select('id, job_number, status').eq('id', jobId0).single(); setJob(j) }
+    if (jobId0) { const { data: j } = await supabase.from('jobs').select('id, job_number, status, job_date').eq('id', jobId0).single(); setJob(j) }
     const { data: insp } = await supabase.from('permit_inspections').select('*').eq('package_id', packageId).order('created_at')
     setInspections(insp || [])
     setLoading(false)
@@ -335,7 +335,7 @@ export default function PermitWorkflow({ profile }) {
     setSaving(false)
     if (error) { alert(error.message); return }
     setPkg((p) => ({ ...p, job_id: id, confirmed_job_date: date }))
-    const { data: j } = await supabase.from('jobs').select('id, job_number, status').eq('id', id).single()
+    const { data: j } = await supabase.from('jobs').select('id, job_number, status, job_date').eq('id', id).single()
     setJob(j)
     if (!estimate?.spawned_job_id && !estimate?.converted_to_job_id) setEstimate((e) => (e ? { ...e, spawned_job_id: id } : e))
   }
@@ -555,7 +555,7 @@ export default function PermitWorkflow({ profile }) {
             </div>
           </Tile>
           <Tile label="Job Status"><div style={fieldIn}>{job?.status ? job.status.replace(/_/g, ' ') : jobId ? 'linked' : 'no job yet'}</div></Tile>
-          <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} onBlur={(e) => scheduleInstall(e.target.value)} /></Tile>
+          <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => { const v = e.target.value; setPkg({ ...pkg, confirmed_job_date: v }); if (v && v !== (job?.job_date || '')) scheduleInstall(v) }} /></Tile>
         </div>
       </StepCard>
 
@@ -583,7 +583,10 @@ export default function PermitWorkflow({ profile }) {
             onDrop={(e) => { e.preventDefault(); setCardDrag(false); readPropertyCard(e.dataTransfer.files?.[0]) }}
             style={{ borderRadius: 8, outline: cardDrag ? '3px dashed #fff' : 'none', outlineOffset: 6 }}>
             <div style={{ ...grid6, marginBottom: 14 }}>
-              <TileButton label={county ? `${county.name} Appraiser website` : 'Appraiser website'} kind="agent" href={county?.property_appraiser_url ? linkUrl(county.property_appraiser_url) : undefined} disabled={!county?.property_appraiser_url} />
+              {county?.property_appraiser_url
+                ? <TileButton label={`${county.name} Appraiser website`} kind="agent" href={linkUrl(county.property_appraiser_url)} />
+                : <TileButton label={county ? `Add ${county.name} appraiser website` : 'Set up property appraisers'} kind="manual" onClick={() => nav('/property-appraisers')} />}
+              {county?.appraiser_phone && <TileButton label={`Call appraiser ${county.appraiser_phone}`} kind="agent" href={`tel:${county.appraiser_phone}`} onClick={(e) => { if (journeyPhoneReady()) { e?.preventDefault?.(); dialWithJourneyPhone(county.appraiser_phone) } }} />}
               <TileButton label={cardBusy ? 'Quincy is reading…' : property.property_card_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf,image/*" disabled={cardBusy} onFile={readPropertyCard} done={!!property.property_card_path} />
               <TileButton label="Show in window" kind="manual" disabled={!property.property_card_path} onClick={viewPropertyCard} />
             </div>

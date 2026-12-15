@@ -25,7 +25,7 @@ const ROUTE_SECTIONS = {
   '/dispatch': 'dispatch', '/calendar': 'dispatch', '/dispatch-map': 'dispatch', '/call': 'dispatch',
   '/call-log': 'dispatch', '/service-requests': 'dispatch', '/filter-orders': 'dispatch',
   '/text-archive': 'workforce', '/customer-feedback': 'workforce', '/team-communications': 'workforce', '/on-call': 'dispatch', '/needs-rescheduling': 'dispatch', '/agent-inbox': 'agents',
-  '/permits': 'permitting', '/building-authorities': 'permitting', '/permit-forms': 'permitting',
+  '/permits': 'permitting', '/building-authorities': 'permitting', '/permit-forms': 'permitting', '/property-appraisers': 'permitting',
   '/workforce': 'workforce', '/team': 'workforce', '/roles': 'workforce', '/time-clock': 'workforce', '/payroll': 'workforce', '/rewards': 'workforce', '/my': 'me',
   '/financials': 'financials', '/financing-central': 'financials', '/payouts': 'financials',
   '/elements': 'inventory', '/inventory-central': 'inventory',

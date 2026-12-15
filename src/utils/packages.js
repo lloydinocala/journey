@@ -18,7 +18,7 @@ export const PACKAGE_ROUTES = {
   dispatch_pro: ['/dispatch', '/dispatch-map', '/needs-rescheduling', '/on-call', '/service-requests'],
   phone_comms: ['/call', '/call-log', '/known-contacts', '/team-communications', '/text-archive'],
   ai_agents: ['/agent-inbox'],
-  permitting: ['/permits', '/building-authorities', '/permit-forms', '/refrigerant'],
+  permitting: ['/permits', '/building-authorities', '/permit-forms', '/property-appraisers', '/refrigerant'],
   commercial_projects: ['/pricebook-commercial', '/commercial', '/tech/projects'],
   inventory_fleet: ['/elements', '/inventory-central', '/vendors', '/fleet', '/supplies', '/tools', '/receiver', '/tech/cycle-counts'],
   insights: ['/elements/service-map', '/elements/usage', '/elements/job-costing', '/elements/variance', '/elements/valuation', '/elements/forecast'],

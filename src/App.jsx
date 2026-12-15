@@ -21,6 +21,7 @@ import EmployeePayroll from './EmployeePayroll'
 import Vendors from './Vendors'
 import BuildingAuthorities from './BuildingAuthorities'
 import PermitForms from './PermitForms'
+import PropertyAppraisers from './PropertyAppraisers'
 import Permits from './Permits'
 import PermitWorkflow from './PermitWorkflow'
 import Tasks from './Tasks'
@@ -470,6 +471,7 @@ function AuthenticatedApp() {
         <Route path="/fleet/vendors" element={<Vendors profile={profile} scope="fleet" />} />
         <Route path="/building-authorities" element={<BuildingAuthorities profile={profile} />} />
         <Route path="/permit-forms" element={<PermitForms profile={profile} />} />
+        <Route path="/property-appraisers" element={<PropertyAppraisers profile={profile} />} />
         <Route path="/permits" element={<Permits profile={profile} />} />
         <Route path="/permits/:packageId" element={<PermitWorkflow profile={profile} />} />
         <Route path="/vendors/:vendorId" element={<VendorDetail profile={profile} />} />
