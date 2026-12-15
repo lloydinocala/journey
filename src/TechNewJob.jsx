@@ -9,6 +9,7 @@ import { zonedToUtcIso } from './utils/tz'
 import { printServiceFlyer } from './utils/serviceFlyer'
 import { publicOrigin } from './utils/publicOrigin'
 import MicButton from './MicButton'
+import { isSalesVisitType } from './SalesVisitPanel'
 
 function todayISO() {
   const d = new Date()
@@ -71,7 +72,7 @@ export default function TechNewJob({ profile, mode = 'job' }) {
   const [tripChargeId, setTripChargeId] = useState(null)
   const [authorities, setAuthorities] = useState([])
   const [buildingAuthorityId, setBuildingAuthorityId] = useState('')
-  const salesVisit = mode === 'sales-visit'
+  const salesVisit = mode === 'sales-visit' || isSalesVisitType(jobType)
 
   useEffect(() => {
     if (!profile?.org_id) return
