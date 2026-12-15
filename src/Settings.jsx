@@ -452,7 +452,7 @@ export default function Settings({ profile }) {
         </div>
       </div>
 
-      {profile?.role === 'super_admin' && <NavPreviewCard />}
+      <NavPreviewCard />
 
       <h3 style={{ fontSize: 16, margin: '20px 0 8px' }}>When a call comes in for me</h3>
       <CallHandlingPrefs profile={profile} orgId={selectedOrg} />
@@ -874,7 +874,7 @@ function NavPreviewCard() {
   return (
     <div className="section-card" style={{ padding: 16, marginBottom: 24, maxWidth: 560 }}>
       <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>Glass menu</h3>
-      <p style={{ color: 'var(--mist)', fontSize: 13.5, margin: '0 0 12px' }}>A slim floating menu that opens into a glass panel over the page, with search and badges. It's the standard menu on the Journey Platform side (desktop only); untick to use the classic dark menu on this computer.</p>
+      <p style={{ color: 'var(--mist)', fontSize: 13.5, margin: '0 0 12px' }}>A slim floating menu that opens into a glass panel over the page, with search and badges. It's Journey's standard desktop menu; untick to use the classic dark menu on this computer.</p>
       <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>
         <input type="checkbox" checked={on} onChange={(e) => setNavStyle(e.target.checked ? 'glass' : 'classic')} style={{ width: 18, height: 18 }} />
         Use the new menu

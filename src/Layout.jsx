@@ -457,10 +457,10 @@ export default function Layout({ profile }) {
   const [navCollapsed, setNavCollapsed] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 1180px)').matches)
   useEffect(() => { setNavCollapsed(narrow) }, [narrow])
   useEffect(() => { if (narrow) setNavCollapsed(true) }, [location.pathname, narrow])
-  // Floating glass menu: the standard desktop menu on the Journey Platform side (super admins).
+  // Floating glass menu: the standard desktop menu for everyone (tablets and phones keep the drawer).
   // "Switch back to the classic menu" at its foot, or Settings → Me, turns it off on this computer.
   const navStyle = useNavStyle()
-  const glassNav = isSuperAdmin && !narrow && navStyle !== 'classic'
+  const glassNav = !narrow && navStyle !== 'classic'
   const [logoutShiftId, setLogoutShiftId] = useState(null)
   const [loggingOut, setLoggingOut] = useState(false)
 
