@@ -39,6 +39,8 @@ const COLUMNS = [
   { key: 'job_total', label: 'Job Total', width: 90 },
   { key: 'discount', label: 'Discount', width: 85 },
   { key: 'deposit', label: 'Deposit', width: 85 },
+  { key: 'deposit_method', label: 'Deposit Method', width: 120 },
+  { key: 'financing', label: 'Financing', width: 150 },
   { key: 'amount_due', label: 'Amount Due', width: 95 },
   { key: 'total_paid', label: 'Total Paid', width: 90 },
   { key: 'balance', label: 'Balance', width: 90 },
@@ -75,7 +77,7 @@ export default function SystemEstimates({ profile }) {
     const saved = localStorage.getItem('estimates_visible_columns_v2')
     const cols = saved ? JSON.parse(saved) : DEFAULT_VISIBLE
     // Building Authority was added later; show it even for people with a saved column choice.
-    return cols.includes('building_authority') ? cols : [...cols, 'building_authority']
+    return [...cols, ...['building_authority', 'deposit_method', 'financing'].filter((k) => !cols.includes(k))]
   })
 
   const isSuperAdmin = profile.role === 'super_admin'
@@ -109,7 +111,7 @@ export default function SystemEstimates({ profile }) {
         .select(`
           id, invoice_number, invoice_date, job_id, subtotal, sales_tax, job_total,
           discount_amount, discount_type, deposit, amount_due, total_paid, balance,
-          profit, profit_pct, sent_at, sent_count, last_sent_to, paid_at, estimating_technician_id, approval_status, approved_at, spawned_job_id, converted_to_job_id, is_archived, reference_job_id, estimate_type, bills_to_customer_id, property_id, building_authority_id
+          profit, profit_pct, sent_at, sent_count, last_sent_to, paid_at, estimating_technician_id, approval_status, approved_at, spawned_job_id, converted_to_job_id, is_archived, reference_job_id, estimate_type, bills_to_customer_id, property_id, building_authority_id, payment_method, payment_confirmed_at, financing_status, financing_lender
         `)
         .eq('org_id', orgId)
         .eq('kind', 'estimate')
@@ -466,6 +468,11 @@ export default function SystemEstimates({ profile }) {
     if (key === 'invoice_number') return est.invoice_number
     if (key === 'job_number') return est.jobs?.job_number || (est.reference_job?.job_number ? '\u2192' + est.reference_job.job_number : '')
     if (key === 'customer') return customerName(est)
+    if (key === 'deposit_method') {
+      const m = { cash: 'Cash', check: 'Check', card: 'Card', card_phone: 'Card by phone', financing: '' }[est.payment_method] ?? (est.payment_method || '')
+      return m ? `${m}${est.payment_confirmed_at ? ' ✓' : ' (to confirm)'}` : ''
+    }
+    if (key === 'financing') return est.payment_method === 'financing' ? `${est.financing_lender || 'Financing'} · ${est.financing_status || 'applied'}` : ''
     if (key === 'building_authority') return authorities.find((a) => a.id === est.building_authority_id)?.name || ''
     if (key === 'property') return est.property ? [est.property.street_address, est.property.unit].filter(Boolean).join(' ') : '—'
     if (key === 'customer_mobile') return customerMobile(est)

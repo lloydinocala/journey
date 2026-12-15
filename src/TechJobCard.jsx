@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import QuincyDock from './QuincyDock'
-import SalesVisitPanel, { isSalesVisitType } from './SalesVisitPanel'
+import { PermitAuthorityPanel, SalesEstimateActions, isSalesVisitType } from './SalesVisitPanel'
 import FieldSuggestionCard from './FieldSuggestionCard'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import FilterOrderModal from './FilterOrderModal'
@@ -266,6 +266,7 @@ export default function TechJobCard({ profile }) {
   // Collapsible section groups: one of groups 1-3 open at a time (accordion); Other Estimates is independent.
   const [openGroup, setOpenGroup] = useState('start')
   const [otherOpen, setOtherOpen] = useState(false)
+  const [salesEst, setSalesEst] = useState(null) // New System Sales Visit: the visit's estimate
   const groupPrevDone = useRef({})
 
   // Customer edit
@@ -526,7 +527,8 @@ export default function TechJobCard({ profile }) {
   // the Duct Cleaning Pricebook editor (DuctOr route switch); the Services Pricebook never applies.
   const estOptional = ductStd
   const isInstallJob = jobTypeLc.includes('install') || jobTypeLc.includes('retrofit') || jtCfgDb?.invoiceBehavior === 'from_systems_estimate'
-  const showEstimateGroup = !isInstallJob
+  const isSalesVisit = isSalesVisitType(job?.job_type)
+  const showEstimateGroup = !isInstallJob && !isSalesVisit
 
   // The invoice can't be built until the process steps are complete: verification photos
   // (proof of work), the home's air filters captured, and maintenance-agreement options offered
@@ -577,7 +579,10 @@ export default function TechJobCard({ profile }) {
   // Duct estimate visits: done when the estimate has lines and has been sent, approved or declined.
   const ductEstDone = !!ductEst && ductEst.lineCount > 0 && (!!ductEst.sent_at || ['Approved', 'Declined'].includes(ductEst.approval_status))
   const ductDone = isDuctVisit ? ductEstDone : (invoiceDone && (viewSendDone || !!invoice?.paid_at))
-  const allClear = noCharge || (isDuctVisit ? ductDone : (requiredDone && !exceedsLimit))
+  // A sales visit is complete when its Start Here tasks are done, the authority is picked, and the customer has decided.
+  const salesDecided = salesEst?.approval_status === 'Approved' || salesEst?.approval_status === 'Declined'
+  const allClear = isSalesVisit ? (equipDone && preWorkPhotosDone && !!job?.building_authority_id && salesDecided)
+    : noCharge || (isDuctVisit ? ductDone : (requiredDone && !exceedsLimit))
   // What's still red, named the way the Job Card Playbook names it — used by Quincy's coach at Stop My Time.
   const redItems = noCharge ? [] : isDuctVisit ? (
     ductEstDone ? [] : ['Duct cleaning estimate (build, view, sign & send)']
@@ -1281,7 +1286,7 @@ export default function TechJobCard({ profile }) {
       <div className={`jc-header${allClear ? ' is-complete' : ''}`}>
         <button className="jc-back" onClick={handleBack}><IconChevronLeft /></button>
         <div className="jc-header-text">
-          <div className="jc-title">{job.job_number}{job.segment > 1 ? `-${job.segment}` : ''} — {job.customers?.display_name}</div>
+          <div className="jc-title">{isSalesVisit && salesEst?.invoice_number ? salesEst.invoice_number : `${job.job_number}${job.segment > 1 ? `-${job.segment}` : ''}`} — {job.customers?.display_name}</div>
           <div className="jc-sub">{date}, {time}{job.duration_hours ? ` · ${job.duration_hours}h` : ''}</div>
           <div className="jc-signed-in">Signed in as {profile?.full_name}</div>
         </div>
@@ -1455,7 +1460,7 @@ export default function TechJobCard({ profile }) {
         <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" multiple style={{ display: 'none' }} onChange={handlePhotoSelect} />
         <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={handlePhotoSelect} />
 
-        {isSalesVisitType(job?.job_type) && <SalesVisitPanel job={job} onJobChange={(patch) => setJob((p) => ({ ...p, ...patch }))} />}
+        {isSalesVisit && <PermitAuthorityPanel job={job} onJobChange={(patch) => setJob((p) => ({ ...p, ...patch }))} />}
 
         {/* ========== WORKFLOW SPINE — forced order: Equipment -> Diagnosis -> Service Estimate ========== */}
 
@@ -1682,6 +1687,7 @@ export default function TechJobCard({ profile }) {
 
         </div>)}
         </div>
+        {isSalesVisit && <SalesEstimateActions job={job} profile={profile} onEstimate={setSalesEst} />}
         {showEstimateGroup && !isDuctVisit && (<div className={`jc-group ${estimateGroupDone || estOptional ? 'blue' : 'red'}`}>
         <GroupHead g="estimate" label={estOptional ? 'Create Services Estimate (optional)' : 'Create Services Estimate'} done={estimateGroupDone || estOptional} locked={!startGroupDone} />
         {openGroup === 'estimate' && (<div className="jc-group-body">
@@ -1751,7 +1757,7 @@ export default function TechJobCard({ profile }) {
 
         </div>)}
         </div>)}
-        {!isDuctVisit && (<div className={`jc-group ${paymentGroupDone ? 'blue' : 'red'}`}>
+        {!isDuctVisit && !isSalesVisit && (<div className={`jc-group ${paymentGroupDone ? 'blue' : 'red'}`}>
         <GroupHead g="payment" label="Collect Payment" done={paymentGroupDone} />
         {openGroup === 'payment' && (<div className="jc-group-body">
         {/* No charge — callbacks / warranty / courtesy visits close at $0 with no invoice or payment */}
@@ -1905,6 +1911,7 @@ export default function TechJobCard({ profile }) {
         {/* ========== REFERENCE ========== */}
 
         </>)}
+        {!isSalesVisit && (<>
         <div className="jc-group blue">
         <GroupHead label="Other Estimates" independent done={false} />
         {otherOpen && (<div className="jc-group-body">
@@ -1969,6 +1976,7 @@ export default function TechJobCard({ profile }) {
             </div>
           )}
         </div>
+        </>)}
         </div>{/* /jc-sections */}
 
         {/* Google Reviews (optional, colorful link) */}
