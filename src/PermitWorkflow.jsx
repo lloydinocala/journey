@@ -95,6 +95,7 @@ export default function PermitWorkflow({ profile }) {
   const [cardDrag, setCardDrag] = useState(false)
   const [viewer, setViewer] = useState(null) // { url, title } for Show in window
   const [filler, setFiller] = useState(null) // the permit whose application is being filled in Journey
+  const [nocFiller, setNocFiller] = useState(null) // the permit whose NOC is being filled in Journey
   const [org, setOrg] = useState(null)
   const [customer, setCustomer] = useState(null)
   const [estimate, setEstimate] = useState(null)
@@ -181,7 +182,7 @@ export default function PermitWorkflow({ profile }) {
     }
     setPermits(seeded); setAuthority(auth); setProperty(prop); setCustomer(cust); setEstimate(est); setVendors(vend || [])
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
-    const { data: allC } = await supabase.from('counties').select('id, name, state, property_appraiser_url, is_active').eq('org_id', p.org_id)
+    const { data: allC } = await supabase.from('counties').select('*').eq('org_id', p.org_id)
     setOrgCounties(allC || [])
     const { data: allA } = await supabase.from('building_authorities').select('id, name, is_active').eq('org_id', p.org_id).order('name')
     setOrgAuthorities((allA || []).filter((a) => a.is_active !== false))
@@ -299,6 +300,14 @@ export default function PermitWorkflow({ profile }) {
     await savePermit(pm.id, { application_doc_path: path })
     setFiller(null)
     showDoc(path, `Permit application — ${pm.system_label || ''}`)
+  }
+  async function saveFilledNoc(pm, blob) {
+    const path = `${orgId}/${pkg.id}/noc-${pm.id}.pdf`
+    const up = await supabase.storage.from('permit-packages').upload(path, blob, { upsert: true, contentType: 'application/pdf' })
+    if (up.error) throw new Error(up.error.message)
+    await savePermit(pm.id, { noc_doc_path: path })
+    setNocFiller(null)
+    showDoc(path, `Notice of Commencement — ${pm.system_label || ''}`)
   }
   async function viewDoc(path) { const u = await signed('permit-packages', path); if (u) window.open(u, '_blank') }
   async function showDoc(path, title, bucket = 'permit-packages') { const u = await signed(bucket, path); if (u) setViewer({ url: u, title }) }
@@ -484,6 +493,7 @@ export default function PermitWorkflow({ profile }) {
   const propCounty = property?.county ? orgCounties.find((c) => c.is_active !== false && normCounty(c.name) === normCounty(property.county)) : null
   const propCountyName = property?.county ? `${String(property.county).replace(/\s+county$/i, '')} County` : ''
   // Backup for Step 5: which building department issues permits for this address.
+  const nocCounty = (propCounty && orgCounties.find((c) => c.id === propCounty.id)?.noc_form_path ? orgCounties.find((c) => c.id === propCounty.id) : null) || county
   const permitSearchUrl = property?.street_address
     ? 'https://www.google.com/search?q=' + encodeURIComponent(`which building department issues HVAC permits for ${[property.street_address, property.city, property.state, property.zip].filter(Boolean).join(' ')}${propCountyName ? ' ' + propCountyName : ''}`)
     : undefined
@@ -538,9 +548,22 @@ export default function PermitWorkflow({ profile }) {
           title={`${authority.name} — permit application${multi ? ' · ' + (filler.system_label || '') : ''}`}
           formUrl={supabase.storage.from('org-logos').getPublicUrl(authority.blank_form_path).data.publicUrl}
           map={authority.blank_form_map || null}
+          setup={{ kind: 'authority', id: authority.id }}
+          onMapSaved={(m) => setAuthority((a) => (a ? { ...a, blank_form_map: m } : a))}
           facts={buildFacts({ customer, property, org, estimate, permit: filler })}
           onClose={() => setFiller(null)}
           onSave={(blob) => saveFilledApplication(filler, blob)} />
+      )}
+      {nocFiller && nocCounty?.noc_form_path && (
+        <PermitFormFiller
+          title={`${nocCounty.name} — Notice of Commencement${multi ? ' · ' + (nocFiller.system_label || '') : ''}`}
+          formUrl={supabase.storage.from('org-logos').getPublicUrl(nocCounty.noc_form_path).data.publicUrl}
+          map={nocCounty.noc_form_map || null}
+          setup={{ kind: 'county', id: nocCounty.id }}
+          onMapSaved={(m) => { setOrgCounties((cs) => cs.map((c) => (c.id === nocCounty.id ? { ...c, noc_form_map: m } : c))); setCounty((c) => (c && c.id === nocCounty.id ? { ...c, noc_form_map: m } : c)) }}
+          facts={buildFacts({ customer, property, org, estimate, permit: nocFiller })}
+          onClose={() => setNocFiller(null)}
+          onSave={(blob) => saveFilledNoc(nocFiller, blob)} />
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
         <div>
@@ -721,13 +744,14 @@ export default function PermitWorkflow({ profile }) {
           const nocRequired = byPrice || !!authority?.noc_required
           if (!nocRequired) return <div style={{ color: '#fff', fontSize: 14 }}>Estimate {money(total)} is below the {money(nocThreshold)} threshold, so a Notice of Commencement isn’t required. Confirm to move on.</div>
           const anyNoc = permits.some((pm) => pm.noc_doc_path)
-          const recorder = county?.recorder_vendor_id ? (vendors.find((v) => v.id === county.recorder_vendor_id)?.name || '') : ''
+          const recorder = nocCounty?.recorder_vendor_id ? (vendors.find((v) => v.id === nocCounty.recorder_vendor_id)?.name || '') : ''
           return (
             <>
               <div style={{ color: '#fff', fontSize: 13.5, marginBottom: 12, fontWeight: 600 }}>{byPrice ? `Estimate ${money(total)} is at or above the ${money(nocThreshold)} threshold, so a Notice of Commencement is required.` : 'This authority requires a Notice of Commencement regardless of price.'}</div>
               <div style={{ ...grid6, marginBottom: 12 }}>
-                <TileButton label={county?.noc_form_path ? `Blank NOC — ${county.name}` : 'No blank NOC yet'} kind="agent" disabled={!county?.noc_form_path}
-                  onClick={() => { const { data } = supabase.storage.from('org-logos').getPublicUrl(county.noc_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${county.name} — blank Notice of Commencement` }) }} />
+                {nocCounty?.noc_form_path
+                  ? <TileButton label={`Blank NOC — ${nocCounty.name}`} kind="agent" onClick={() => { const { data } = supabase.storage.from('org-logos').getPublicUrl(nocCounty.noc_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${nocCounty.name} — blank Notice of Commencement` }) }} />
+                  : <TileButton label="Add blank NOC to fill" kind="manual" onClick={() => nav('/permit-forms')} />}
                 <Tile label="Recorder"><div style={{ ...fieldIn, fontSize: 12.5 }}>{recorder || 'None set on county'}</div></Tile>
                 <TileButton label={`Send ${multi ? 'all NOCs' : 'NOC'} to recorder`} kind="agent" disabled={saving || !anyNoc || !recorder} onClick={() => callAction('recorder', 'NOC emailed to the recorder for recording.')} done={permits.some((pm) => pm.noc_sent_at)} />
               </div>
@@ -735,6 +759,7 @@ export default function PermitWorkflow({ profile }) {
                 <div key={pm.id} style={{ marginBottom: multi ? 12 : 0 }}>
                   {multi && <div style={sysLabel}>{pm.system_label}</div>}
                   <div style={grid6}>
+                    {nocCounty?.noc_form_path && <TileButton label={pm.noc_doc_path ? 'Fill in Journey again' : 'Fill in Journey'} kind="agent" onClick={() => setNocFiller(pm)} />}
                     <Tile label="Date Notarized" kind="manual">{pIn(pm, 'noc_notarized_date', null, { type: 'date' })}</Tile>
                     <TileButton label={pm.noc_doc_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'noc', f, 'noc_doc_path')} done={!!pm.noc_doc_path} />
                     <TileButton label="Show in window" kind="manual" disabled={!pm.noc_doc_path} onClick={() => showDoc(pm.noc_doc_path, `Notice of Commencement — ${pm.system_label || ''}`)} />
