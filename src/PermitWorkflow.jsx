@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { parseEstimateSystems, EQUIP_CATEGORIES } from './utils/estimateEquipment'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
@@ -105,6 +105,7 @@ export default function PermitWorkflow({ profile }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [estimateHasEquipment, setEstimateHasEquipment] = useState(true)
+  const reservingRef = useRef(new Set())
   const orgId = profile.org_id
 
   useEffect(() => { load() }, [packageId])
@@ -151,9 +152,18 @@ export default function PermitWorkflow({ profile }) {
     })
     const poIds = seeded.map((x) => x.po_id).filter(Boolean)
     if (poIds.length) {
-      const { data: pos } = await supabase.from('elements_purchase_orders').select('id, po_number').in('id', poIds)
-      const byId = Object.fromEntries((pos || []).map((x) => [x.id, x.po_number]))
-      seeded.forEach((x) => { if (x.po_id && byId[x.po_id]) x.po_number = byId[x.po_id] })
+      const { data: pos } = await supabase.from('elements_purchase_orders').select('id, po_number, status').in('id', poIds)
+      const byId = Object.fromEntries((pos || []).map((x) => [x.id, x]))
+      seeded.forEach((x) => { if (x.po_id && byId[x.po_id]) { x.po_number = byId[x.po_id].po_number; x.po_status = byId[x.po_id].status } })
+    }
+    // Every system gets its PO number up front, so the office has it in hand when they call the order in.
+    if (p.status === 'in_progress') {
+      for (const x of seeded) {
+        if (x.po_id || reservingRef.current.has(x.id)) continue
+        reservingRef.current.add(x.id)
+        const r = await reservePO(x, cust)
+        if (r) Object.assign(x, r)
+      }
     }
     setPermits(seeded); setAuthority(auth); setProperty(prop); setCustomer(cust); setEstimate(est); setVendors(vend || [])
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
@@ -212,22 +222,35 @@ export default function PermitWorkflow({ profile }) {
       org_id: orgId, package_id: pkg.id, estimate_id: pkg.estimate_id, property_id: pkg.property_id,
       building_authority_id: pkg.building_authority_id, system_label: `System ${permits.length + 1}`, status: 'not_applied',
     }).select().single()
-    if (data) setPermits((ps) => [...ps, data])
+    if (data) {
+      const r = await reservePO(data)
+      setPermits((ps) => [...ps, { ...data, ...(r || {}) }])
+    }
   }
 
   // ---- Step 1: order equipment + PO ----
-  async function placeOrder(pm) {
+  const poNotes = (pm) => [`Condenser: ${pm.act_condenser_model || pm.req_condenser_model || ''}`, `AHU/Coil: ${pm.act_ahu_model || pm.req_ahu_model || ''}`, `Furnace: ${pm.act_furnace_model || pm.req_furnace_model || ''}`, `AHRI: ${pm.act_ahri || pm.req_ahri || ''}`].join('\n')
+  // Takes the next PO number from the company's PO counter and holds it as a draft PO for this system.
+  async function reservePO(pm, cust) {
+    const jobName = `${(cust || customer)?.display_name || 'Install'} — ${pm.system_label || 'System 1'}`
+    const { po, error } = await createPurchaseOrder(pm.org_id || orgId, { vendor_id: pm.act_vendor_id || null, expected_at: pm.act_available_date || null, job_name: jobName, notes: poNotes(pm), lines: [] })
+    if (error || !po) return null
+    await supabase.from('permits').update({ po_id: po.id, updated_at: new Date().toISOString() }).eq('id', pm.id)
+    return { po_id: po.id, po_number: po.po_number, po_status: po.status }
+  }
+  async function setVendor(pm, vendorId) {
+    await savePermit(pm.id, { act_vendor_id: vendorId || null })
+    if (pm.po_id) await updatePurchaseOrder(orgId, pm.po_id, { vendor_id: vendorId || null })
+  }
+  // The office has called/emailed the order in: mark the PO ordered and date it.
+  async function markOrdered(pm) {
+    if (!pm.act_vendor_id) { alert('Pick the vendor first.'); return }
     setSaving(true)
-    const jobName = `${customer?.display_name || 'Install'} — permit`
-    const notes = [`Condenser: ${pm.act_condenser_model || pm.req_condenser_model || ''}`, `AHU/Coil: ${pm.act_ahu_model || pm.req_ahu_model || ''}`, `Furnace: ${pm.act_furnace_model || pm.req_furnace_model || ''}`, `AHRI: ${pm.act_ahri || pm.req_ahri || ''}`, `Cost: ${money(pm.act_cost)}`].join('\n')
-    const { po, error } = await createPurchaseOrder(orgId, { vendor_id: pm.act_vendor_id || null, expected_at: pm.act_available_date || null, job_name: jobName, notes, lines: [] })
-    if (error) { setSaving(false); alert(error.message); return }
-    await updatePurchaseOrder(orgId, po.id, { status: 'ordered', ordered_at: new Date().toISOString() })
-    await savePermit(pm.id, { po_id: po.id, permit_number: pm.permit_number || null, order_date: pm.order_date || new Date().toISOString().slice(0, 10) })
-    await supabase.from('permits').update({ notes: (pm.notes || '') }).eq('id', pm.id)
-    setPermitLocal(pm.id, { po_id: po.id, po_number: po.po_number })
+    const today = new Date().toISOString().slice(0, 10)
+    await updatePurchaseOrder(orgId, pm.po_id, { status: 'ordered', ordered_at: new Date().toISOString(), vendor_id: pm.act_vendor_id, expected_at: pm.act_available_date || null, notes: poNotes(pm) })
+    await savePermit(pm.id, { order_date: pm.order_date || today })
+    setPermitLocal(pm.id, { po_status: 'ordered' })
     setSaving(false)
-    alert(`PO ${po.po_number} created and marked ordered.`)
   }
 
   // ---- file upload to the active-package bucket ----
@@ -369,6 +392,8 @@ export default function PermitWorkflow({ profile }) {
     if (!window.confirm('Cancel this permit package? It will be removed from the permitting board. This does not delete the estimate or the job.')) return
     setSaving(true)
     await supabase.from('permit_packages').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', pkg.id)
+    // Release any PO number that was held but never ordered.
+    for (const pm of permits) if (pm.po_id && (!pm.po_status || pm.po_status === 'draft')) await updatePurchaseOrder(orgId, pm.po_id, { status: 'cancelled' })
     setSaving(false)
     nav('/permits')
   }
@@ -460,15 +485,20 @@ export default function PermitWorkflow({ profile }) {
                 <Tile label="Condensing Unit">{pIn(pm, 'act_condenser_model', 'req_condenser_model')}</Tile>
                 <Tile label="Order Date" kind="manual">{pIn(pm, 'order_date', null, { type: 'date' })}</Tile>
                 <Tile label="Vendor" title={info?.preferred ? `Preferred vendor for ${pm.req_brand}` : ''}>
-                  <select style={{ ...fieldIn, cursor: 'pointer' }} value={pm.act_vendor_id || ''} onChange={(e) => savePermit(pm.id, { act_vendor_id: e.target.value || null })}>
+                  <select style={{ ...fieldIn, cursor: 'pointer' }} value={pm.act_vendor_id || ''} onChange={(e) => setVendor(pm, e.target.value)}>
                     <option value="">—</option>
                     {vendors.filter((v) => carrierIds.includes(v.id)).map((v) => <option key={v.id} value={v.id}>{info?.preferred === v.id ? '★ ' : ''}{v.name}</option>)}
                     {vendors.filter((v) => !carrierIds.includes(v.id)).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </select>
                 </Tile>
-                {pm.po_id
-                  ? <Tile label="PO #"><div style={fieldIn}>{pm.po_number || 'Ordered'}</div></Tile>
-                  : <TileButton label="PO # · Place order" kind="agent" disabled={saving || !pm.act_vendor_id} onClick={() => placeOrder(pm)} />}
+                <Tile label="PO #">
+                  <div style={{ ...fieldIn, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                    <b>{pm.po_number || '…'}</b>
+                    {pm.po_id && (pm.po_status && pm.po_status !== 'draft'
+                      ? <span style={{ fontSize: 11, fontWeight: 800, color: '#1B7A3E' }}>ORDERED ✓</span>
+                      : <button type="button" disabled={saving} onClick={() => markOrdered(pm)} style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, border: 'none', background: NAVY, color: '#fff', cursor: 'pointer' }}>MARK ORDERED</button>)}
+                  </div>
+                </Tile>
                 <Tile label="How Ordered" kind="manual">{sel(pm.how_ordered, (v) => savePermit(pm.id, { how_ordered: v || null }), ['Phone', 'Email', 'Vendor website', 'At the counter', 'Rep / in person'])}</Tile>
                 <Tile label="Availability Date" kind="manual">{pIn(pm, 'act_available_date', null, { type: 'date' })}</Tile>
                 <Tile label="Received" kind="manual">{pIn(pm, 'received_date', null, { type: 'date' })}</Tile>
