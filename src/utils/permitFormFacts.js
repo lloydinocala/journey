@@ -16,7 +16,7 @@ export const FACTS = [
   ['parcel', 'Parcel ID'], ['prime_key', 'Prime key'], ['subdivision', 'Subdivision'], ['lot', 'Lot'], ['block', 'Block'],
   ['section', 'Section'], ['township', 'Township'], ['range', 'Range'], ['plat_book', 'Plat book'], ['plat_page', 'Plat page'],
   ['legal_description', 'Legal description'], ['year_built', 'Year built'], ['heated_sqft', 'Heated sq ft'],
-  ['current_use', 'Current use of property'], ['proposed_use', 'Proposed use'],
+  // (No use-of-property facts: an HVAC change-out never changes a building's use, so those sections stay blank.)
   ['work_value', 'Total work value'], ['scope', 'Scope of work'], ['scope_line1', 'Scope of work (line 1)'], ['scope_line2', 'Scope of work (line 2)'],
   ['brand', 'Equipment brand'], ['condenser_model', 'Condensing unit model'], ['ahu_model', 'Air handler / coil model'],
   ['furnace_model', 'Furnace / package unit model'], ['ahri', 'AHRI #'], ['permit_type', 'Permit type'],
@@ -31,13 +31,20 @@ function splitCsz(s) {
 // Break a long scope into two lines at a word boundary (forms often have two short scope lines).
 function twoLines(s, max = 95) {
   if (s.length <= max) return [s, '']
-  const cut = s.lastIndexOf(' ', max)
+  // never split "AHRI # 12345" across the two lines
+  const ahriAt = s.lastIndexOf(' AHRI #')
+  let cut = s.lastIndexOf(' ', max)
+  if (ahriAt > 40 && ahriAt <= max && cut > ahriAt) cut = ahriAt
   return [s.slice(0, cut > 40 ? cut : max).trim(), s.slice(cut > 40 ? cut : max).trim()]
 }
 
 export function buildFacts({ customer, property, org, estimate, permit }) {
   const p = property || {}, o = org || {}, c = customer || {}, pm = permit || {}
   const ownerIsOther = !!clean(p.appraiser_owner_name)
+  // Is the owner on the property card the same person as the customer? (any shared last name counts)
+  const words = (x) => new Set(clean(x).toUpperCase().split(/[^A-Z]+/).filter((w) => w.length > 2))
+  const custWords = words(c.display_name)
+  const ownerIsCustomer = !ownerIsOther || [...words(p.appraiser_owner_name)].some((w) => custWords.has(w))
   const ownerCsz = ownerIsOther && clean(p.appraiser_owner_csz) ? splitCsz(p.appraiser_owner_csz) : { city: clean(p.city), state: clean(p.state), zip: clean(p.zip) }
   const brand = clean(pm.req_brand)
   const cond = clean(pm.act_condenser_model || pm.req_condenser_model)
@@ -47,7 +54,11 @@ export function buildFacts({ customer, property, org, estimate, permit }) {
   const equip = [cond && `condensing unit ${cond}`, ahu && `air handler/coil ${ahu}`, furn && `furnace/pkg ${furn}`].filter(Boolean).join(', ')
   const scope = `HVAC changeout${brand ? ` — ${brand}` : ''}${equip ? `: ${equip}` : ''}.${ahri ? ` AHRI # ${ahri}` : ''}`
   const [s1, s2] = twoLines(scope)
-  const use = /single/i.test(clean(p.land_use)) || !clean(p.land_use) ? 'Single Family Residence' : clean(p.land_use)
+  const lu = clean(p.land_use)
+  const use = !lu || /single|1\s*family|01 family|sfr|family resid/i.test(lu) ? 'Single Family Residence'
+    : /mobile|manufactured/i.test(lu) ? 'Mobile / Manufactured Home'
+    : /condo/i.test(lu) ? 'Condominium'
+    : /multi|duplex|triplex/i.test(lu) ? 'Multi-Family Residence' : lu
   const value = Number(estimate?.job_total || 0)
   const name = clean(c.display_name)
   const f = {
@@ -55,8 +66,9 @@ export function buildFacts({ customer, property, org, estimate, permit }) {
     owner_name: ownerIsOther ? clean(p.appraiser_owner_name) : name,
     owner_address: ownerIsOther && clean(p.appraiser_owner_address) ? clean(p.appraiser_owner_address) : clean(p.street_address),
     owner_city: ownerCsz.city, owner_state: ownerCsz.state, owner_zip: ownerCsz.zip,
-    owner_email: clean(p.appraiser_owner_email) || clean(c.email),
-    owner_phone: clean(p.appraiser_owner_phone) || clean(c.primary_phone),
+    // When the property owner isn't the customer, never put the customer's phone/email in the owner boxes.
+    owner_email: clean(p.appraiser_owner_email) || (ownerIsCustomer ? clean(c.email) : ''),
+    owner_phone: clean(p.appraiser_owner_phone) || (ownerIsCustomer ? clean(c.primary_phone) : ''),
     customer_name: name,
     company_name: clean(o.dba_name) || clean(o.name), qualifier_name: clean(o.qualifier_name), license_number: clean(o.license_number),
     company_address: clean(o.business_street), company_city: clean(o.business_city), company_state: clean(o.business_state), company_zip: clean(o.business_zip),
