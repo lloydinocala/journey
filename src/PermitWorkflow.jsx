@@ -4,29 +4,74 @@ import { supabase } from './utils/supabase'
 import { createPurchaseOrder, updatePurchaseOrder } from './modules/elements-hvac/data'
 
 const AHRI_URL = 'https://www.ahridirectory.org/'
-const SEJDA_URL = 'https://www.sejda.com/pdf-editor'
 const linkUrl = (u) => (u ? (/^https?:\/\//i.test(u) ? u : 'https://' + u) : null)
 const money = (v) => (v == null || v === '' ? '—' : '$' + Number(v).toFixed(2))
-const L = { display: 'block', fontSize: 11.5, color: 'var(--mist)', marginBottom: 3 }
-const I = { padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 8, width: '100%', boxSizing: 'border-box' }
+const fmtDate = (d) => (d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '')
 
-function StepCard({ n, current, title, children, onNext, onSave, saving, nextLabel }) {
+// ── Permitting Station look (Lloyd's Dec 14 mockup) ──
+// Strong-blue step panels with white titles; tiles are LIGHT BLUE when Quincy or the system fills
+// them (still editable where it makes sense) and WHITE when a person fills or clicks them. Amber is
+// used only when Quincy asks for a second look. Navy "Confirm & Next Step" on every step.
+const BLUE = '#1170B8', NAVY = '#0F2A44', AGENT = '#CDEFFA', AMBER = '#FFE9A8', PAGE = '#DCEAF7'
+const tileBase = { borderRadius: 10, border: `2px solid ${NAVY}`, padding: '6px 10px 7px', minHeight: 52, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3, color: NAVY, minWidth: 0 }
+const tileLabel = { fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', color: '#2C4A6B', textAlign: 'center' }
+const fieldIn = { border: 'none', background: 'transparent', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, color: NAVY, textAlign: 'center', outline: 'none', padding: '1px 2px' }
+const grid6 = { display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 12 }
+
+function Tile({ label, kind = 'agent', warn, span = 1, children, title }) {
+  return (
+    <div title={title} style={{ ...tileBase, gridColumn: `span ${span}`, background: warn ? AMBER : kind === 'agent' ? AGENT : '#fff', borderColor: warn ? '#C9961A' : NAVY }}>
+      <div style={tileLabel}>{label}</div>
+      {children}
+    </div>
+  )
+}
+// A tile that is a button or link (Open AHRI Directory, Save to Journey, Show in Window, Print…).
+function TileButton({ label, kind = 'manual', onClick, href, disabled, span = 1, file, accept, onFile, done }) {
+  const st = { ...tileBase, gridColumn: `span ${span}`, background: kind === 'agent' ? AGENT : '#fff', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, textDecoration: 'none', alignItems: 'center', fontFamily: 'inherit', boxShadow: '0 2px 0 rgba(15,42,68,.35)' }
+  const inner = <span style={{ ...tileLabel, color: NAVY, fontSize: 11.5 }}>{label}{done ? ' ✓' : ''}</span>
+  if (file) return <label style={st}>{inner}<input type="file" accept={accept} style={{ display: 'none' }} disabled={disabled} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} /></label>
+  if (href) return <a style={st} href={href} target="_blank" rel="noreferrer">{inner}</a>
+  return <button type="button" style={st} disabled={disabled} onClick={onClick}>{inner}</button>
+}
+function StepCard({ n, current, title, children, onNext, saving, nextLabel, extra, subtitle }) {
   const locked = n > current
   return (
-    <div className="section-card" style={{ padding: 16, marginBottom: 14, opacity: locked ? 0.45 : 1, pointerEvents: locked ? 'none' : 'auto', position: 'relative' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 15 }}>Step {n}: {title} {n < current && <span style={{ color: '#1a7f37', fontSize: 12 }}>✓</span>}</h3>
-        {locked && <span style={{ fontSize: 11, color: 'var(--mist)' }}>🔒 locked</span>}
+    <section style={{ background: BLUE, borderRadius: 6, padding: '16px 18px 18px', marginBottom: 20, opacity: locked ? 0.5 : 1, pointerEvents: locked ? 'none' : 'auto', boxShadow: '0 4px 14px rgba(15,42,68,.18)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#fff' }}>Step {n}: {title} {n < current && <span style={{ fontSize: 15, color: '#BFF5C9' }}>✓</span>}</h3>
+          {subtitle && <div style={{ fontSize: 13, color: '#DCEBFA', marginTop: 3 }}>{subtitle}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {extra}
+          {locked ? <span style={{ fontSize: 12, color: '#DCEBFA', fontWeight: 700 }}>🔒 Locked</span>
+            : onNext && n === current && <button type="button" onClick={onNext} disabled={saving} style={navyBtn}>{nextLabel || 'Confirm & Next Step'}</button>}
+        </div>
       </div>
-      {!locked && (
-        <>
-          {children}
-          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            {onSave && <button className="logout-button" disabled={saving} onClick={onSave}>Save</button>}
-            {onNext && n === current && <button className="auth-button" style={{ width: 'auto' }} disabled={saving} onClick={onNext}>{nextLabel || 'Next Step →'}</button>}
-          </div>
-        </>
-      )}
+      {!locked && children}
+    </section>
+  )
+}
+const navyBtn = { fontFamily: 'inherit', fontSize: 13.5, fontWeight: 800, letterSpacing: '.03em', textTransform: 'uppercase', color: '#fff', background: NAVY, border: '2px solid #fff', borderRadius: 9, padding: '10px 18px', cursor: 'pointer', boxShadow: '0 3px 0 rgba(0,0,0,.35)', whiteSpace: 'nowrap' }
+const sysLabel = { color: '#fff', fontWeight: 800, fontSize: 15, margin: '4px 0 10px' }
+
+// "Show in window": the document opens in a viewer inside Journey (print from the viewer's own toolbar).
+function DocViewer({ doc, onClose }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(10,22,40,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(1000px, 100%)', height: '90vh', background: '#fff', borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,.4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: NAVY, color: '#fff' }}>
+          <b style={{ flex: 1 }}>{doc.title}</b>
+          <a href={doc.url} target="_blank" rel="noreferrer" style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>Open in new tab to print ↗</a>
+          <button type="button" onClick={onClose} style={{ background: '#fff', color: NAVY, border: 'none', borderRadius: 8, padding: '5px 12px', fontWeight: 800, cursor: 'pointer' }}>Close</button>
+        </div>
+        <iframe title={doc.title} src={doc.url} style={{ flex: 1, border: 'none', width: '100%' }} />
+      </div>
     </div>
   )
 }
@@ -44,6 +89,7 @@ export default function PermitWorkflow({ profile }) {
   const [cardBusy, setCardBusy] = useState(false)
   const [cardErr, setCardErr] = useState('')
   const [cardDrag, setCardDrag] = useState(false)
+  const [viewer, setViewer] = useState(null) // { url, title } for Show in window
   const [customer, setCustomer] = useState(null)
   const [estimate, setEstimate] = useState(null)
   const [job, setJob] = useState(null)
@@ -87,6 +133,12 @@ export default function PermitWorkflow({ profile }) {
       const pick = info.preferred || (info.ids.length === 1 ? info.ids[0] : '')
       return pick ? { ...pm, act_vendor_id: pick, _vendorAutofilled: true } : pm
     })
+    const poIds = seeded.map((x) => x.po_id).filter(Boolean)
+    if (poIds.length) {
+      const { data: pos } = await supabase.from('elements_purchase_orders').select('id, po_number').in('id', poIds)
+      const byId = Object.fromEntries((pos || []).map((x) => [x.id, x.po_number]))
+      seeded.forEach((x) => { if (x.po_id && byId[x.po_id]) x.po_number = byId[x.po_id] })
+    }
     setPermits(seeded); setAuthority(auth); setProperty(prop); setCustomer(cust); setEstimate(est); setVendors(vend || [])
     if (auth?.county_id) { const { data: c } = await supabase.from('counties').select('*').eq('id', auth.county_id).single(); setCounty(c) }
     const jobId0 = est?.spawned_job_id || est?.converted_to_job_id || p.job_id
@@ -126,7 +178,7 @@ export default function PermitWorkflow({ profile }) {
     const { po, error } = await createPurchaseOrder(orgId, { vendor_id: pm.act_vendor_id || null, expected_at: pm.act_available_date || null, job_name: jobName, notes, lines: [] })
     if (error) { setSaving(false); alert(error.message); return }
     await updatePurchaseOrder(orgId, po.id, { status: 'ordered', ordered_at: new Date().toISOString() })
-    await savePermit(pm.id, { po_id: po.id, permit_number: pm.permit_number || null })
+    await savePermit(pm.id, { po_id: po.id, permit_number: pm.permit_number || null, order_date: pm.order_date || new Date().toISOString().slice(0, 10) })
     await supabase.from('permits').update({ notes: (pm.notes || '') }).eq('id', pm.id)
     setPermitLocal(pm.id, { po_id: po.id, po_number: po.po_number })
     setSaving(false)
@@ -142,10 +194,13 @@ export default function PermitWorkflow({ profile }) {
     await savePermit(pm.id, { [pathField]: path })
     setSaving(false)
   }
-  async function viewDoc(path, name) {
-    const { data } = await supabase.storage.from('permit-packages').createSignedUrl(path, 300, { download: name || 'document.pdf' })
-    if (data?.signedUrl) window.open(data.signedUrl, '_blank')
+  // Print: open the PDF in a new tab (print from there on any printer). Show: open it inside Journey.
+  async function signed(bucket, path) {
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 600)
+    return data?.signedUrl || null
   }
+  async function viewDoc(path) { const u = await signed('permit-packages', path); if (u) window.open(u, '_blank') }
+  async function showDoc(path, title, bucket = 'permit-packages') { const u = await signed(bucket, path); if (u) setViewer({ url: u, title }) }
 
   async function callAction(action, okMsg) {
     setSaving(true)
@@ -198,13 +253,9 @@ export default function PermitWorkflow({ profile }) {
     setProperty((p) => ({ ...p, ...data.fields, property_card_path: path }))
     setCardRead({ filled: new Set(Object.keys(data.fields)), unsure: new Set(data.unsure || []), note: data.note || '' })
   }
-  async function viewPropertyCard() {
-    const { data } = await supabase.storage.from('job-photos').createSignedUrl(property.property_card_path, 300)
-    if (data?.signedUrl) window.open(data.signedUrl, '_blank')
-  }
-  // Boxes Quincy filled show light blue; ones it's unsure of show amber until someone edits them.
-  const cardStyle = (f) => (!cardRead || !cardRead.filled.has(f) ? I
-    : { ...I, background: cardRead.unsure.has(f) ? '#FFF4D6' : '#EAF4FD', borderColor: cardRead.unsure.has(f) ? '#E0B341' : '#9CC6EA' })
+  function viewPropertyCard() { return showDoc(property.property_card_path, 'Property card', 'job-photos') }
+  // A box Quincy is unsure of shows amber until someone edits it.
+  const cardWarn = (f) => !!(cardRead && cardRead.unsure.has(f))
   const editProp = (f, v) => { setProperty({ ...property, [f]: v }); if (cardRead?.filled.has(f)) { const filled = new Set(cardRead.filled); filled.delete(f); const unsure = new Set(cardRead.unsure); unsure.delete(f); setCardRead({ ...cardRead, filled, unsure }) } }
 
   async function reloadInspections() {
@@ -253,208 +304,233 @@ export default function PermitWorkflow({ profile }) {
     nav('/permits')
   }
 
-  if (loading) return <div style={{ maxWidth: 1000, margin: '0 auto' }}><p style={{ color: 'var(--mist)' }}>Loading…</p></div>
-  if (!pkg) return <div style={{ maxWidth: 1000, margin: '0 auto' }}><p>Package not found. <Link to="/permits">Back to Permits</Link></p></div>
+  if (loading) return <div style={{ maxWidth: 1100, margin: '0 auto' }}><p style={{ color: 'var(--mist)' }}>Loading…</p></div>
+  if (!pkg) return <div style={{ maxWidth: 1100, margin: '0 auto' }}><p>Package not found. <Link to="/permits">Back to Permits</Link></p></div>
 
   const cur = pkg.current_step
   const jobId = estimate?.spawned_job_id || estimate?.converted_to_job_id || pkg.job_id
   const propAddr = property ? [property.street_address, property.city, [property.state, property.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : ''
+  const multi = permits.length > 1
+
+  // A permit field: shows the actual value, else what the estimate asked for; saves when you leave the box.
+  const pIn = (pm, field, reqField, extra = {}) => (
+    <input style={fieldIn} value={pm[field] ?? (reqField ? pm[reqField] || '' : '')} placeholder="—" {...extra}
+      onChange={(e) => setPermitLocal(pm.id, { [field]: e.target.value })}
+      onBlur={(e) => savePermit(pm.id, { [field]: e.target.value === '' ? null : e.target.value })} />
+  )
+  // A property field (Step 4): Quincy may fill it from the property card; Confirm saves them all.
+  const prIn = (f, extra = {}) => (
+    <input style={fieldIn} value={property?.[f] ?? ''} placeholder="—" {...extra} onChange={(e) => editProp(f, e.target.value)} />
+  )
+  const PT = (label, f, opts = {}) => <Tile label={label} kind="agent" warn={cardWarn(f)} span={opts.span}>{prIn(f, opts.input)}</Tile>
+  const sel = (value, onChange, options) => (
+    <select value={value || ''} onChange={(e) => onChange(e.target.value)} style={{ ...fieldIn, cursor: 'pointer' }}>
+      <option value="">—</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  )
+
+  // Step 5: which version of the application this authority uses.
+  const formChoices = [
+    authority?.blank_form_path && { key: 'pdf', label: 'Blank PDF' },
+    authority?.online_form_url && { key: 'web', label: 'Website form' },
+  ].filter(Boolean)
+  const formChoice = pkg._formChoice || formChoices[0]?.key || ''
+  function openApplicationForm() {
+    if (formChoice === 'web') window.open(linkUrl(authority.online_form_url), '_blank')
+    else if (formChoice === 'pdf') { const { data } = supabase.storage.from('org-logos').getPublicUrl(authority.blank_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${authority.name} — blank application` }) }
+  }
+
+  // Step 8 finish: file the permit, AHRI and NOC to the customer's record (the AHRI also shows in
+  // their Customer App), then close out prep.
+  async function finishPrep() {
+    setSaving(true)
+    const filed = pkg.copied_to_permanent_at ? true : !!(await callAction('archive', null))
+    await supabase.from('permit_packages').update({ current_step: Math.max(pkg.current_step, 9), updated_at: new Date().toISOString() }).eq('id', pkg.id)
+    setSaving(false)
+    alert(filed ? 'Permit prep complete. The permit and AHRI are filed on the customer\'s record. Inspections open once the install is complete.' : 'Permit prep complete. Inspections open once the install is complete.')
+    nav('/permits')
+  }
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+    <div style={{ background: PAGE, borderRadius: 14, padding: '18px 22px 8px', maxWidth: 1180, margin: '0 auto' }}>
+      {viewer && <DocViewer doc={viewer} onClose={() => setViewer(null)} />}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
         <div>
-          <Link to="/permits" style={{ fontSize: 13, color: '#2E7FC4', textDecoration: 'none' }}>← Permits</Link>
-          <h2 style={{ margin: '4px 0 0' }}>{estimate?.invoice_number || 'Permit Package'} · {customer?.display_name || ''}</h2>
-          <div style={{ fontSize: 13, color: 'var(--mist)' }}>{propAddr}{authority ? `  ·  ${authority.name}` : '  ·  no authority set'}</div>
+          <Link to="/permits" style={{ fontSize: 13, color: '#1B5E96', textDecoration: 'none', fontWeight: 700 }}>← Permits</Link>
+          <h2 style={{ margin: '4px 0 0', fontSize: 30, color: NAVY }}>{estimate?.invoice_number || 'Permit Package'} - {customer?.display_name || ''}</h2>
+          <div style={{ fontSize: 13, color: '#2C4A6B', marginTop: 2 }}>{propAddr}{authority ? `  ·  ${authority.name}` : '  ·  no building authority set'}</div>
         </div>
-        <button className="logout-button" style={{ fontSize: 12, padding: '5px 12px', color: '#B5462F', borderColor: 'rgba(181,70,47,0.4)', flex: 'none' }} disabled={saving} onClick={cancelPackage}>Cancel package</button>
+        <button type="button" style={{ fontSize: 12, padding: '6px 12px', borderRadius: 8, background: '#fff', color: '#B5462F', border: '1px solid rgba(181,70,47,0.4)', fontWeight: 700, cursor: 'pointer' }} disabled={saving} onClick={cancelPackage}>Cancel package</button>
       </div>
 
-      {/* STEP 1 — Order equipment / PO */}
-      <StepCard n={1} current={cur} title="Order Equipment / Verify Availability" onNext={() => advance(2)} saving={saving}>
-        {permits.map((pm) => (
-          <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10 }}>
-            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{pm.system_label} {pm.po_number && <span style={{ color: '#1a7f37', fontWeight: 400 }}>· PO {pm.po_number} ordered</span>}</div>
-            <div style={{ fontSize: 12, color: 'var(--mist)', marginBottom: 6 }}>Requested: {pm.req_brand} {pm.req_condenser_model} / {pm.req_ahu_model} / {pm.req_furnace_model} · AHRI {pm.req_ahri || '—'}</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <div style={{ minWidth: 180 }}>
-                <label style={L}>Vendor (actual)</label>
-                {(() => {
-                  const info = pm.req_brand ? vendorBrandMap[(pm.req_brand || '').trim().toUpperCase()] : null
-                  const carrierIds = info ? info.ids : []
-                  const carriers = vendors.filter((v) => carrierIds.includes(v.id))
-                  const others = vendors.filter((v) => !carrierIds.includes(v.id))
-                  return (
-                    <select style={I} value={pm.act_vendor_id || ''} onChange={(e) => setPermitLocal(pm.id, { act_vendor_id: e.target.value, _vendorAutofilled: false })}>
-                      <option value="">—</option>
-                      {carriers.length > 0 ? (
-                        <>
-                          <optgroup label={`Carries ${pm.req_brand}`}>
-                            {carriers.map((v) => <option key={v.id} value={v.id}>{info.preferred === v.id ? '★ ' : ''}{v.name}</option>)}
-                          </optgroup>
-                          <optgroup label="Other vendors">
-                            {others.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-                          </optgroup>
-                        </>
-                      ) : (
-                        vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)
-                      )}
-                    </select>
-                  )
-                })()}
-                {(() => {
-                  if (!pm.req_brand) return null
-                  const info = vendorBrandMap[(pm.req_brand || '').trim().toUpperCase()]
-                  const base = { fontSize: 11, marginTop: 3 }
-                  if (!info) return <div style={{ ...base, color: 'var(--mist)' }}>No vendor tagged for {pm.req_brand}</div>
-                  if (info.preferred) return <div style={{ ...base, color: '#1a7f37' }}>{pm._vendorAutofilled ? 'Auto-filled — ' : ''}preferred for {pm.req_brand}</div>
-                  if (info.ids.length === 1) return <div style={{ ...base, color: '#1a7f37' }}>{pm._vendorAutofilled ? 'Auto-filled — ' : ''}only vendor for {pm.req_brand}</div>
-                  return <div style={{ ...base, color: '#B8860B' }}>{info.ids.length} vendors carry {pm.req_brand} — pick one</div>
-                })()}
+      {/* STEP 1 — Order equipment / verify availability (from the approved estimate) */}
+      <StepCard n={1} current={cur} title="Order Equipment / Verify Availability" onNext={() => advance(2)} saving={saving}
+        extra={<button type="button" style={navyBtn} onClick={addSystem}>+ Add another system</button>}>
+        {permits.map((pm) => {
+          const info = pm.req_brand ? vendorBrandMap[(pm.req_brand || '').trim().toUpperCase()] : null
+          const carrierIds = info ? info.ids : []
+          return (
+            <div key={pm.id} style={{ marginBottom: 14 }}>
+              <div style={sysLabel}>{pm.system_label || 'System 1'}</div>
+              <div style={grid6}>
+                <Tile label="AHRI #">{pIn(pm, 'act_ahri', 'req_ahri')}</Tile>
+                <Tile label="Brand"><div style={{ ...fieldIn }}>{pm.req_brand || '—'}</div></Tile>
+                <Tile label="Furnace or Pkg Unit">{pIn(pm, 'act_furnace_model', 'req_furnace_model')}</Tile>
+                <Tile label="AH / Cased Coil">{pIn(pm, 'act_ahu_model', 'req_ahu_model')}</Tile>
+                <Tile label="Condensing Unit">{pIn(pm, 'act_condenser_model', 'req_condenser_model')}</Tile>
+                <Tile label="Order Date" kind="manual">{pIn(pm, 'order_date', null, { type: 'date' })}</Tile>
+                <Tile label="Vendor" title={info?.preferred ? `Preferred vendor for ${pm.req_brand}` : ''}>
+                  <select style={{ ...fieldIn, cursor: 'pointer' }} value={pm.act_vendor_id || ''} onChange={(e) => savePermit(pm.id, { act_vendor_id: e.target.value || null })}>
+                    <option value="">—</option>
+                    {vendors.filter((v) => carrierIds.includes(v.id)).map((v) => <option key={v.id} value={v.id}>{info?.preferred === v.id ? '★ ' : ''}{v.name}</option>)}
+                    {vendors.filter((v) => !carrierIds.includes(v.id)).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  </select>
+                </Tile>
+                {pm.po_id
+                  ? <Tile label="PO #"><div style={fieldIn}>{pm.po_number || 'Ordered'}</div></Tile>
+                  : <TileButton label="PO # · Place order" kind="agent" disabled={saving || !pm.act_vendor_id} onClick={() => placeOrder(pm)} />}
+                <Tile label="How Ordered" kind="manual">{sel(pm.how_ordered, (v) => savePermit(pm.id, { how_ordered: v || null }), ['Phone', 'Email', 'Vendor website', 'At the counter', 'Rep / in person'])}</Tile>
+                <Tile label="Availability" kind="manual">
+                  {sel(pm.availability_status, (v) => savePermit(pm.id, { availability_status: v || null }), ['In stock', 'Backordered', 'Special order'])}
+                  {pm.availability_status && pm.availability_status !== 'In stock' && pIn(pm, 'act_available_date', null, { type: 'date', title: 'Expected date' })}
+                </Tile>
+                <Tile label="Received" kind="manual">{pIn(pm, 'received_date', null, { type: 'date' })}</Tile>
+                <Tile label="Invoice Amount" kind="manual">{pIn(pm, 'act_cost', null, { type: 'number', step: '0.01', placeholder: '$' })}</Tile>
               </div>
-              <div style={{ width: 150 }}><label style={L}>Condenser (actual)</label><input style={I} value={pm.act_condenser_model || ''} onChange={(e) => setPermitLocal(pm.id, { act_condenser_model: e.target.value })} placeholder={pm.req_condenser_model || ''} /></div>
-              <div style={{ width: 150 }}><label style={L}>AHU/Coil (actual)</label><input style={I} value={pm.act_ahu_model || ''} onChange={(e) => setPermitLocal(pm.id, { act_ahu_model: e.target.value })} placeholder={pm.req_ahu_model || ''} /></div>
-              <div style={{ width: 150 }}><label style={L}>Furnace (actual)</label><input style={I} value={pm.act_furnace_model || ''} onChange={(e) => setPermitLocal(pm.id, { act_furnace_model: e.target.value })} placeholder={pm.req_furnace_model || ''} /></div>
-              <div style={{ width: 110 }}><label style={L}>Cost (incl tax)</label><input style={I} type="number" step="0.01" value={pm.act_cost ?? ''} onChange={(e) => setPermitLocal(pm.id, { act_cost: e.target.value })} /></div>
-              <div style={{ width: 150 }}><label style={L}>Available date</label><input style={I} type="date" value={pm.act_available_date || ''} onChange={(e) => setPermitLocal(pm.id, { act_available_date: e.target.value })} /></div>
-              <div style={{ width: 150 }}><label style={L}>AHRI (actual)</label><input style={I} value={pm.act_ahri || ''} onChange={(e) => setPermitLocal(pm.id, { act_ahri: e.target.value })} placeholder={pm.req_ahri || ''} /></div>
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <button className="logout-button" style={{ fontSize: 12 }} disabled={saving} onClick={() => savePermit(pm.id, { act_vendor_id: pm.act_vendor_id || null, act_condenser_model: pm.act_condenser_model || null, act_ahu_model: pm.act_ahu_model || null, act_furnace_model: pm.act_furnace_model || null, act_cost: pm.act_cost === '' ? null : pm.act_cost, act_available_date: pm.act_available_date || null, act_ahri: pm.act_ahri || null })}>Save actual</button>
-              <button className="auth-button" style={{ width: 'auto', fontSize: 12 }} disabled={saving || pm.po_id} onClick={() => placeOrder(pm)}>{pm.po_id ? 'Ordered ✓' : 'Place order (create PO)'}</button>
-            </div>
-          </div>
-        ))}
-        <button className="logout-button" style={{ fontSize: 12, marginTop: 10 }} onClick={addSystem}>+ Add a second system</button>
+          )
+        })}
       </StepCard>
 
-      {/* STEP 2 — Create / confirm job */}
-      <StepCard n={2} current={cur} title="Job / Verify With Customer" onNext={confirmJob} saving={saving} nextLabel="Confirm & Next Step →">
-        <div style={{ fontSize: 13, marginBottom: 8 }}>Install job (created at approval): <strong>{jobId ? 'linked' : 'none found'}</strong>{customer?.primary_phone ? `  ·  Customer: ${customer.primary_phone}` : ''}</div>
-        <div style={{ width: 200 }}><label style={L}>Confirmed job date</label><input style={I} type="date" value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} /></div>
+      {/* STEP 2 — Job / verify with customer */}
+      <StepCard n={2} current={cur} title="Job / Verify With Customer" onNext={confirmJob} saving={saving}>
+        <div style={grid6}>
+          <TileButton label={jobId ? `Job form${job?.job_number ? ' #' + job.job_number : ''}` : 'Create job: form'} kind="manual" onClick={() => nav(jobId ? `/jobs?job=${jobId}` : '/jobs')} />
+          <TileButton label={customer?.primary_phone ? `Call ${customer.primary_phone}` : 'No customer phone'} kind="agent" href={customer?.primary_phone ? `tel:${customer.primary_phone}` : undefined} disabled={!customer?.primary_phone} />
+          <Tile label="Job Status"><div style={fieldIn}>{job?.status ? job.status.replace(/_/g, ' ') : jobId ? 'linked' : 'no job yet'}</div></Tile>
+          <Tile label="Install Date" kind="manual"><input type="date" style={fieldIn} value={pkg.confirmed_job_date || ''} onChange={(e) => setPkg({ ...pkg, confirmed_job_date: e.target.value })} /></Tile>
+        </div>
       </StepCard>
 
-      {/* STEP 3 — AHRI verify + certificate */}
+      {/* STEP 3 — AHRI verification / certificate */}
       <StepCard n={3} current={cur} title="AHRI Verification / Certificate" onNext={() => advance(4)} saving={saving}>
-        <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={AHRI_URL} target="_blank" rel="noreferrer">Open AHRI Directory ↗</a>
         {permits.map((pm) => (
-          <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10, display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <div style={{ fontWeight: 700, fontSize: 13 }}>{pm.system_label}</div>
-            <div style={{ width: 160 }}><label style={L}>AHRI #</label><input style={I} value={pm.act_ahri || ''} onChange={(e) => setPermitLocal(pm.id, { act_ahri: e.target.value })} onBlur={() => savePermit(pm.id, { act_ahri: pm.act_ahri || null })} /></div>
-            {pm.ahri_cert_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.ahri_cert_path, 'ahri.pdf')}>View cert ↓</button>}
-            <label className="logout-button" style={{ fontSize: 12, cursor: 'pointer' }}>{pm.ahri_cert_path ? 'Replace cert' : 'Upload AHRI cert'}<input type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(e) => e.target.files[0] && uploadDoc(pm, 'ahri', e.target.files[0], 'ahri_cert_path')} /></label>
+          <div key={pm.id} style={{ marginBottom: multi ? 12 : 0 }}>
+            {multi && <div style={sysLabel}>{pm.system_label}</div>}
+            <div style={grid6}>
+              <Tile label="AHRI #">{pIn(pm, 'act_ahri', 'req_ahri')}</Tile>
+              <TileButton label="Open AHRI Directory" kind="agent" href={AHRI_URL} />
+              <TileButton label={pm.ahri_cert_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'ahri', f, 'ahri_cert_path')} done={!!pm.ahri_cert_path} />
+              <TileButton label="Show in window" kind="manual" disabled={!pm.ahri_cert_path} onClick={() => showDoc(pm.ahri_cert_path, `AHRI certificate — ${pm.system_label || ''}`)} />
+            </div>
           </div>
         ))}
       </StepCard>
 
-      {/* STEP 4 — Property appraiser */}
-      <StepCard n={4} current={cur} title="Property Appraiser / Property Card"
-        onNext={async () => { await saveProperty({ parcel_number: property.parcel_number || null, legal_sec: property.legal_sec || null, legal_twp: property.legal_twp || null, legal_rge: property.legal_rge || null, legal_unit: property.legal_unit || null, legal_blk: property.legal_blk || null, legal_lot: property.legal_lot || null, subdivision: property.subdivision || null, appraiser_owner_name: property.appraiser_owner_name || null, appraiser_owner_address: property.appraiser_owner_address || null, appraiser_owner_phone: property.appraiser_owner_phone || null, appraiser_owner_email: property.appraiser_owner_email || null, legal_description: property.legal_description || null, year_built: property.year_built ? Number(property.year_built) || null : null, heated_sqft: property.heated_sqft ? Number(property.heated_sqft) || null : null, land_use: property.land_use || null }); setCardRead(null); advance(5) }} saving={saving}>
-        {county?.property_appraiser_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={linkUrl(county.property_appraiser_url)} target="_blank" rel="noreferrer">Open {county.name} Appraiser ↗</a>}
+      {/* STEP 4 — Property appraiser / property card */}
+      <StepCard n={4} current={cur} title="Property Appraiser / Property Card" saving={saving}
+        subtitle={cardBusy ? 'Quincy is reading the property card…' : cardRead ? `Quincy filled ${cardRead.filled.size} boxes from the card${cardRead.unsure.size ? '; amber boxes need a second look' : ''}.${cardRead.note ? ' ' + cardRead.note : ''}` : 'Save the property card to Journey and Quincy fills in the boxes. Drop it anywhere on this step.'}
+        onNext={async () => { await saveProperty({ prime_key: property.prime_key || null, parcel_number: property.parcel_number || null, legal_sec: property.legal_sec || null, legal_twp: property.legal_twp || null, legal_rge: property.legal_rge || null, legal_unit: property.legal_unit || null, legal_blk: property.legal_blk || null, legal_lot: property.legal_lot || null, plat_book: property.plat_book || null, plat_page: property.plat_page || null, subdivision: property.subdivision || null, appraiser_owner_name: property.appraiser_owner_name || null, appraiser_owner_address: property.appraiser_owner_address || null, appraiser_owner_csz: property.appraiser_owner_csz || null, appraiser_owner_phone: property.appraiser_owner_phone || null, appraiser_owner_email: property.appraiser_owner_email || null, legal_description: property.legal_description || null, year_built: property.year_built ? Number(property.year_built) || null : null, heated_sqft: property.heated_sqft ? Number(property.heated_sqft) || null : null, land_use: property.land_use || null }); setCardRead(null); advance(5) }}>
         {property ? (
-          <>
-            <div
-              onDragOver={(e) => { e.preventDefault(); setCardDrag(true) }}
-              onDragLeave={() => setCardDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setCardDrag(false); readPropertyCard(e.dataTransfer.files?.[0]) }}
-              style={{ marginTop: 10, padding: '12px 14px', borderRadius: 10, border: `2px dashed ${cardDrag ? '#2E6FB5' : '#B9CBE0'}`, background: cardDrag ? '#EAF2FB' : '#F7FAFD', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13, color: '#22324D', flex: 1, minWidth: 240 }}>
-                {cardBusy ? <b>Quincy is reading the property card…</b>
-                  : <><b>Drop the property card here</b> (PDF or a picture) and Quincy fills in the boxes below. Check them, then Next saves.</>}
-              </span>
-              <label className="logout-button" style={{ fontSize: 12, cursor: cardBusy ? 'default' : 'pointer' }}>Choose file<input type="file" accept="application/pdf,image/*" style={{ display: 'none' }} disabled={cardBusy} onChange={(e) => { readPropertyCard(e.target.files?.[0]); e.target.value = '' }} /></label>
-              {property.property_card_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={viewPropertyCard}>View property card ↗</button>}
+          <div onDragOver={(e) => { e.preventDefault(); setCardDrag(true) }} onDragLeave={() => setCardDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setCardDrag(false); readPropertyCard(e.dataTransfer.files?.[0]) }}
+            style={{ borderRadius: 8, outline: cardDrag ? '3px dashed #fff' : 'none', outlineOffset: 6 }}>
+            <div style={{ ...grid6, marginBottom: 14 }}>
+              <TileButton label={county ? `${county.name} Appraiser website` : 'Appraiser website'} kind="agent" href={county?.property_appraiser_url ? linkUrl(county.property_appraiser_url) : undefined} disabled={!county?.property_appraiser_url} />
+              <TileButton label={cardBusy ? 'Quincy is reading…' : property.property_card_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf,image/*" disabled={cardBusy} onFile={readPropertyCard} done={!!property.property_card_path} />
+              <TileButton label="Show in window" kind="manual" disabled={!property.property_card_path} onClick={viewPropertyCard} />
             </div>
-            {cardErr && <div style={{ marginTop: 6, fontSize: 12.5, color: '#B42318' }}>{cardErr}</div>}
-            {cardRead && (
-              <div style={{ marginTop: 6, fontSize: 12.5, color: '#22324D' }}>
-                Quincy filled {cardRead.filled.size} {cardRead.filled.size === 1 ? 'box' : 'boxes'} (light blue).
-                {cardRead.unsure.size > 0 && <> <span style={{ background: '#FFF4D6', padding: '0 4px', borderRadius: 4 }}>Amber</span> = please double-check against the card.</>}
-                {cardRead.note && <> {cardRead.note}</>}
-              </div>
-            )}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <div style={{ width: 180 }}><label style={L}>Parcel #</label><input style={cardStyle('parcel_number')} value={property.parcel_number || ''} onChange={(e) => editProp('parcel_number', e.target.value)} /></div>
-              <div style={{ flex: 1, minWidth: 220 }}><label style={L}>Subdivision</label><input style={cardStyle('subdivision')} value={property.subdivision || ''} onChange={(e) => editProp('subdivision', e.target.value)} /></div>
+            {cardErr && <div style={{ background: '#FDECEC', color: '#9B1C1C', borderRadius: 8, padding: '7px 12px', marginBottom: 12, fontSize: 13 }}>{cardErr}</div>}
+            <div style={grid6}>
+              {PT('Prime Key', 'prime_key')}
+              {PT('Parcel #', 'parcel_number')}
+              {PT('Property Owner', 'appraiser_owner_name')}
+              {PT('Owner Address', 'appraiser_owner_address')}
+              {PT('Owner City, State, Zip', 'appraiser_owner_csz')}
+              {PT('Subdivision', 'subdivision')}
+              {PT('Sec', 'legal_sec')}
+              {PT('Twp', 'legal_twp')}
+              {PT('Rge', 'legal_rge')}
+              {PT('Plat Book', 'plat_book')}
+              {PT('Page', 'plat_page')}
+              {PT('Lot', 'legal_lot')}
+              {PT('Block', 'legal_blk')}
+              {PT('Unit', 'legal_unit')}
+              {PT('Year Built', 'year_built', { input: { inputMode: 'numeric' } })}
+              {PT('Heated Sq Ft', 'heated_sqft', { input: { inputMode: 'numeric' } })}
+              {PT('Land Use', 'land_use', { span: 2 })}
+              <Tile label="Legal Description" kind="agent" warn={cardWarn('legal_description')} span={6}>
+                <textarea style={{ ...fieldIn, textAlign: 'left', fontWeight: 600, minHeight: 40, resize: 'vertical' }} value={property.legal_description || ''} onChange={(e) => editProp('legal_description', e.target.value)} placeholder="—" />
+              </Tile>
+              <Tile label="Owner Phone (if not the customer)" kind="manual" span={2}><input style={fieldIn} value={property.appraiser_owner_phone || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_phone: e.target.value })} placeholder="—" /></Tile>
+              <Tile label="Owner Email (if not the customer)" kind="manual" span={2}><input style={fieldIn} value={property.appraiser_owner_email || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_email: e.target.value })} placeholder="—" /></Tile>
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              {['legal_sec','legal_twp','legal_rge','legal_unit','legal_blk','legal_lot'].map((f) => (
-                <div key={f} style={{ width: 70 }}><label style={L}>{f.replace('legal_','').toUpperCase()}</label><input style={cardStyle(f)} value={property[f] || ''} onChange={(e) => editProp(f, e.target.value)} /></div>
-              ))}
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <label style={L}>Full legal description</label>
-              <textarea style={{ ...cardStyle('legal_description'), minHeight: 54, resize: 'vertical', fontFamily: 'inherit' }} value={property.legal_description || ''} onChange={(e) => editProp('legal_description', e.target.value)} />
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner name (if not the customer)</label><input style={cardStyle('appraiser_owner_name')} value={property.appraiser_owner_name || ''} onChange={(e) => editProp('appraiser_owner_name', e.target.value)} /></div>
-              <div style={{ flex: 1, minWidth: 200 }}><label style={L}>Owner address</label><input style={cardStyle('appraiser_owner_address')} value={property.appraiser_owner_address || ''} onChange={(e) => editProp('appraiser_owner_address', e.target.value)} /></div>
-              <div style={{ width: 140 }}><label style={L}>Owner phone</label><input style={I} value={property.appraiser_owner_phone || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_phone: e.target.value })} /></div>
-              <div style={{ minWidth: 180 }}><label style={L}>Owner email</label><input style={I} value={property.appraiser_owner_email || ''} onChange={(e) => setProperty({ ...property, appraiser_owner_email: e.target.value })} /></div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              <div style={{ width: 110 }}><label style={L}>Year built</label><input style={cardStyle('year_built')} value={property.year_built || ''} onChange={(e) => editProp('year_built', e.target.value.replace(/[^\d]/g, ''))} /></div>
-              <div style={{ width: 130 }}><label style={L}>Heated sq ft</label><input style={cardStyle('heated_sqft')} value={property.heated_sqft || ''} onChange={(e) => editProp('heated_sqft', e.target.value.replace(/[^\d]/g, ''))} /></div>
-              <div style={{ flex: 1, minWidth: 220 }}><label style={L}>Land use</label><input style={cardStyle('land_use')} value={property.land_use || ''} onChange={(e) => editProp('land_use', e.target.value)} /></div>
-            </div>
-          </>
-        ) : <p style={{ color: 'var(--mist)' }}>No property on the estimate.</p>}
+          </div>
+        ) : <p style={{ color: '#fff' }}>No property on the estimate.</p>}
       </StepCard>
 
       {/* STEP 5 — Apply for permit */}
       <StepCard n={5} current={cur} title="Apply for Permit" onNext={() => advance(6)} saving={saving}>
-        {authority ? (
-          <div style={{ fontSize: 12.5, color: 'var(--mist)', marginBottom: 8 }}>
-            <strong style={{ color: 'var(--ink)' }}>{authority.name}</strong> · {authority.phone}{authority.phone_extension ? ' x' + authority.phone_extension : ''} · {authority.email || 'no email'}
-          </div>
-        ) : <p style={{ color: '#C0392B', fontSize: 13 }}>No building authority set on the estimate.</p>}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-          {authority?.online_form_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={linkUrl(authority.online_form_url)} target="_blank" rel="noreferrer">Online form ↗</a>}
-          {authority?.blank_form_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={async () => { const { data } = supabase.storage.from('org-logos').getPublicUrl(authority.blank_form_path, { download: authority.blank_form_name || 'application.pdf' }); window.open(data.publicUrl, '_blank') }}>Download blank ↓</button>}
-          <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={SEJDA_URL} target="_blank" rel="noreferrer">Open PDF filler (Sejda) ↗</a>
+        <div style={grid6}>
+          <Tile label="Building Authority">
+            <div style={{ ...fieldIn, fontSize: 12.5 }}>{authority ? authority.name : 'None set'}</div>
+            {authority?.phone && <a href={`tel:${authority.phone}`} style={{ ...fieldIn, fontSize: 11.5, fontWeight: 600, textDecoration: 'none' }}>{authority.phone}{authority.phone_extension ? ' x' + authority.phone_extension : ''}</a>}
+          </Tile>
+          <Tile label="Blank PDF or Website Form">
+            {formChoices.length === 0
+              ? <Link to="/permit-forms" style={{ ...fieldIn, fontSize: 12, textDecoration: 'underline' }}>Add a form</Link>
+              : <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                  <select style={{ ...fieldIn, cursor: 'pointer', fontSize: 12.5 }} value={formChoice} onChange={(e) => setPkg({ ...pkg, _formChoice: e.target.value })}>
+                    {formChoices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                  </select>
+                  <button type="button" onClick={openApplicationForm} style={{ border: `1.5px solid ${NAVY}`, background: '#fff', borderRadius: 6, fontWeight: 800, fontSize: 11, padding: '2px 6px', cursor: 'pointer', color: NAVY }}>Open</button>
+                </div>}
+          </Tile>
+          <TileButton label={pkg.application_sent_at ? `Emailed ${fmtDate(pkg.application_sent_at)}` : authority?.email ? 'Email package' : 'No authority email'} kind="agent"
+            disabled={saving || !authority?.email || !permits.some((pm) => pm.application_doc_path)}
+            onClick={() => callAction('authority', 'Application package emailed to the building authority.')} done={!!pkg.application_sent_at} />
         </div>
         {permits.map((pm) => (
-          <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{pm.system_label}</span>
-            {pm.application_doc_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.application_doc_path, 'application.pdf')}>View ↓</button>}
-            <label className="logout-button" style={{ fontSize: 12, cursor: 'pointer' }}>{pm.application_doc_path ? 'Replace application' : 'Upload completed application'}<input type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(e) => e.target.files[0] && uploadDoc(pm, 'application', e.target.files[0], 'application_doc_path')} /></label>
+          <div key={pm.id} style={{ marginTop: 14 }}>
+            <div style={sysLabel}>Completed application{multi ? ` — ${pm.system_label}` : ''}</div>
+            <div style={grid6}>
+              <TileButton label={pm.application_doc_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'application', f, 'application_doc_path')} done={!!pm.application_doc_path} />
+              <TileButton label="Show in window" kind="manual" disabled={!pm.application_doc_path} onClick={() => showDoc(pm.application_doc_path, `Permit application — ${pm.system_label || ''}`)} />
+            </div>
           </div>
         ))}
-        <p style={{ fontSize: 11.5, color: 'var(--mist)', marginTop: 8 }}>Upload each completed application here. The full package is emailed to the building authority in Step 8.</p>
       </StepCard>
 
-      {/* STEP 6 — Apply for NOC */}
+      {/* STEP 6 — Notice of Commencement (filed per county) */}
       <StepCard n={6} current={cur} title="Apply for Notice of Commencement" onNext={() => advance(7)} saving={saving}>
         {(() => {
           const total = Number(estimate?.job_total || 0)
           const byPrice = total >= nocThreshold
           const nocRequired = byPrice || !!authority?.noc_required
-          if (!nocRequired) return <p style={{ color: 'var(--mist)', fontSize: 13, margin: 0 }}>Estimate {money(total)} is below the {money(nocThreshold)} Florida threshold, so a Notice of Commencement isn’t required. Skip to the next step.</p>
-          const multi = permits.length > 1
+          if (!nocRequired) return <div style={{ color: '#fff', fontSize: 14 }}>Estimate {money(total)} is below the {money(nocThreshold)} threshold, so a Notice of Commencement isn’t required. Confirm to move on.</div>
           const anyNoc = permits.some((pm) => pm.noc_doc_path)
+          const recorder = county?.recorder_vendor_id ? (vendors.find((v) => v.id === county.recorder_vendor_id)?.name || '') : ''
           return (
             <>
-              <p style={{ fontSize: 12.5, margin: '0 0 8px', fontWeight: 600, color: byPrice ? '#B8860B' : 'var(--mist)' }}>{byPrice ? `Estimate ${money(total)} is at or above the ${money(nocThreshold)} threshold — a Notice of Commencement is required.` : 'This authority requires a Notice of Commencement regardless of price.'}{multi ? ' A NOC is tracked per system.' : ''}</p>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                {authority?.noc_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={linkUrl(authority.noc_url)} target="_blank" rel="noreferrer">NOC form ↗</a>}
-                <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={SEJDA_URL} target="_blank" rel="noreferrer">Open PDF filler ↗</a>
+              <div style={{ color: '#fff', fontSize: 13.5, marginBottom: 12, fontWeight: 600 }}>{byPrice ? `Estimate ${money(total)} is at or above the ${money(nocThreshold)} threshold, so a Notice of Commencement is required.` : 'This authority requires a Notice of Commencement regardless of price.'}</div>
+              <div style={{ ...grid6, marginBottom: 12 }}>
+                <TileButton label={county?.noc_form_path ? `Blank NOC — ${county.name}` : 'No blank NOC yet'} kind="agent" disabled={!county?.noc_form_path}
+                  onClick={() => { const { data } = supabase.storage.from('org-logos').getPublicUrl(county.noc_form_path); if (data?.publicUrl) setViewer({ url: data.publicUrl, title: `${county.name} County — blank Notice of Commencement` }) }} />
+                <Tile label="Recorder"><div style={{ ...fieldIn, fontSize: 12.5 }}>{recorder || 'None set on county'}</div></Tile>
+                <TileButton label={`Send ${multi ? 'all NOCs' : 'NOC'} to recorder`} kind="agent" disabled={saving || !anyNoc || !recorder} onClick={() => callAction('recorder', 'NOC emailed to the recorder for recording.')} done={permits.some((pm) => pm.noc_sent_at)} />
               </div>
               {permits.map((pm) => (
-                <div key={pm.id} style={{ borderTop: multi ? '1px solid var(--border)' : 'none', paddingTop: multi ? 10 : 0, marginTop: multi ? 10 : 0 }}>
-                  {multi && <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>{pm.system_label || 'System'}</div>}
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                    <div style={{ width: 170 }}><label style={L}>Date notarized</label><input style={I} type="date" value={pm.noc_notarized_date || ''} onChange={(e) => setPermitLocal(pm.id, { noc_notarized_date: e.target.value })} onBlur={() => savePermit(pm.id, { noc_notarized_date: pm.noc_notarized_date || null })} /></div>
-                    {pm.noc_doc_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.noc_doc_path, 'noc.pdf')}>View NOC ↓</button>}
-                    <label className="logout-button" style={{ fontSize: 12, cursor: 'pointer' }}>{pm.noc_doc_path ? 'Replace NOC' : 'Upload notarized NOC'}<input type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(e) => e.target.files[0] && uploadDoc(pm, 'noc', e.target.files[0], 'noc_doc_path')} /></label>
-                    {pm.noc_sent_at && <span style={{ fontSize: 12, color: '#1a7f37' }}>Sent to recorder {new Date(pm.noc_sent_at).toLocaleDateString()}</span>}
+                <div key={pm.id} style={{ marginBottom: multi ? 12 : 0 }}>
+                  {multi && <div style={sysLabel}>{pm.system_label}</div>}
+                  <div style={grid6}>
+                    <Tile label="Date Notarized" kind="manual">{pIn(pm, 'noc_notarized_date', null, { type: 'date' })}</Tile>
+                    <TileButton label={pm.noc_doc_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'noc', f, 'noc_doc_path')} done={!!pm.noc_doc_path} />
+                    <TileButton label="Show in window" kind="manual" disabled={!pm.noc_doc_path} onClick={() => showDoc(pm.noc_doc_path, `Notice of Commencement — ${pm.system_label || ''}`)} />
+                    {pm.noc_sent_at && <Tile label="Sent to Recorder"><div style={fieldIn}>{fmtDate(pm.noc_sent_at)}</div></Tile>}
                   </div>
                 </div>
               ))}
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: 'var(--mist)' }}>Recorder: {county?.recorder_vendor_id ? (vendors.find((v) => v.id === county.recorder_vendor_id)?.name || '—') : 'none set on county'}</span>
-                <button className="auth-button" style={{ width: 'auto', fontSize: 12, padding: '6px 14px' }} disabled={saving || !anyNoc} onClick={() => callAction('recorder', 'NOC emailed to the recorder for recording.')}>Send {multi ? 'all NOCs' : 'NOC'} to recorder</button>
-              </div>
             </>
           )
         })()}
@@ -463,60 +539,50 @@ export default function PermitWorkflow({ profile }) {
       {/* STEP 7 — Receive & record permit */}
       <StepCard n={7} current={cur} title="Receive & Record Permit" onNext={() => advance(8)} saving={saving}>
         {permits.map((pm) => (
-          <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{pm.system_label}</span>
-            <div style={{ width: 160 }}><label style={L}>Date received</label><input style={I} type="date" value={pm.permit_received_date || ''} onChange={(e) => setPermitLocal(pm.id, { permit_received_date: e.target.value })} onBlur={() => savePermit(pm.id, { permit_received_date: pm.permit_received_date || null })} /></div>
-            <div style={{ width: 160 }}><label style={L}>Permit #</label><input style={I} value={pm.permit_number || ''} onChange={(e) => setPermitLocal(pm.id, { permit_number: e.target.value })} onBlur={() => savePermit(pm.id, { permit_number: pm.permit_number || null })} /></div>
-            {pm.permit_doc_path && <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.permit_doc_path, 'permit.pdf')}>View ↓</button>}
-            <label className="logout-button" style={{ fontSize: 12, cursor: 'pointer' }}>{pm.permit_doc_path ? 'Replace permit' : 'Upload permit'}<input type="file" accept="application/pdf" style={{ display: 'none' }} onChange={(e) => e.target.files[0] && uploadDoc(pm, 'permit', e.target.files[0], 'permit_doc_path')} /></label>
+          <div key={pm.id} style={{ marginBottom: multi ? 12 : 0 }}>
+            {multi && <div style={sysLabel}>{pm.system_label}</div>}
+            <div style={grid6}>
+              <Tile label="Date Filed"><div style={fieldIn}>{fmtDate(pm.application_date || pkg.application_sent_at) || '—'}</div></Tile>
+              <Tile label="Date Received">{pIn(pm, 'permit_received_date', null, { type: 'date' })}</Tile>
+              <Tile label="Permit #" kind="manual">{pIn(pm, 'permit_number')}</Tile>
+              <TileButton label={pm.permit_doc_path ? 'Replace in Journey' : 'Save to Journey'} kind="manual" file accept="application/pdf" onFile={(f) => uploadDoc(pm, 'permit', f, 'permit_doc_path')} done={!!pm.permit_doc_path} />
+              <TileButton label="Show in window" kind="manual" disabled={!pm.permit_doc_path} onClick={() => showDoc(pm.permit_doc_path, `Permit — ${pm.system_label || ''}`)} />
+              <TileButton label="Print" kind="manual" disabled={!pm.permit_doc_path} onClick={() => viewDoc(pm.permit_doc_path)} />
+            </div>
           </div>
         ))}
       </StepCard>
 
-      {/* STEP 8 — Print & send to job */}
-      <StepCard n={8} current={cur} title="Print Permit / AHRI — Send to Job" onNext={async () => { await supabase.from('permit_packages').update({ current_step: 8, updated_at: new Date().toISOString() }).eq('id', pkg.id); alert('Permit package prep complete. It will appear for inspection once the install is completed.'); nav('/permits') }} saving={saving} nextLabel="Finish prep">
+      {/* STEP 8 — Print for the job; Confirm files everything to the customer's record */}
+      <StepCard n={8} current={cur} title="Print Permit & AHRI for the Job" onNext={finishPrep} saving={saving} nextLabel="Confirm & Finish Prep"
+        subtitle={pkg.copied_to_permanent_at ? `Filed to the customer's record ${fmtDate(pkg.copied_to_permanent_at)}.` : 'Confirming files the permit and AHRI on the customer\'s record (the AHRI also shows in their Customer App).'}>
         {permits.map((pm) => (
-          <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{pm.system_label}</span>
-            {pm.permit_doc_path ? <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.permit_doc_path, 'permit.pdf')}>Print permit ↗</button> : <span style={{ fontSize: 12, color: 'var(--mist)' }}>no permit doc</span>}
-            {pm.ahri_cert_path ? <button className="logout-button" style={{ fontSize: 12 }} onClick={() => viewDoc(pm.ahri_cert_path, 'ahri.pdf')}>Print AHRI ↗</button> : <span style={{ fontSize: 12, color: 'var(--mist)' }}>no AHRI cert</span>}
+          <div key={pm.id} style={{ marginBottom: multi ? 12 : 0 }}>
+            {multi && <div style={sysLabel}>{pm.system_label}</div>}
+            <div style={grid6}>
+              <TileButton label="Print Permit" kind="manual" disabled={!pm.permit_doc_path} onClick={() => viewDoc(pm.permit_doc_path)} />
+              <TileButton label="Print AHRI" kind="manual" disabled={!pm.ahri_cert_path} onClick={() => viewDoc(pm.ahri_cert_path)} />
+            </div>
           </div>
         ))}
-        <div style={{ borderTop: '1px solid var(--border)', marginTop: 14, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button className="auth-button" style={{ width: 'auto', fontSize: 12, padding: '7px 16px' }} disabled={saving || !authority?.email} onClick={() => callAction('authority', 'Application package emailed to the building authority.')}>Email package to {authority?.name || 'authority'}</button>
-            {!authority?.email && <span style={{ fontSize: 12, color: '#B8860B' }}>No authority email on file — add one on Building Authorities.</span>}
-            {pkg.application_sent_at && <span style={{ fontSize: 12, color: '#1a7f37' }}>Emailed {new Date(pkg.application_sent_at).toLocaleDateString()}</span>}
-          </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button className="auth-button" style={{ width: 'auto', fontSize: 12, padding: '7px 16px' }} disabled={saving} onClick={() => callAction('archive', 'Permit documents filed to the customer record.')}>Copy to permanent record</button>
-            <span style={{ fontSize: 11.5, color: 'var(--mist)', maxWidth: 360 }}>Files the permit + AHRI (+ NOC) onto the customer & property so they live permanently. The temp package is auto-purged 30 days after this.</span>
-            {pkg.copied_to_permanent_at && <span style={{ fontSize: 12, color: '#1a7f37' }}>Filed {new Date(pkg.copied_to_permanent_at).toLocaleDateString()}</span>}
-          </div>
-        </div>
       </StepCard>
 
-      {/* STEP 9 — Inspections (separate; only after the install is completed) */}
-      <div className="section-card" style={{ padding: 16, marginBottom: 14, marginTop: 22, borderTop: '3px solid var(--border)' }}>
-        <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Step 9: Schedule Inspections</h3>
+      {/* STEP 9 — Schedule inspections (opens once the install is complete) */}
+      <section style={{ background: BLUE, borderRadius: 6, padding: '16px 18px 18px', marginBottom: 20, boxShadow: '0 4px 14px rgba(15,42,68,.18)' }}>
+        <h3 style={{ margin: '0 0 14px', fontSize: 19, fontWeight: 800, color: '#fff' }}>Step 9: Schedule Inspections</h3>
         {!(job?.status === 'completed' || pkg?.install_completed_at) ? (
-          <div>
-            <p style={{ color: 'var(--mist)', fontSize: 13, margin: '0 0 10px' }}>Inspections open once the install is complete{job ? ` — install job ${job.job_number} is currently "${job.status || 'unknown'}"` : ' (no linked install job on this estimate)'}. When the equipment is installed, mark it complete to schedule inspections.</p>
-            <button className="auth-button" style={{ width: 'auto', fontSize: 13, padding: '6px 16px' }} disabled={saving} onClick={markInstallComplete}>Mark install complete</button>
-          </div>
+          <>
+            <div style={{ color: '#DCEBFA', fontSize: 13, marginBottom: 12 }}>Inspections open once the install is complete{job ? ` (install job ${job.job_number} is "${job.status || 'unknown'}")` : ''}.</div>
+            <div style={grid6}><TileButton label="Mark install complete" kind="manual" disabled={saving} onClick={markInstallComplete} /></div>
+          </>
         ) : (
           <>
             {pkg?.install_completed_at && job?.status !== 'completed' && (
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8, fontSize: 12, color: 'var(--mist)' }}>
-                <span>Install marked complete {new Date(pkg.install_completed_at).toLocaleDateString()} (permitting only)</span>
-                <button className="logout-button" style={{ fontSize: 11, padding: '2px 8px' }} disabled={saving} onClick={undoInstallComplete}>Undo</button>
-              </div>
+              <div style={{ color: '#DCEBFA', fontSize: 12.5, marginBottom: 10 }}>Install marked complete {fmtDate(pkg.install_completed_at)} (permitting only). <button type="button" onClick={undoInstallComplete} disabled={saving} style={{ background: 'none', border: 'none', color: '#fff', textDecoration: 'underline', cursor: 'pointer', fontSize: 12.5 }}>Undo</button></div>
             )}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-              {authority?.inspection_scheduling_url && <a className="logout-button" style={{ textDecoration: 'none', fontSize: 12 }} href={linkUrl(authority.inspection_scheduling_url)} target="_blank" rel="noreferrer">Schedule inspection online ↗</a>}
-              {authority?.inspection_scheduling_phone
-                ? <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>Call to schedule inspection: {authority.inspection_scheduling_phone}</span>
-                : authority?.phone && <span style={{ fontSize: 12, color: 'var(--mist)' }}>or call {authority.phone}{authority.phone_extension ? ' x' + authority.phone_extension : ''}</span>}
+            <div style={{ ...grid6, marginBottom: 12 }}>
+              <TileButton label={authority?.inspection_scheduling_url ? `${authority?.name || 'Authority'} — schedule online` : (authority?.name || 'Inspection authority')} kind="agent" href={authority?.inspection_scheduling_url ? linkUrl(authority.inspection_scheduling_url) : undefined} disabled={!authority?.inspection_scheduling_url} span={2} />
+              {(() => { const ph = authority?.inspection_scheduling_phone || authority?.phone; return <TileButton label={ph ? `Inspections: ${ph}` : 'No inspection phone'} kind="agent" href={ph ? `tel:${ph}` : undefined} disabled={!ph} /> })()}
             </div>
             {permits.map((pm) => {
               const rows = inspections.filter((i) => i.permit_id === pm.id)
@@ -524,34 +590,30 @@ export default function PermitWorkflow({ profile }) {
               const pending = rows.find((r) => r.result === 'pending')
               const lastFailed = rows.length > 0 && rows[rows.length - 1].result === 'fail'
               return (
-                <div key={pm.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10 }}>
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>{pm.system_label} · Permit {pm.permit_number || '—'} {passed && <span style={{ color: '#1a7f37' }}>· PASSED ✓</span>}</div>
-                  {rows.map((r, idx) => (
-                    <div key={r.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6, fontSize: 13 }}>
-                      <span style={{ color: 'var(--mist)', width: 90 }}>{r.is_reschedule ? 'Re-sched' : 'Scheduled'}</span>
-                      <span>{r.scheduled_date || '—'}</span>
-                      {r.result === 'pending' ? (
-                        <>
-                          <button className="auth-button" style={{ width: 'auto', fontSize: 12, padding: '3px 12px' }} disabled={saving} onClick={() => setInspectionResult(r, 'pass')}>Pass</button>
-                          <button className="logout-button" style={{ fontSize: 12, padding: '3px 12px', color: '#B00020', borderColor: '#F0B4B4' }} disabled={saving} onClick={() => setInspectionResult(r, 'fail')}>Fail</button>
-                        </>
-                      ) : (
-                        <span style={{ fontWeight: 700, color: r.result === 'pass' ? '#1a7f37' : '#C0392B' }}>{r.result === 'pass' ? 'PASS' : 'FAIL'}</span>
-                      )}
-                    </div>
-                  ))}
-                  {!passed && !pending && (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 8 }}>
-                      <div style={{ width: 170 }}><label style={L}>{lastFailed ? 'Re-schedule date' : 'Schedule date'}</label><input style={I} type="date" id={`insp-${pm.id}`} /></div>
-                      <button className="logout-button" style={{ fontSize: 12 }} disabled={saving} onClick={() => scheduleInspection(pm, document.getElementById(`insp-${pm.id}`).value, lastFailed)}>{lastFailed ? 'Re-schedule' : 'Schedule'}</button>
-                    </div>
-                  )}
+                <div key={pm.id} style={{ marginBottom: 12 }}>
+                  <div style={sysLabel}>{pm.system_label} · Permit {pm.permit_number || '—'} {passed && <span style={{ color: '#BFF5C9' }}>· PASSED ✓</span>}</div>
+                  <div style={grid6}>
+                    {rows.map((r) => (
+                      <Tile key={r.id} label={r.is_reschedule ? 'Re-inspection' : 'Date Scheduled'} kind="agent">
+                        <div style={fieldIn}>{fmtDate(r.scheduled_date) || '—'}{r.result !== 'pending' && <span style={{ color: r.result === 'pass' ? '#157F3B' : '#B42318' }}> · {r.result === 'pass' ? 'PASS' : 'FAIL'}</span>}</div>
+                      </Tile>
+                    ))}
+                    {pending && <>
+                      <TileButton label="Pass" kind="manual" disabled={saving} onClick={() => setInspectionResult(pending, 'pass')} />
+                      <TileButton label="Fail" kind="manual" disabled={saving} onClick={() => setInspectionResult(pending, 'fail')} />
+                    </>}
+                    {!passed && !pending && (
+                      <Tile label={lastFailed ? 'New date (re-inspection)' : 'Date Scheduled'} kind="agent">
+                        <input type="date" style={fieldIn} onBlur={(e) => { const v = e.target.value; if (v && Number(v.slice(0, 4)) >= 2000) scheduleInspection(pm, v, lastFailed) }} title="Pick the date, then click away to schedule it" />
+                      </Tile>
+                    )}
+                  </div>
                 </div>
               )
             })}
           </>
         )}
-      </div>
+      </section>
     </div>
   )
 }

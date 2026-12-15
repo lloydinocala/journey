@@ -82,7 +82,7 @@ export default function BuildingAuthorities({ profile }) {
       id = data.id
     }
     if (pdfFile && id) {
-      const path = `permit-forms/${selectedOrg}/${id}.pdf`
+      const path = `${selectedOrg}/permit-forms/${id}.pdf` // company folder first, so office admins can save it
       const up = await supabase.storage.from('org-logos').upload(path, pdfFile, { upsert: true, contentType: 'application/pdf' })
       if (!up.error) await supabase.from('building_authorities').update({ blank_form_path: path, blank_form_name: pdfFile.name }).eq('id', id)
     }

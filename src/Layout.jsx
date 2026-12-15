@@ -43,7 +43,7 @@ const PAGE_TITLES = {
   '/inventory-central': 'Inventory Central', '/workforce': 'WorkForce', '/elements': 'Inventory',
   '/fleet': 'Fleet', '/refrigerant': '608 Compliance', '/supplies': 'Supplies', '/tools': 'Tools',
   '/rewards': 'Human Resources', '/marketing': 'Marketing', '/permits': 'Permits',
-  '/building-authorities': 'Building Authorities', '/warranty-registrations': 'Warranty Registrations',
+  '/building-authorities': 'Building Authorities', '/permit-forms': 'Permit & NOC Forms', '/warranty-registrations': 'Warranty Registrations',
   '/import': 'Data Station', '/pricebook': 'Res Flat Rate Pricebook', '/pricebook-commercial': 'Comm Flat Rate Pricebook', '/pricebook-duct-cleaning': 'Duct Cleaning Pricebook', '/systems-pricebook': 'Res Systems Pricebook', '/time-and-materials': 'Time & Materials', '/filter-pricebook': 'Filter Pricebook',
   '/needs-rescheduling': 'Needs Rescheduling', '/agent-inbox': 'Agent Inbox', '/lead-board': 'Lead Board', '/analyst': 'Quincy Analyst', '/referrals': 'Referrals', '/mail': 'Inbox', '/team-communications': 'Team Communications', '/settings': 'Settings', '/team': 'Team', '/roles': 'Roles & Tags', '/time-clock': 'Time Clock',
   '/payroll': 'Payroll Capture', '/session-log': 'Sign-In Log',
@@ -157,6 +157,7 @@ const MAINT_PAGES = [
 const PERMIT_PAGES = [
   { label: 'Permits', path: '/permits' },
   { label: 'Building Authorities', path: '/building-authorities' },
+  { label: 'Permit & NOC Forms', path: '/permit-forms' },
   { label: 'Warranty Registrations', path: '/warranty-registrations' },
   { label: 'Warranty Registration Links', path: '/warranty-registration-links' },
 ]
