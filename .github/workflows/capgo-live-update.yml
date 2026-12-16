@@ -1,0 +1,30 @@
+# Live updates for the Journey field app on phones (iPhone + Android).
+# Every push to main builds the app screens and sends them to Capgo. Phones download the new
+# version in the background and switch to it the next time the app is closed and reopened.
+name: Capgo live update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: capgo-live-update
+  cancel-in-progress: true
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      # Same public browser key the website already uses (it is visible in the site's own code).
+      VITE_GOOGLE_MAPS_API_KEY: AIzaSyBpgPG949IRv_nCoBBijWdWAwhnUrTDoLU
+      VITE_GOOGLE_MAPS_KEY: AIzaSyBpgPG949IRv_nCoBBijWdWAwhnUrTDoLU
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Upload to Capgo
+        run: npx --yes @capgo/cli@latest bundle upload com.ventexiq.journey --apikey "${{ secrets.CAPGO_API_KEY }}" --channel production --bundle "1.${{ github.run_number }}.0"
