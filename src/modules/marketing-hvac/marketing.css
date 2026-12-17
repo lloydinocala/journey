@@ -103,3 +103,24 @@
 .mkt .note { font-size:12px; color:var(--ink-2); background:var(--amber-soft); border:1px solid #f0dcb8; border-radius:8px; padding:10px 13px; display:flex; gap:9px; line-height:1.45; }
 .mkt .note .i { color:var(--amber); font-weight:700; }
 .mkt .muted { color:var(--ink-3); font-size:13px; }
+
+/* Prospecting uses the Permitting Station palette (Lloyd, Dec 2026): navy actions and table headers, teal accents,
+   flat white cards, muted amber / red / green status colors, bold plain numbers. */
+.mkt.mkt--permit { --navy-700:#152238; --azure:#1B3A6B; --azure-soft:#E8EDF6; --azure-line:#C3CFE3;
+  --green:#2E7D52; --green-soft:#EAF3EC; --amber:#9C6A12; --amber-soft:#FAF2E0; --red:#B5462F; --red-soft:#FBECE8;
+  --violet:#176E7A; --violet-soft:#E3F1F2; --ink:#152238; --ink-2:#475569; --ink-3:#64748B; --line:rgba(15,23,42,.1); --line-2:#EEF1F7;
+  --shadow:none; --radius:10px; }
+.mkt.mkt--permit .view-head h2 { font-size:25px; font-weight:800; letter-spacing:-.5px; }
+.mkt.mkt--permit .view-head p { color:var(--ink-3); font-size:15px; }
+.mkt.mkt--permit .card-head h3 { font-weight:700; color:var(--ink); }
+.mkt.mkt--permit .kpi { border-left:3px solid #176E7A; }
+.mkt.mkt--permit .kpi .label { text-transform:none; letter-spacing:0; font-size:12.5px; color:var(--ink-3); }
+.mkt.mkt--permit .kpi .val { font-family:inherit; font-weight:800; font-size:26px; letter-spacing:-.3px; color:var(--ink); }
+.mkt.mkt--permit table th { background:#1B3A6B !important; color:#fff !important; border-bottom:none !important; font-weight:600; }
+.mkt.mkt--permit table thead tr th:first-child { border-top-left-radius:8px; }
+.mkt.mkt--permit table thead tr th:last-child { border-top-right-radius:8px; }
+.mkt.mkt--permit .btn.approve { background:#1B3A6B; border-color:#1B3A6B; }
+.mkt.mkt--permit .btn.approve:hover { background:#152f58; }
+.mkt.mkt--permit a { color:#176E7A; }
+.mkt.mkt--permit a.kpi { color:inherit; }
+.mkt.mkt--permit .kpi a, .mkt.mkt--permit .card-head a.btn { color:inherit; }

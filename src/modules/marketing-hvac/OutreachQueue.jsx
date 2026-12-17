@@ -54,7 +54,7 @@ function Draft({ m, settings, onDone, readOnly }) {
     <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14, marginBottom: 12, background: '#fff' }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b style={{ fontSize: 15 }}>{m.trade_name || m.company}</b>
-        {m.step > 1 && <span style={{ fontSize: 12, fontWeight: 600, color: '#5925dc', background: '#f4f3ff', borderRadius: 6, padding: '2px 8px' }}>Follow-up #{m.step} · same thread, no reply yet</span>}
+        {m.step > 1 && <span style={{ fontSize: 12, fontWeight: 600, color: '#176E7A', background: '#E3F1F2', borderRadius: 6, padding: '2px 8px' }}>Follow-up #{m.step} · same thread, no reply yet</span>}
         <span className="muted">{m.city}{m.county_name ? ` · ${m.county_name}` : ''}</span>
         <span style={{ color: fitColor, fontWeight: 600, fontFamily: 'var(--mono)' }}>fit {m.fit ?? '—'}</span>
         {m.website && <a href={m.website} target="_blank" rel="noreferrer">website</a>}

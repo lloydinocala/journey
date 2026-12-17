@@ -76,11 +76,16 @@ export default function MarketingQueue({ profile }) {
   }
 
   async function loadItems(campaignId) {
+    // Every post for this company, from any campaign (Quincy's Autopilot posts live in their own campaign).
+    // Upcoming and waiting posts first, soonest first; already posted or skipped ones after them, newest first.
     const { data } = await supabase.from('marketing_content_items')
-      // This campaign's posts, plus any post still waiting for review from elsewhere, so nothing counted on
-      // the Marketing Center as "awaiting your review" is ever missing from this page.
-      .select('*').eq('org_id', orgId).or(`campaign_id.eq.${campaignId},status.eq.pending_review`).order('created_at', { ascending: false })
-    const list = data || []
+      .select('*').eq('org_id', orgId).order('created_at', { ascending: false })
+    const done = (i) => ['posted', 'skipped', 'failed'].includes(i.status)
+    const when = (i) => new Date(i.scheduled_for || i.created_at).getTime()
+    const list = [
+      ...(data || []).filter((i) => !done(i)).sort((a, b) => when(a) - when(b)),
+      ...(data || []).filter(done).sort((a, b) => when(b) - when(a)),
+    ]
     setItems(list)
     loadImages(list)
   }

@@ -202,7 +202,7 @@ export default function Prospecting({ profile }) {
   }
 
   if (!isSuper) {
-    return <div className="mkt"><div className="view-head"><h2>Prospecting</h2><p>This page is for Journey Platform administrators.</p></div></div>
+    return <div className="mkt mkt--permit"><div className="view-head"><h2>Prospecting</h2><p>This page is for Journey Platform administrators.</p></div></div>
   }
 
   const last = runs.find((r) => r.status === 'imported')
@@ -226,7 +226,7 @@ export default function Prospecting({ profile }) {
   const monthName = new Date().toLocaleDateString('en-US', { month: 'long' })
   const est = (v) => (Number(v) > 0 ? `includes ${money(v)} estimated for days before cost tracking began (Dec 10)` : null)
   return (
-    <div className="mkt">
+    <div className="mkt mkt--permit">
       <div className="view-head">
         <h2>Prospecting</h2>
         <p>Every licensed HVAC contractor in Florida, from the state's public license records, refreshed every week. Quincy researches each one and drafts an email; nothing is sent until you approve it. Records are never deleted, and anyone who opts out is never emailed again.</p>
