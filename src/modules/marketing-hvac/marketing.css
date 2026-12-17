@@ -163,3 +163,14 @@
 .mkt.mkt--permit .btn.approve:active:not(:disabled), .mkt.mkt--permit .card > .card-head .btn:active:not(:disabled) { box-shadow:0 0 0 #000; }
 .mkt.mkt--permit table th { background:linear-gradient(180deg, #1D4266 0%, #0F2A44 100%) !important; }
 @media (prefers-reduced-motion: reduce) { .mkt.mkt--permit .kpi, .mkt.mkt--permit .btn { transition:none; } .mkt.mkt--permit .kpi:hover, .mkt.mkt--permit .btn:hover { transform:none; } }
+/* Text sitting directly on a blue band is white; status colors are lightened so they read on blue.
+   Inside the white panels (and sections nested in a section) the dark colors come back. */
+.mkt.mkt--permit .card { color:#fff; --ink:#fff; --ink-2:#E8F1FB; --ink-3:#D4E5F6; --ink-4:#BFD6EE; --azure:#fff; --azure-soft:rgba(255,255,255,.18);
+  --line:rgba(255,255,255,.35); --line-2:rgba(255,255,255,.2); --green:#BFF5C9; --amber:#FFE08A; --red:#FFC2B8; --bg-2:transparent; }
+.mkt.mkt--permit .card a { color:#fff; text-decoration:underline; }
+.mkt.mkt--permit .card > .card-body, .mkt.mkt--permit .card .card { color:#0F2A44; --ink:#0F2A44; --ink-2:#2C4A6B; --ink-3:#2C4A6B; --ink-4:#7A8FA6;
+  --azure:#1170B8; --azure-soft:#CDEFFA; --line:#0F2A44; --line-2:#C6D9EC; --green:#1B7A3E; --amber:#8A5A00; --red:#B42318; --bg-2:#F2F7FC; }
+.mkt.mkt--permit .card > .card-body a, .mkt.mkt--permit .card .card a { color:#1B5E96; }
+.mkt.mkt--permit .card > .card-head .btn, .mkt.mkt--permit .card .btn { color:#0F2A44; }
+.mkt.mkt--permit .card > .card-head .btn, .mkt.mkt--permit .card .btn.approve { color:#fff; }
+.mkt.mkt--permit .card input, .mkt.mkt--permit .card select, .mkt.mkt--permit .card textarea { color:#0F2A44; }
