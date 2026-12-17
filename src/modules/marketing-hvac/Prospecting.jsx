@@ -337,7 +337,11 @@ export default function Prospecting({ profile }) {
               <div><div className="muted">Emails per company</div><b>{(settings?.sequence_emails ?? 3) === 2 ? 'First email + 1 follow-up' : 'First email + 2 follow-ups'}</b></div>
               <div><div className="muted">Signed as</div><b>{settings?.sign_name || 'Lloyd Brooks'}, {settings?.sign_title || 'Founder, Journey-HVAC'}</b></div>
               <div><div className="muted">Phone in signature</div><b>{settings?.sign_phone || '(844) 625-1351'}</b></div>
-              <div><div className="muted">The offer</div><b>A short demo, and mention the free trial</b><div className="muted" style={{ fontSize: 12 }}>Emails never mention price.</div></div>
+              <div style={{ gridColumn: '1 / -1' }}><div className="muted">How the emails work</div>
+                <div><b>First email:</b> a short, personal note (under 70 words) with one real detail about their company and one easy question. No pitch and no link; the only goal is a reply.</div>
+                <div><b>Follow-up:</b> a polite nudge with a different easy question and one line on who you are.</div>
+                <div><b>Last email:</b> closes the loop politely and makes the one offer: a short demo, the website and the Free Trial.</div>
+                <div className="muted" style={{ fontSize: 12 }}>Emails never mention price, and never pose as a customer.</div></div>
               {settings?.playbook_notes && <div style={{ gridColumn: '1 / -1' }}><div className="muted">Your changes to the offer and tone</div><div style={{ whiteSpace: 'pre-wrap' }}>{settings.playbook_notes}</div></div>}
             </div>
           ) : (

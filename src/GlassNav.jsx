@@ -195,6 +195,13 @@ export default function GlassNav({ sections, visible, activePath, pathname, prof
 
   const toggle = (k) => setOpenKeys((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n })
   const go = (p) => { navigate(p); if (!pinned) setOpen(false) }
+  // A group with its own page (Marketing Center, WorkForce, Admin…) goes there and unfolds;
+  // clicking it again while it's open folds it. Groups without a page just unfold.
+  const openGroup = (n, isOpen) => {
+    if (isOpen) { toggle(n.key); return }
+    setOpenKeys((s) => new Set([...s, n.key]))
+    if (n.dash && n.dash !== activePath) navigate(n.dash)
+  }
   const openTo = (node) => { setOpenKeys((s) => new Set([...s, node.key])); setOpen(true) }
   const initials = (profile?.full_name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   const roleLabel = isSuperAdmin ? 'Super Admin' : ({ org_admin: 'Admin', office: 'Office', tech: 'Technician' }[profile?.role] || profile?.role || '')
@@ -207,7 +214,7 @@ export default function GlassNav({ sections, visible, activePath, pathname, prof
       const isOpen = openKeys.has(n.key)
       return (
         <div className="gnav-group">
-          <button type="button" className={'gnav-row' + (holds(n, activePath) ? ' within' : '')} style={{ paddingLeft: 10 + depth * 14 }} onClick={() => toggle(n.key)} aria-expanded={isOpen}>
+          <button type="button" className={'gnav-row' + (holds(n, activePath) ? ' within' : '')} style={{ paddingLeft: 10 + depth * 14 }} onClick={() => openGroup(n, isOpen)} aria-expanded={isOpen}>
             {depth <= 1 && (iconFor(n) || n.icon) && <span className="gnav-ic">{iconFor(n) ? <Svg d={iconFor(n)} /> : icon(n.icon)}</span>}
             <span className="gnav-lbl">{n.label}</span>
             {!isOpen && <Badge n={count} small />}
@@ -249,7 +256,7 @@ export default function GlassNav({ sections, visible, activePath, pathname, prof
           const ic = iconFor(n) ? <Svg d={iconFor(n)} size={19} /> : icon(n.icon)
           const cls = 'gnav-ib' + (holds(n, activePath) ? ' active' : '') + (n.highlight ? ' hl' : '')
           return n.children
-            ? <button key={n.key} type="button" className={cls} onClick={() => openTo(n)} data-tip={n.label} aria-label={n.label}>{ic}<Badge n={count} /></button>
+            ? <button key={n.key} type="button" className={cls} onClick={() => { openTo(n); if (n.dash && n.dash !== activePath) navigate(n.dash) }} data-tip={n.label} aria-label={n.label}>{ic}<Badge n={count} /></button>
             : <Link key={n.key || n.path} to={n.path} className={cls} data-tip={n.label} aria-label={n.label}>{ic}<Badge n={count} /></Link>
         })}
         <div className="gnav-fill" />
