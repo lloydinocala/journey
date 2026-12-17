@@ -338,7 +338,7 @@ export default function Prospecting({ profile }) {
               <div><div className="muted">Signed as</div><b>{settings?.sign_name || 'Lloyd Brooks'}, {settings?.sign_title || 'Founder, Journey-HVAC'}</b></div>
               <div><div className="muted">Phone in signature</div><b>{settings?.sign_phone || '(844) 625-1351'}</b></div>
               <div style={{ gridColumn: '1 / -1' }}><div className="muted">How the emails work</div>
-                <div><b>First email:</b> a short, personal note (under 70 words) with one real detail about their company and one easy question. No pitch and no link; the only goal is a reply.</div>
+                <div><b>First email:</b> your exact words, every time: "Do you have time to help?" / "With the holidays here, do you have room in your schedule for one more job? Permit required." signed Lloyd Brooks. "I visited your Facebook page." is added only after a recorded visit. The only goal is a reply.</div>
                 <div><b>Follow-up:</b> a polite nudge with a different easy question and one line on who you are.</div>
                 <div><b>Last email:</b> closes the loop politely and makes the one offer: a short demo, the website and the Free Trial.</div>
                 <div className="muted" style={{ fontSize: 12 }}>Emails never mention price, and never pose as a customer.</div></div>

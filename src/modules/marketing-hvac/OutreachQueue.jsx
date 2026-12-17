@@ -21,7 +21,15 @@ function Draft({ m, settings, onDone, readOnly }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   const [redo, setRedo] = useState(null)   // null = closed; string = Lloyd's note for the re-draft
+  // When the email changes on the server (e.g. the Facebook line added after Lloyd visits the page), show the new text.
+  useEffect(() => { setBody(m.body || '') }, [m.body])
   const changed = subject !== (m.subject || '') || body !== (m.body || '')
+  // Lloyd opens the company's Facebook page from here: Journey records the visit, and the first email gains
+  // "I visited your Facebook page." (only ever after a real visit).
+  async function visitFacebook() {
+    const { error } = await supabase.rpc('marketing_prospect_facebook_visited', { p_company: m.company_id })
+    if (error) setErr(error.message); else onDone()
+  }
   const priceHit = PRICE.test(subject) || PRICE.test(body)
   const presentHit = PRESENT.test(body)
   const words = body.trim() ? body.trim().split(/\s+/).length : 0
@@ -58,6 +66,9 @@ function Draft({ m, settings, onDone, readOnly }) {
         <span className="muted">{m.city}{m.county_name ? ` · ${m.county_name}` : ''}</span>
         <span style={{ color: fitColor, fontWeight: 600, fontFamily: 'var(--mono)' }}>fit {m.fit ?? '—'}</span>
         {m.website && <a href={m.website} target="_blank" rel="noreferrer">website</a>}
+        {m.facebook_url && <a href={m.facebook_url} target="_blank" rel="noreferrer" onClick={visitFacebook}
+          title={m.facebook_status === 'visited' ? 'You visited this page' : 'Open their Facebook page. Journey records the visit and adds "I visited your Facebook page." to the email.'}>
+          {m.facebook_status === 'visited' ? 'Facebook ✓ visited' : 'Facebook: visit'}</a>}
         <div style={{ flex: 1 }} />
         <span className="muted" style={{ fontSize: 12 }}>To: <b>{m.to_email}</b> ({m.email_kind === 'personal' ? 'owner\'s own address' : 'shared office address'})</span>
       </div>
@@ -93,7 +104,7 @@ function Draft({ m, settings, onDone, readOnly }) {
         <input style={{ ...input, width: '100%', fontWeight: 600 }} value={subject} readOnly={readOnly} onChange={(e) => setSubject(e.target.value)} />
         <textarea style={{ ...input, width: '100%', marginTop: 6, minHeight: 190, fontFamily: 'inherit', lineHeight: 1.5 }} value={body} readOnly={readOnly} onChange={(e) => setBody(e.target.value)} />
         <div style={{ fontSize: 12.5, color: 'var(--ink-3)', whiteSpace: 'pre-line', borderLeft: '3px solid var(--line)', paddingLeft: 10, marginTop: 4 }}>
-          {`${settings?.sign_name || 'Lloyd Brooks'}\n${settings?.sign_title || 'Founder'}, Journey-HVAC\n${settings?.sign_phone || '(844) 625-1351'}\n\n--\nJourney-HVAC · PO Box 1954, Ocala, FL 34478\nIf you'd rather not hear from me again, reply "unsubscribe" or use this link: (their own unsubscribe link)`}
+          {m.step < Number(settings?.sequence_emails || 3) ? (settings?.sign_name || 'Lloyd Brooks') : `${settings?.sign_name || 'Lloyd Brooks'}\n${settings?.sign_title || 'Founder'}, Journey-HVAC\n${settings?.sign_phone || '(844) 625-1351'}\n\n--\nJourney-HVAC · PO Box 1954, Ocala, FL 34478\nIf you'd rather not hear from me again, reply "unsubscribe" or use this link: (their own unsubscribe link)`}
         </div>
         <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>The signature and footer above are added automatically when the email is sent.</div>
       </div>

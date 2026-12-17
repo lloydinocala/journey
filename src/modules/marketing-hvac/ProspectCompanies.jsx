@@ -193,7 +193,8 @@ export default function ProspectCompanies({ counties, county, setCounty, onChang
                         manual={mf.includes('contact_form_url')} width={200} onSave={(v) => setField(c, 'contact_form_url', v)} />
                     </td>
                     <td style={td}>
-                      <EditCell value={c.facebook_url} display={<a href={c.facebook_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Facebook</a>}
+                      <EditCell value={c.facebook_url} display={<a href={c.facebook_url} target="_blank" rel="noreferrer" title="Opening their page records the visit (used for the first email)"
+                        onClick={(e) => { e.stopPropagation(); supabase.rpc('marketing_prospect_facebook_visited', { p_company: c.id }) }}>Facebook</a>}
                         manual={mf.includes('facebook_url')} width={200} onSave={(v) => setField(c, 'facebook_url', v)} />
                     </td>
                     <td style={{ ...td, minWidth: 180 }}>
