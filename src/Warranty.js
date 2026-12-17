@@ -18,8 +18,9 @@
 //
 // Manufacture date comes from a confirmed manufacture_year (+ optional
 // manufacture_month) on the record when present, otherwise it is decoded from the
-// serial. Trane / American Standard / Oxbox don't encode the date in the serial
-// and are flagged for nameplate lookup, never guessed.
+// serial with the shared serial decoder (serialDecoder.js — Carrier/ICP, Goodman/Amana/
+// Daikin, Trane/American Standard, Lennox, Rheem/Ruud, York, Nortek). Brands whose serials
+// can't be read reliably are flagged for nameplate lookup, never guessed.
 //
 // Adjust these if Air-Care's terms change:
 export const PARTS_YEARS = 10
@@ -28,6 +29,8 @@ export const FREON_YEARS = 1
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const monLabel = (d) => `${MON[d.getMonth()]} ${d.getFullYear()}`
+
+import { decodeSerialDate } from './serialDecoder'
 
 const thisYear = () => new Date().getFullYear()
 const digitsOf = (s) => (s || '').replace(/[^0-9]/g, '')
@@ -45,7 +48,6 @@ function monthFromWeek(year, week) {
   return new Date(year, 0, doy).getMonth() + 1
 }
 
-const TRANE_FAMILY = /trane|american\s*standard|oxbox/
 
 // Decode manufacture info from a serial by brand.
 // Returns { year, month, week, method, note, confidence }:
@@ -55,28 +57,28 @@ const TRANE_FAMILY = /trane|american\s*standard|oxbox/
 // a null year with an explanatory note, so the UI says "verify" rather than
 // showing a wrong date.
 export function decodeSerial(brand, serial) {
+  // The shared decoder covers the major brand families; its answer wins when it knows the brand.
+  const dd = decodeSerialDate(brand, serial)
+  if (dd) {
+    return dd.year
+      ? { year: dd.year, month: dd.month, week: dd.week, method: dd.method, confidence: dd.confidence, note: dd.confidence === 'medium' ? 'Decoded from the serial — confirm on the data plate.' : null }
+      : { year: null, month: null, week: null, method: dd.method, confidence: null, note: dd.note }
+  }
   const b = (brand || '').toLowerCase()
   const d = digitsOf(serial)
-
-  if (TRANE_FAMILY.test(b)) {
-    return {
-      year: null, month: null, week: null, method: 'nameplate', confidence: null,
-      note: "Trane / American Standard / Oxbox don't put the date in the serial — read the manufacture month & year off the unit's nameplate and enter them.",
-    }
-  }
 
   if (d.length >= 4) {
     const first2 = parseInt(d.slice(0, 2), 10)
     const next2 = parseInt(d.slice(2, 4), 10)
 
-    // Method 1 — Goodman / Amana / Daikin / Janitrol: YYMM (year, then month).
+    // Older fallback — Goodman / Amana / Daikin / Janitrol: YYMM (year, then month).
     if (/goodman|amana|daikin|janitrol/.test(b)) {
       const y = fullYear(first2)
       if (plausibleYear(y) && next2 >= 1 && next2 <= 12) {
         return { year: y, month: next2, week: null, method: 'YYMM', confidence: 'high', note: null }
       }
     }
-    // Method 2 — Carrier family + ICP brands: WWYY (week, then year).
+    // Older fallback — Carrier family + ICP brands: WWYY (week, then year).
     if (/carrier|bryant|payne|icp|tempstar|heil|comfortmaker|arcoaire|keeprite|day\s*&?\s*night/.test(b)) {
       const y = fullYear(next2)
       if (plausibleYear(y) && first2 >= 1 && first2 <= 53) {

@@ -10,6 +10,7 @@ import CustomerSearchSelect from './CustomerSearchSelect'
 import { warrantyFor, decodeSerial } from './Warranty'
 import EquipmentInference from './EquipmentInference'
 import { viewingOrg } from './utils/viewingOrg'
+import SerialBuilt from './SerialBuilt'
 
 function formatPhone(raw) {
   if (!raw) return raw
@@ -901,6 +902,7 @@ export default function Properties({ profile }) {
                           <div className="field" style={{ marginBottom: 0, minWidth: 140 }}>
                             <label>Outdoor Serial</label>
                             <input type="text" value={equipForm.outdoor_serial} onChange={(e) => setEquipForm({ ...equipForm, outdoor_serial: e.target.value })} />
+                            <SerialBuilt brand={equipForm.outdoor_brand} serial={equipForm.outdoor_serial} onUse={(y, m) => setEquipForm((f) => ({ ...f, manufacture_year: String(y), manufacture_month: m ? String(m) : '' }))} />
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -915,6 +917,7 @@ export default function Properties({ profile }) {
                           <div className="field" style={{ marginBottom: 0, minWidth: 140 }}>
                             <label>Indoor Serial</label>
                             <input type="text" value={equipForm.indoor_serial} onChange={(e) => setEquipForm({ ...equipForm, indoor_serial: e.target.value })} />
+                            <SerialBuilt brand={equipForm.indoor_brand} serial={equipForm.indoor_serial} onUse={(y, m) => setEquipForm((f) => ({ ...f, manufacture_year: String(y), manufacture_month: m ? String(m) : '' }))} />
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -929,6 +932,7 @@ export default function Properties({ profile }) {
                           <div className="field" style={{ marginBottom: 0, minWidth: 140 }}>
                             <label>Furnace Serial</label>
                             <input type="text" value={equipForm.furnace_serial} onChange={(e) => setEquipForm({ ...equipForm, furnace_serial: e.target.value })} />
+                            <SerialBuilt brand={equipForm.furnace_brand} serial={equipForm.furnace_serial} onUse={(y, m) => setEquipForm((f) => ({ ...f, manufacture_year: String(y), manufacture_month: m ? String(m) : '' }))} />
                           </div>
                         </div>
                         <div className="field" style={{ marginBottom: 8, minWidth: 260 }}>

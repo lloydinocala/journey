@@ -10,6 +10,7 @@ import { supabase } from './utils/supabase'
 import SignaturePad from './SignaturePad'
 import RelationshipSelect from './RelationshipSelect'
 import { formatTimeInZone, formatDateTimeInZone } from './utils/tz'
+import SerialBuilt from './SerialBuilt'
 import {
   IconChevronLeft, IconPhone, IconMessage, IconPin, IconNavigation, IconCamera,
   IconReceipt, IconShield, IconFile, IconCalculator, IconLock, IconList,
@@ -1506,13 +1507,13 @@ export default function TechJobCard({ profile }) {
                   <div className="jc-field"><label>Install date</label><input type="date" value={equipForm.install_date} onChange={(e) => setEquipForm({ ...equipForm, install_date: e.target.value })} /></div>
                   <div className="jc-unit-head"><span>Outdoor</span><button className="jc-scan-btn" disabled={scanBusy} onClick={() => startUnitScan('outdoor')}><IconCamera /> Scan label</button></div>
                   <div className="jc-field-row"><div className="jc-field"><label>Brand</label><input value={equipForm.outdoor_brand} onChange={(e) => setEquipForm({ ...equipForm, outdoor_brand: e.target.value })} /></div><div className="jc-field"><label>Model</label><input value={equipForm.outdoor_model} onChange={(e) => setEquipForm({ ...equipForm, outdoor_model: e.target.value })} /></div></div>
-                  <div className="jc-field"><label>Serial</label><input value={equipForm.outdoor_serial} onChange={(e) => setEquipForm({ ...equipForm, outdoor_serial: e.target.value })} /></div>
+                  <div className="jc-field"><label>Serial</label><input value={equipForm.outdoor_serial} onChange={(e) => setEquipForm({ ...equipForm, outdoor_serial: e.target.value })} /><SerialBuilt brand={equipForm.outdoor_brand} serial={equipForm.outdoor_serial} /></div>
                   <div className="jc-unit-head"><span>Indoor</span><button className="jc-scan-btn" disabled={scanBusy} onClick={() => startUnitScan('indoor')}><IconCamera /> Scan label</button></div>
                   <div className="jc-field-row"><div className="jc-field"><label>Brand</label><input value={equipForm.indoor_brand} onChange={(e) => setEquipForm({ ...equipForm, indoor_brand: e.target.value })} /></div><div className="jc-field"><label>Model</label><input value={equipForm.indoor_model} onChange={(e) => setEquipForm({ ...equipForm, indoor_model: e.target.value })} /></div></div>
-                  <div className="jc-field"><label>Serial</label><input value={equipForm.indoor_serial} onChange={(e) => setEquipForm({ ...equipForm, indoor_serial: e.target.value })} /></div>
+                  <div className="jc-field"><label>Serial</label><input value={equipForm.indoor_serial} onChange={(e) => setEquipForm({ ...equipForm, indoor_serial: e.target.value })} /><SerialBuilt brand={equipForm.indoor_brand} serial={equipForm.indoor_serial} /></div>
                   <div className="jc-unit-head"><span>Furnace</span><button className="jc-scan-btn" disabled={scanBusy} onClick={() => startUnitScan('furnace')}><IconCamera /> Scan label</button></div>
                   <div className="jc-field-row"><div className="jc-field"><label>Brand</label><input value={equipForm.furnace_brand} onChange={(e) => setEquipForm({ ...equipForm, furnace_brand: e.target.value })} /></div><div className="jc-field"><label>Model</label><input value={equipForm.furnace_model} onChange={(e) => setEquipForm({ ...equipForm, furnace_model: e.target.value })} /></div></div>
-                  <div className="jc-field"><label>Serial</label><input value={equipForm.furnace_serial} onChange={(e) => setEquipForm({ ...equipForm, furnace_serial: e.target.value })} /></div>
+                  <div className="jc-field"><label>Serial</label><input value={equipForm.furnace_serial} onChange={(e) => setEquipForm({ ...equipForm, furnace_serial: e.target.value })} /><SerialBuilt brand={equipForm.furnace_brand} serial={equipForm.furnace_serial} /></div>
                   <div className="jc-field"><label>If details are unavailable, why?</label>
                     <select value={equipForm.info_unavailable_reason} onChange={(e) => setEquipForm({ ...equipForm, info_unavailable_reason: e.target.value })}>
                       <option value="">— Details captured above —</option>

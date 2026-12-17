@@ -6,6 +6,7 @@ import ReceivePayment from './ReceivePayment'
 import { supabase } from './utils/supabase'
 import { warrantyFor, decodeSerial } from './Warranty'
 import JourneySubscriptionCard, { JOURNEY_ORG } from './JourneySubscriptionCard'
+import SerialBuilt from './SerialBuilt'
 
 const CUST_SUMMARY_SYS = 'Summarize an HVAC customer account for office staff, using only the provided facts. Start with a 2-3 line snapshot (who they are, how long a customer, property/job/invoice volume), then flag opportunities and risks: overdue balances, a missing or expiring maintenance agreement, aging estimates, upcoming maintenance. Be specific with numbers. Under 8 short lines. No headers.'
 
@@ -300,6 +301,7 @@ export default function CustomerHistory({ profile }) {
             <input type="text" value={f[k + '_brand']} onChange={(e) => set(k + '_brand', e.target.value)} placeholder="Brand" style={{ width: 110 }} />
             <input type="text" value={f[k + '_model']} onChange={(e) => set(k + '_model', e.target.value)} placeholder="Model" style={{ width: 130 }} />
             <input type="text" value={f[k + '_serial']} onChange={(e) => set(k + '_serial', e.target.value)} placeholder="Serial" style={{ width: 150 }} />
+            <SerialBuilt brand={f[k + '_brand']} serial={f[k + '_serial']} style={{ marginTop: 0 }} onUse={(y, m) => { set('manufacture_year', String(y)); set('manufacture_month', m ? String(m) : '') }} />
           </div>
         ))}
         <label style={{ fontSize: 12 }}>Notes<br /><input type="text" value={f.notes} onChange={(e) => set('notes', e.target.value)} style={{ width: '100%', maxWidth: 420 }} /></label>

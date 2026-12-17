@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from './utils/supabase'
 import OrgPicker from './OrgPicker'
 import { viewingOrg } from './utils/viewingOrg'
+import SerialBuilt from './SerialBuilt'
 
 const daysSince = (d) => (d ? Math.floor((Date.now() - new Date(d + 'T00:00:00').getTime()) / 86400000) : null)
 
@@ -137,11 +138,11 @@ export default function WarrantyRegistrations({ profile }) {
             <div><label style={lbl}>Install date</label><input type="date" style={input} value={r.install_date || ''} onChange={(e) => setField(r.id, 'install_date', e.target.value)} /></div>
             <div><label style={lbl}>Brand</label><input style={input} value={r.brand || ''} onChange={(e) => setField(r.id, 'brand', e.target.value)} /></div>
             <div><label style={lbl}>Outdoor model</label><input style={input} value={r.outdoor_model || ''} onChange={(e) => setField(r.id, 'outdoor_model', e.target.value)} /></div>
-            <div><label style={lbl}>Outdoor serial</label><input style={input} value={r.outdoor_serial || ''} onChange={(e) => setField(r.id, 'outdoor_serial', e.target.value)} /></div>
+            <div><label style={lbl}>Outdoor serial</label><input style={input} value={r.outdoor_serial || ''} onChange={(e) => setField(r.id, 'outdoor_serial', e.target.value)} /><SerialBuilt brand={r.brand} serial={r.outdoor_serial} /></div>
             <div><label style={lbl}>Indoor model</label><input style={input} value={r.indoor_model || ''} onChange={(e) => setField(r.id, 'indoor_model', e.target.value)} /></div>
-            <div><label style={lbl}>Indoor serial</label><input style={input} value={r.indoor_serial || ''} onChange={(e) => setField(r.id, 'indoor_serial', e.target.value)} /></div>
+            <div><label style={lbl}>Indoor serial</label><input style={input} value={r.indoor_serial || ''} onChange={(e) => setField(r.id, 'indoor_serial', e.target.value)} /><SerialBuilt brand={r.brand} serial={r.indoor_serial} /></div>
             <div><label style={lbl}>Furnace model</label><input style={input} value={r.furnace_model || ''} onChange={(e) => setField(r.id, 'furnace_model', e.target.value)} /></div>
-            <div><label style={lbl}>Furnace serial</label><input style={input} value={r.furnace_serial || ''} onChange={(e) => setField(r.id, 'furnace_serial', e.target.value)} /></div>
+            <div><label style={lbl}>Furnace serial</label><input style={input} value={r.furnace_serial || ''} onChange={(e) => setField(r.id, 'furnace_serial', e.target.value)} /><SerialBuilt brand={r.brand} serial={r.furnace_serial} /></div>
           </div>
 
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>

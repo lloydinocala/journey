@@ -7,6 +7,7 @@ import { loadEstimateContext } from './estimateContext'
 import { IconChevronLeft, IconFile } from './MobileIcons'
 import { can } from './utils/permissions'
 import AiAssist from './AiAssist'
+import SerialBuilt from './SerialBuilt'
 
 // Customer-facing scope-of-work summary for a field service estimate — reads only the
 // estimate's line items (and the diagnosis, when present) and drafts a couple of plain
@@ -523,7 +524,7 @@ export default function TechEstimate({ profile, estimateId }) {
                     <div style={{ fontWeight: 700, fontSize: 13, textTransform: 'capitalize', margin: '6px 0 2px' }}>{u}</div>
                     <div className="mobile-field"><label>Brand</label><input value={equipForm[`${u}_brand`]} onChange={(e) => setEquipForm({ ...equipForm, [`${u}_brand`]: e.target.value })} /></div>
                     <div className="mobile-field"><label>Model</label><input value={equipForm[`${u}_model`]} onChange={(e) => setEquipForm({ ...equipForm, [`${u}_model`]: e.target.value })} /></div>
-                    <div className="mobile-field"><label>Serial</label><input value={equipForm[`${u}_serial`]} onChange={(e) => setEquipForm({ ...equipForm, [`${u}_serial`]: e.target.value })} /></div>
+                    <div className="mobile-field"><label>Serial</label><input value={equipForm[`${u}_serial`]} onChange={(e) => setEquipForm({ ...equipForm, [`${u}_serial`]: e.target.value })} /><SerialBuilt brand={equipForm[`${u}_brand`]} serial={equipForm[`${u}_serial`]} /></div>
                   </div>
                 ))}
                 <div className="mobile-field"><label>If details are unavailable, why?</label>
